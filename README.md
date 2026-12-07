@@ -63,7 +63,7 @@ report their outcomes to learn better decisions over time.
 
 ## Documentation
 
-- [HTTP API guide](https://github.com/Eignex/eignex#readme) — statistics, decisions, and observed outcomes.
+- [HTTP API guide](https://github.com/Eignex/eignex/blob/main/docs/api.md) — statistics, decisions, and observed outcomes.
 - [Kotlin library guide](docs/guide.md) — decision spaces, bandits, and Bayesian optimization.
 - [Benchmarks](combo-bench/README.md) — Kotlin workloads and eignex-lab integration.
 

@@ -49,7 +49,7 @@ val optimum = space.minimizeNative(space.coordinates.objective("ints.0"))
 The native problem is retained unchanged. Source-coordinate names (`bools.0`,
 `ints.0`, `reals.0`) and optional schema metadata are kept separately from its
 factor representation. Native search delegates source routing to Klause, retaining
-open-domain and exact-result semantics. The [HTTP API](https://github.com/Eignex/eignex#native-problems)
+open-domain and exact-result semantics. The [HTTP API](https://github.com/Eignex/eignex/blob/main/docs/api.md#native-problems)
 embeds the same canonical document under `problem`.
 
 ## Library architecture
@@ -665,7 +665,7 @@ Run synthetic comparisons through the [lab benchmark suite](../combo-bench/READM
 ## HTTP server
 
 The [Eignex server](https://github.com/Eignex/eignex) serves model definitions over
-HTTP. See its README for the API and model lifecycle.
+HTTP. See its [API reference](https://github.com/Eignex/eignex/blob/main/docs/api.md) for the routes and model lifecycle.
 
 JVM applications using the library's vector backend should enable
 `--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED`.
