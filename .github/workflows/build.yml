@@ -65,7 +65,7 @@ jobs:
         run: ./gradlew lintDocs
 
       - name: Run tests with coverage
-        run: ./gradlew check koverXmlReport :server:installDist :combo-bench:installDist
+        run: ./gradlew check koverXmlReport :combo-bench:installDist
 
       - name: Upload test reports
         if: always()
@@ -76,8 +76,6 @@ jobs:
             combo/build/reports/tests/
             combo/build/test-results/
             combo/build/kotlin/abi/
-            server/build/reports/tests/
-            server/build/test-results/
             combo-bench/build/reports/tests/
             combo-bench/build/test-results/
           if-no-files-found: ignore
