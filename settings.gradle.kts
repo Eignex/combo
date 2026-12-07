@@ -1,6 +1,6 @@
 rootProject.name = "combo"
 
-include(":combo", ":combo-bench", ":server")
+include(":combo", ":combo-bench")
 
 pluginManagement {
     val kbuildVersion = "1.3.8"

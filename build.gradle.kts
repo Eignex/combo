@@ -21,8 +21,8 @@ subprojects {
     }
 }
 
-tasks.check { dependsOn(":combo:check", ":combo-bench:check", ":server:check") }
-tasks.assemble { dependsOn(":combo:assemble", ":server:assemble") }
+tasks.check { dependsOn(":combo:check", ":combo-bench:check") }
+tasks.assemble { dependsOn(":combo:assemble") }
 
 tasks.register("lintDocs") {
     group = "verification"

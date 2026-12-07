@@ -20,15 +20,17 @@ or tuning expensive experiments.
 - **Optimize experiments:** use forest or Gaussian-process Bayesian optimization,
   with support for noisy outcomes and parallel trials.
 
-Available as a Kotlin Multiplatform library and an HTTP API. The library targets
-JVM, Linux x64, Linux ARM64, and macOS ARM64.
+Available as a Kotlin Multiplatform library targeting JVM, Linux x64, Linux ARM64,
+and macOS ARM64. The [Eignex server](https://github.com/Eignex/eignex) exposes it
+as an HTTP API.
 
 ## Quick start
 
-Start the HTTP server:
+Start the [Eignex server](https://github.com/Eignex/eignex):
 
 ```sh
-./gradlew :server:run
+git clone https://github.com/Eignex/eignex && cd eignex
+./gradlew run
 ```
 
 Create a model that minimizes worker count while meeting the current load:
@@ -61,7 +63,7 @@ report their outcomes to learn better decisions over time.
 
 ## Documentation
 
-- [HTTP API guide](server/README.md) — statistics, decisions, and observed outcomes.
+- [HTTP API guide](https://github.com/Eignex/eignex#readme) — statistics, decisions, and observed outcomes.
 - [Kotlin library guide](docs/guide.md) — decision spaces, bandits, and Bayesian optimization.
 - [Benchmarks](combo-bench/README.md) — Kotlin workloads and eignex-lab integration.
 

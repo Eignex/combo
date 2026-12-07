@@ -7,7 +7,7 @@ context, and which combinations are allowed. Variables can be Boolean, integer,
 continuous, nominal (pick one), or multi-select (pick a subset), with nested and
 optional sub-spaces. Context stays fixed during each decision.
 
-For example, this server model tunes a service's worker count, batch size, and
+For example, this model definition tunes a service's worker count, batch size, and
 cache setting to minimize measured latency while respecting the current worker
 limit:
 
@@ -49,7 +49,7 @@ val optimum = space.minimizeNative(space.coordinates.objective("ints.0"))
 The native problem is retained unchanged. Source-coordinate names (`bools.0`,
 `ints.0`, `reals.0`) and optional schema metadata are kept separately from its
 factor representation. Native search delegates source routing to Klause, retaining
-open-domain and exact-result semantics. The [HTTP API](../server/README.md#native-problems)
+open-domain and exact-result semantics. The [HTTP API](https://github.com/Eignex/eignex#native-problems)
 embeds the same canonical document under `problem`.
 
 ## Library architecture
@@ -662,21 +662,10 @@ and simple regret when a known optimum is supplied. Synthetic noisy objectives c
 provide a separate noiseless reference value.
 Run synthetic comparisons through the [lab benchmark suite](../combo-bench/README.md).
 
-## Running the server
+## HTTP server
 
-Run the HTTP server with `./gradlew :server:run`. It listens on `127.0.0.1:8080`
-by default. Set `EIGNEX_SERVER_HOST` and `EIGNEX_SERVER_PORT` to change the address.
-Gradle provisions JDK 25 automatically.
-
-For a standalone launcher:
-
-```sh
-./gradlew :server:installDist
-./server/build/install/eignex-server/bin/eignex-server
-```
-
-The launcher requires JDK 25. See the [server guide](../server/README.md) for the
-HTTP API and model lifecycle.
+The [Eignex server](https://github.com/Eignex/eignex) serves model definitions over
+HTTP. See its README for the API and model lifecycle.
 
 JVM applications using the library's vector backend should enable
 `--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED`.
