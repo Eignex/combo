@@ -907,8 +907,41 @@ final class com.eignex.combo.bandit.glm/LinearLearnerData : com.eignex.combo.sha
     }
 }
 
+final class com.eignex.combo.bandit.glm/LinearLearning { // com.eignex.combo.bandit.glm/LinearLearning|null[0]
+    constructor <init>(com.eignex.kumulant.schema.spec/RegressionStatSpec<*>, com.eignex.kumulant.stat.regression.glm/LinearPosterior<*>, kotlin/Double = ...) // com.eignex.combo.bandit.glm/LinearLearning.<init>|<init>(com.eignex.kumulant.schema.spec.RegressionStatSpec<*>;com.eignex.kumulant.stat.regression.glm.LinearPosterior<*>;kotlin.Double){}[0]
+
+    final val exploration // com.eignex.combo.bandit.glm/LinearLearning.exploration|{}exploration[0]
+        final fun <get-exploration>(): kotlin/Double // com.eignex.combo.bandit.glm/LinearLearning.exploration.<get-exploration>|<get-exploration>(){}[0]
+    final val posterior // com.eignex.combo.bandit.glm/LinearLearning.posterior|{}posterior[0]
+        final fun <get-posterior>(): com.eignex.kumulant.stat.regression.glm/LinearPosterior<*> // com.eignex.combo.bandit.glm/LinearLearning.posterior.<get-posterior>|<get-posterior>(){}[0]
+    final val regression // com.eignex.combo.bandit.glm/LinearLearning.regression|{}regression[0]
+        final fun <get-regression>(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*> // com.eignex.combo.bandit.glm/LinearLearning.regression.<get-regression>|<get-regression>(){}[0]
+
+    final fun component1(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*> // com.eignex.combo.bandit.glm/LinearLearning.component1|component1(){}[0]
+    final fun component2(): com.eignex.kumulant.stat.regression.glm/LinearPosterior<*> // com.eignex.combo.bandit.glm/LinearLearning.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // com.eignex.combo.bandit.glm/LinearLearning.component3|component3(){}[0]
+    final fun copy(com.eignex.kumulant.schema.spec/RegressionStatSpec<*> = ..., com.eignex.kumulant.stat.regression.glm/LinearPosterior<*> = ..., kotlin/Double = ...): com.eignex.combo.bandit.glm/LinearLearning // com.eignex.combo.bandit.glm/LinearLearning.copy|copy(com.eignex.kumulant.schema.spec.RegressionStatSpec<*>;com.eignex.kumulant.stat.regression.glm.LinearPosterior<*>;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bandit.glm/LinearLearning.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.bandit.glm/LinearLearning.hashCode|hashCode(){}[0]
+    final fun materialize(com.eignex.combo.shared/LinearFeatureProjection, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int, kotlin/Boolean, com.eignex.kumulant.core/SeriesStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...): com.eignex.combo.bandit.glm/LinearBandit<*> // com.eignex.combo.bandit.glm/LinearLearning.materialize|materialize(com.eignex.combo.shared.LinearFeatureProjection;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.bandit.glm/LinearLearning.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.bandit.glm/LinearLearning> { // com.eignex.combo.bandit.glm/LinearLearning.$serializer|null[0]
+        final val descriptor // com.eignex.combo.bandit.glm/LinearLearning.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.bandit.glm/LinearLearning.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.bandit.glm/LinearLearning.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.bandit.glm/LinearLearning // com.eignex.combo.bandit.glm/LinearLearning.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.bandit.glm/LinearLearning) // com.eignex.combo.bandit.glm/LinearLearning.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.bandit.glm.LinearLearning){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.bandit.glm/LinearLearning.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bandit.glm/LinearLearning> // com.eignex.combo.bandit.glm/LinearLearning.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class com.eignex.combo.bandit.glm/LinearTrialOptimizer : com.eignex.combo.bo/TrialOptimizer { // com.eignex.combo.bandit.glm/LinearTrialOptimizer|null[0]
-    constructor <init>(com.eignex.combo.shared/LinearFeatureProjection, com.eignex.combo.model/LinearLearning, com.eignex.combo.shared/WitnessSearch, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.<init>|<init>(com.eignex.combo.shared.LinearFeatureProjection;com.eignex.combo.model.LinearLearning;com.eignex.combo.shared.WitnessSearch;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
+    constructor <init>(com.eignex.combo.shared/LinearFeatureProjection, com.eignex.combo.bandit.glm/LinearLearning, com.eignex.combo.shared/WitnessSearch, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.<init>|<init>(com.eignex.combo.shared.LinearFeatureProjection;com.eignex.combo.bandit.glm.LinearLearning;com.eignex.combo.shared.WitnessSearch;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
 
     final val observationCount // com.eignex.combo.bandit.glm/LinearTrialOptimizer.observationCount|{}observationCount[0]
         final fun <get-observationCount>(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizer.observationCount.<get-observationCount>|<get-observationCount>(){}[0]
@@ -2467,322 +2500,6 @@ final class com.eignex.combo.decisions/ScalarRef { // com.eignex.combo.decisions
     }
 }
 
-final class com.eignex.combo.model/InsufficientStatisticalEvidence : kotlin/IllegalStateException { // com.eignex.combo.model/InsufficientStatisticalEvidence|null[0]
-    constructor <init>(kotlin/String) // com.eignex.combo.model/InsufficientStatisticalEvidence.<init>|<init>(kotlin.String){}[0]
-}
-
-final class com.eignex.combo.model/LinearLearning { // com.eignex.combo.model/LinearLearning|null[0]
-    constructor <init>(com.eignex.kumulant.schema.spec/RegressionStatSpec<*>, com.eignex.kumulant.stat.regression.glm/LinearPosterior<*>, kotlin/Double = ...) // com.eignex.combo.model/LinearLearning.<init>|<init>(com.eignex.kumulant.schema.spec.RegressionStatSpec<*>;com.eignex.kumulant.stat.regression.glm.LinearPosterior<*>;kotlin.Double){}[0]
-
-    final val exploration // com.eignex.combo.model/LinearLearning.exploration|{}exploration[0]
-        final fun <get-exploration>(): kotlin/Double // com.eignex.combo.model/LinearLearning.exploration.<get-exploration>|<get-exploration>(){}[0]
-    final val posterior // com.eignex.combo.model/LinearLearning.posterior|{}posterior[0]
-        final fun <get-posterior>(): com.eignex.kumulant.stat.regression.glm/LinearPosterior<*> // com.eignex.combo.model/LinearLearning.posterior.<get-posterior>|<get-posterior>(){}[0]
-    final val regression // com.eignex.combo.model/LinearLearning.regression|{}regression[0]
-        final fun <get-regression>(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*> // com.eignex.combo.model/LinearLearning.regression.<get-regression>|<get-regression>(){}[0]
-
-    final fun component1(): com.eignex.kumulant.schema.spec/RegressionStatSpec<*> // com.eignex.combo.model/LinearLearning.component1|component1(){}[0]
-    final fun component2(): com.eignex.kumulant.stat.regression.glm/LinearPosterior<*> // com.eignex.combo.model/LinearLearning.component2|component2(){}[0]
-    final fun component3(): kotlin/Double // com.eignex.combo.model/LinearLearning.component3|component3(){}[0]
-    final fun copy(com.eignex.kumulant.schema.spec/RegressionStatSpec<*> = ..., com.eignex.kumulant.stat.regression.glm/LinearPosterior<*> = ..., kotlin/Double = ...): com.eignex.combo.model/LinearLearning // com.eignex.combo.model/LinearLearning.copy|copy(com.eignex.kumulant.schema.spec.RegressionStatSpec<*>;com.eignex.kumulant.stat.regression.glm.LinearPosterior<*>;kotlin.Double){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/LinearLearning.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/LinearLearning.hashCode|hashCode(){}[0]
-    final fun materialize(com.eignex.combo.shared/LinearFeatureProjection, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int, kotlin/Boolean, com.eignex.kumulant.core/SeriesStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...): com.eignex.combo.bandit.glm/LinearBandit<*> // com.eignex.combo.model/LinearLearning.materialize|materialize(com.eignex.combo.shared.LinearFeatureProjection;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/LinearLearning.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/LinearLearning> { // com.eignex.combo.model/LinearLearning.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/LinearLearning.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/LinearLearning.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/LinearLearning.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/LinearLearning // com.eignex.combo.model/LinearLearning.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/LinearLearning) // com.eignex.combo.model/LinearLearning.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.LinearLearning){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/LinearLearning.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/LinearLearning> // com.eignex.combo.model/LinearLearning.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/ModelDefinition { // com.eignex.combo.model/ModelDefinition|null[0]
-    constructor <init>(com.eignex.combo.decisions/DecisionSpaceDef? = ..., com.eignex.combo.model/ModelObjective? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonObject? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, com.eignex.kumulant.schema.spec/StatSpec> = ..., kotlin.collections/Map<kotlin/String, com.eignex.combo.model/StatisticalInput> = ..., com.eignex.combo.model/LinearLearning? = ..., com.eignex.klause.ir/Problem? = ...) // com.eignex.combo.model/ModelDefinition.<init>|<init>(com.eignex.combo.decisions.DecisionSpaceDef?;com.eignex.combo.model.ModelObjective?;kotlin.String?;kotlinx.serialization.json.JsonObject?;kotlin.Int;kotlin.collections.Map<kotlin.String,com.eignex.kumulant.schema.spec.StatSpec>;kotlin.collections.Map<kotlin.String,com.eignex.combo.model.StatisticalInput>;com.eignex.combo.model.LinearLearning?;com.eignex.klause.ir.Problem?){}[0]
-
-    final val inputs // com.eignex.combo.model/ModelDefinition.inputs|{}inputs[0]
-        final fun <get-inputs>(): kotlin.collections/Map<kotlin/String, com.eignex.combo.model/StatisticalInput> // com.eignex.combo.model/ModelDefinition.inputs.<get-inputs>|<get-inputs>(){}[0]
-    final val learned // com.eignex.combo.model/ModelDefinition.learned|{}learned[0]
-        final fun <get-learned>(): kotlin/Boolean // com.eignex.combo.model/ModelDefinition.learned.<get-learned>|<get-learned>(){}[0]
-    final val learning // com.eignex.combo.model/ModelDefinition.learning|{}learning[0]
-        final fun <get-learning>(): com.eignex.combo.model/LinearLearning? // com.eignex.combo.model/ModelDefinition.learning.<get-learning>|<get-learning>(){}[0]
-    final val objective // com.eignex.combo.model/ModelDefinition.objective|{}objective[0]
-        final fun <get-objective>(): com.eignex.combo.model/ModelObjective? // com.eignex.combo.model/ModelDefinition.objective.<get-objective>|<get-objective>(){}[0]
-    final val outcome // com.eignex.combo.model/ModelDefinition.outcome|{}outcome[0]
-        final fun <get-outcome>(): kotlin/String? // com.eignex.combo.model/ModelDefinition.outcome.<get-outcome>|<get-outcome>(){}[0]
-    final val problem // com.eignex.combo.model/ModelDefinition.problem|{}problem[0]
-        final fun <get-problem>(): com.eignex.klause.ir/Problem? // com.eignex.combo.model/ModelDefinition.problem.<get-problem>|<get-problem>(){}[0]
-    final val seed // com.eignex.combo.model/ModelDefinition.seed|{}seed[0]
-        final fun <get-seed>(): kotlin/Int // com.eignex.combo.model/ModelDefinition.seed.<get-seed>|<get-seed>(){}[0]
-    final val space // com.eignex.combo.model/ModelDefinition.space|{}space[0]
-        final fun <get-space>(): com.eignex.combo.decisions/DecisionSpaceDef? // com.eignex.combo.model/ModelDefinition.space.<get-space>|<get-space>(){}[0]
-    final val stat // com.eignex.combo.model/ModelDefinition.stat|{}stat[0]
-        final fun <get-stat>(): kotlinx.serialization.json/JsonObject? // com.eignex.combo.model/ModelDefinition.stat.<get-stat>|<get-stat>(){}[0]
-    final val statistics // com.eignex.combo.model/ModelDefinition.statistics|{}statistics[0]
-        final fun <get-statistics>(): kotlin.collections/Map<kotlin/String, com.eignex.kumulant.schema.spec/StatSpec> // com.eignex.combo.model/ModelDefinition.statistics.<get-statistics>|<get-statistics>(){}[0]
-
-    final fun component1(): com.eignex.combo.decisions/DecisionSpaceDef? // com.eignex.combo.model/ModelDefinition.component1|component1(){}[0]
-    final fun component2(): com.eignex.combo.model/ModelObjective? // com.eignex.combo.model/ModelDefinition.component2|component2(){}[0]
-    final fun component3(): kotlin/String? // com.eignex.combo.model/ModelDefinition.component3|component3(){}[0]
-    final fun component4(): kotlinx.serialization.json/JsonObject? // com.eignex.combo.model/ModelDefinition.component4|component4(){}[0]
-    final fun component5(): kotlin/Int // com.eignex.combo.model/ModelDefinition.component5|component5(){}[0]
-    final fun component6(): kotlin.collections/Map<kotlin/String, com.eignex.kumulant.schema.spec/StatSpec> // com.eignex.combo.model/ModelDefinition.component6|component6(){}[0]
-    final fun component7(): kotlin.collections/Map<kotlin/String, com.eignex.combo.model/StatisticalInput> // com.eignex.combo.model/ModelDefinition.component7|component7(){}[0]
-    final fun component8(): com.eignex.combo.model/LinearLearning? // com.eignex.combo.model/ModelDefinition.component8|component8(){}[0]
-    final fun component9(): com.eignex.klause.ir/Problem? // com.eignex.combo.model/ModelDefinition.component9|component9(){}[0]
-    final fun copy(com.eignex.combo.decisions/DecisionSpaceDef? = ..., com.eignex.combo.model/ModelObjective? = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonObject? = ..., kotlin/Int = ..., kotlin.collections/Map<kotlin/String, com.eignex.kumulant.schema.spec/StatSpec> = ..., kotlin.collections/Map<kotlin/String, com.eignex.combo.model/StatisticalInput> = ..., com.eignex.combo.model/LinearLearning? = ..., com.eignex.klause.ir/Problem? = ...): com.eignex.combo.model/ModelDefinition // com.eignex.combo.model/ModelDefinition.copy|copy(com.eignex.combo.decisions.DecisionSpaceDef?;com.eignex.combo.model.ModelObjective?;kotlin.String?;kotlinx.serialization.json.JsonObject?;kotlin.Int;kotlin.collections.Map<kotlin.String,com.eignex.kumulant.schema.spec.StatSpec>;kotlin.collections.Map<kotlin.String,com.eignex.combo.model.StatisticalInput>;com.eignex.combo.model.LinearLearning?;com.eignex.klause.ir.Problem?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/ModelDefinition.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/ModelDefinition.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/ModelDefinition.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/ModelDefinition> { // com.eignex.combo.model/ModelDefinition.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/ModelDefinition.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/ModelDefinition.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/ModelDefinition.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/ModelDefinition // com.eignex.combo.model/ModelDefinition.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/ModelDefinition) // com.eignex.combo.model/ModelDefinition.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.ModelDefinition){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/ModelDefinition.Companion|null[0]
-        final val $childSerializers // com.eignex.combo.model/ModelDefinition.Companion.$childSerializers|{}$childSerializers[0]
-
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/ModelDefinition> // com.eignex.combo.model/ModelDefinition.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/ModelObjective { // com.eignex.combo.model/ModelObjective|null[0]
-    constructor <init>(kotlin/String? = ..., kotlin/String? = ...) // com.eignex.combo.model/ModelObjective.<init>|<init>(kotlin.String?;kotlin.String?){}[0]
-
-    final val ascending // com.eignex.combo.model/ModelObjective.ascending|{}ascending[0]
-        final fun <get-ascending>(): kotlin/Boolean // com.eignex.combo.model/ModelObjective.ascending.<get-ascending>|<get-ascending>(){}[0]
-    final val maximize // com.eignex.combo.model/ModelObjective.maximize|{}maximize[0]
-        final fun <get-maximize>(): kotlin/String? // com.eignex.combo.model/ModelObjective.maximize.<get-maximize>|<get-maximize>(){}[0]
-    final val minimize // com.eignex.combo.model/ModelObjective.minimize|{}minimize[0]
-        final fun <get-minimize>(): kotlin/String? // com.eignex.combo.model/ModelObjective.minimize.<get-minimize>|<get-minimize>(){}[0]
-    final val name // com.eignex.combo.model/ModelObjective.name|{}name[0]
-        final fun <get-name>(): kotlin/String // com.eignex.combo.model/ModelObjective.name.<get-name>|<get-name>(){}[0]
-
-    final fun component1(): kotlin/String? // com.eignex.combo.model/ModelObjective.component1|component1(){}[0]
-    final fun component2(): kotlin/String? // com.eignex.combo.model/ModelObjective.component2|component2(){}[0]
-    final fun copy(kotlin/String? = ..., kotlin/String? = ...): com.eignex.combo.model/ModelObjective // com.eignex.combo.model/ModelObjective.copy|copy(kotlin.String?;kotlin.String?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/ModelObjective.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/ModelObjective.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/ModelObjective.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/ModelObjective> { // com.eignex.combo.model/ModelObjective.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/ModelObjective.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/ModelObjective.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/ModelObjective.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/ModelObjective // com.eignex.combo.model/ModelObjective.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/ModelObjective) // com.eignex.combo.model/ModelObjective.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.ModelObjective){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/ModelObjective.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/ModelObjective> // com.eignex.combo.model/ModelObjective.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/ModelObservation { // com.eignex.combo.model/ModelObservation|null[0]
-    constructor <init>(kotlin/Long, kotlinx.serialization.json/JsonObject, kotlin/Double = ..., kotlin/Double? = ...) // com.eignex.combo.model/ModelObservation.<init>|<init>(kotlin.Long;kotlinx.serialization.json.JsonObject;kotlin.Double;kotlin.Double?){}[0]
-
-    final val noiseVariance // com.eignex.combo.model/ModelObservation.noiseVariance|{}noiseVariance[0]
-        final fun <get-noiseVariance>(): kotlin/Double? // com.eignex.combo.model/ModelObservation.noiseVariance.<get-noiseVariance>|<get-noiseVariance>(){}[0]
-    final val proposal // com.eignex.combo.model/ModelObservation.proposal|{}proposal[0]
-        final fun <get-proposal>(): kotlin/Long // com.eignex.combo.model/ModelObservation.proposal.<get-proposal>|<get-proposal>(){}[0]
-    final val values // com.eignex.combo.model/ModelObservation.values|{}values[0]
-        final fun <get-values>(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelObservation.values.<get-values>|<get-values>(){}[0]
-    final val weight // com.eignex.combo.model/ModelObservation.weight|{}weight[0]
-        final fun <get-weight>(): kotlin/Double // com.eignex.combo.model/ModelObservation.weight.<get-weight>|<get-weight>(){}[0]
-
-    final fun component1(): kotlin/Long // com.eignex.combo.model/ModelObservation.component1|component1(){}[0]
-    final fun component2(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelObservation.component2|component2(){}[0]
-    final fun component3(): kotlin/Double // com.eignex.combo.model/ModelObservation.component3|component3(){}[0]
-    final fun component4(): kotlin/Double? // com.eignex.combo.model/ModelObservation.component4|component4(){}[0]
-    final fun copy(kotlin/Long = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/Double = ..., kotlin/Double? = ...): com.eignex.combo.model/ModelObservation // com.eignex.combo.model/ModelObservation.copy|copy(kotlin.Long;kotlinx.serialization.json.JsonObject;kotlin.Double;kotlin.Double?){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/ModelObservation.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/ModelObservation.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/ModelObservation.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/ModelObservation> { // com.eignex.combo.model/ModelObservation.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/ModelObservation.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/ModelObservation.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/ModelObservation.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/ModelObservation // com.eignex.combo.model/ModelObservation.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/ModelObservation) // com.eignex.combo.model/ModelObservation.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.ModelObservation){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/ModelObservation.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/ModelObservation> // com.eignex.combo.model/ModelObservation.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/ModelQuery { // com.eignex.combo.model/ModelQuery|null[0]
-    constructor <init>(kotlinx.serialization.json/JsonObject = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/Int = ..., kotlin/Long = ...) // com.eignex.combo.model/ModelQuery.<init>|<init>(kotlinx.serialization.json.JsonObject;kotlinx.serialization.json.JsonObject;kotlin.Int;kotlin.Long){}[0]
-
-    final val count // com.eignex.combo.model/ModelQuery.count|{}count[0]
-        final fun <get-count>(): kotlin/Int // com.eignex.combo.model/ModelQuery.count.<get-count>|<get-count>(){}[0]
-    final val given // com.eignex.combo.model/ModelQuery.given|{}given[0]
-        final fun <get-given>(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelQuery.given.<get-given>|<get-given>(){}[0]
-    final val timeoutMillis // com.eignex.combo.model/ModelQuery.timeoutMillis|{}timeoutMillis[0]
-        final fun <get-timeoutMillis>(): kotlin/Long // com.eignex.combo.model/ModelQuery.timeoutMillis.<get-timeoutMillis>|<get-timeoutMillis>(){}[0]
-    final val values // com.eignex.combo.model/ModelQuery.values|{}values[0]
-        final fun <get-values>(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelQuery.values.<get-values>|<get-values>(){}[0]
-
-    final fun component1(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelQuery.component1|component1(){}[0]
-    final fun component2(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelQuery.component2|component2(){}[0]
-    final fun component3(): kotlin/Int // com.eignex.combo.model/ModelQuery.component3|component3(){}[0]
-    final fun component4(): kotlin/Long // com.eignex.combo.model/ModelQuery.component4|component4(){}[0]
-    final fun copy(kotlinx.serialization.json/JsonObject = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/Int = ..., kotlin/Long = ...): com.eignex.combo.model/ModelQuery // com.eignex.combo.model/ModelQuery.copy|copy(kotlinx.serialization.json.JsonObject;kotlinx.serialization.json.JsonObject;kotlin.Int;kotlin.Long){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/ModelQuery.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/ModelQuery.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/ModelQuery.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/ModelQuery> { // com.eignex.combo.model/ModelQuery.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/ModelQuery.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/ModelQuery.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/ModelQuery.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/ModelQuery // com.eignex.combo.model/ModelQuery.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/ModelQuery) // com.eignex.combo.model/ModelQuery.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.ModelQuery){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/ModelQuery.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/ModelQuery> // com.eignex.combo.model/ModelQuery.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/ModelStatistics : kotlin/AutoCloseable { // com.eignex.combo.model/ModelStatistics|null[0]
-    constructor <init>(com.eignex.combo.model/ModelDefinition) // com.eignex.combo.model/ModelStatistics.<init>|<init>(com.eignex.combo.model.ModelDefinition){}[0]
-
-    final fun close() // com.eignex.combo.model/ModelStatistics.close|close(){}[0]
-    final fun context(kotlin/Long = ...): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelStatistics.context|context(kotlin.Long){}[0]
-    final fun observe(kotlin/String, kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // com.eignex.combo.model/ModelStatistics.observe|observe(kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
-    final fun reset(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelStatistics.reset|reset(){}[0]
-    final fun resolve(kotlin/Long = ...): com.eignex.combo.model/ResolvedStatisticalModel // com.eignex.combo.model/ModelStatistics.resolve|resolve(kotlin.Long){}[0]
-    final fun snapshot(kotlin/Long = ...): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ModelStatistics.snapshot|snapshot(kotlin.Long){}[0]
-}
-
-final class com.eignex.combo.model/ResolvedStatisticalModel { // com.eignex.combo.model/ResolvedStatisticalModel|null[0]
-    final val inputs // com.eignex.combo.model/ResolvedStatisticalModel.inputs|{}inputs[0]
-        final fun <get-inputs>(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/ResolvedStatisticalModel.inputs.<get-inputs>|<get-inputs>(){}[0]
-    final val objective // com.eignex.combo.model/ResolvedStatisticalModel.objective|{}objective[0]
-        final fun <get-objective>(): com.eignex.combo.model/ModelObjective? // com.eignex.combo.model/ResolvedStatisticalModel.objective.<get-objective>|<get-objective>(){}[0]
-    final val schema // com.eignex.combo.model/ResolvedStatisticalModel.schema|{}schema[0]
-        final fun <get-schema>(): com.eignex.skema/SchemaDef<com.eignex.klause.model/SchemaEntry> // com.eignex.combo.model/ResolvedStatisticalModel.schema.<get-schema>|<get-schema>(){}[0]
-}
-
-final class com.eignex.combo.model/StatisticalInput { // com.eignex.combo.model/StatisticalInput|null[0]
-    constructor <init>(kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> = ...) // com.eignex.combo.model/StatisticalInput.<init>|<init>(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>){}[0]
-
-    final val path // com.eignex.combo.model/StatisticalInput.path|{}path[0]
-        final fun <get-path>(): kotlin.collections/List<kotlin/String> // com.eignex.combo.model/StatisticalInput.path.<get-path>|<get-path>(){}[0]
-    final val projections // com.eignex.combo.model/StatisticalInput.projections|{}projections[0]
-        final fun <get-projections>(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // com.eignex.combo.model/StatisticalInput.projections.<get-projections>|<get-projections>(){}[0]
-    final val statistic // com.eignex.combo.model/StatisticalInput.statistic|{}statistic[0]
-        final fun <get-statistic>(): kotlin/String // com.eignex.combo.model/StatisticalInput.statistic.<get-statistic>|<get-statistic>(){}[0]
-    final val value // com.eignex.combo.model/StatisticalInput.value|{}value[0]
-        final fun <get-value>(): kotlin/String? // com.eignex.combo.model/StatisticalInput.value.<get-value>|<get-value>(){}[0]
-
-    final fun component1(): kotlin/String // com.eignex.combo.model/StatisticalInput.component1|component1(){}[0]
-    final fun component2(): kotlin.collections/List<kotlin/String> // com.eignex.combo.model/StatisticalInput.component2|component2(){}[0]
-    final fun component3(): kotlin/String? // com.eignex.combo.model/StatisticalInput.component3|component3(){}[0]
-    final fun component4(): kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> // com.eignex.combo.model/StatisticalInput.component4|component4(){}[0]
-    final fun copy(kotlin/String = ..., kotlin.collections/List<kotlin/String> = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlin.collections/List<kotlin/String>> = ...): com.eignex.combo.model/StatisticalInput // com.eignex.combo.model/StatisticalInput.copy|copy(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlin.collections.List<kotlin.String>>){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/StatisticalInput.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/StatisticalInput.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/StatisticalInput.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/StatisticalInput> { // com.eignex.combo.model/StatisticalInput.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/StatisticalInput.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/StatisticalInput.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/StatisticalInput.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/StatisticalInput // com.eignex.combo.model/StatisticalInput.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/StatisticalInput) // com.eignex.combo.model/StatisticalInput.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.StatisticalInput){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/StatisticalInput.Companion|null[0]
-        final val $childSerializers // com.eignex.combo.model/StatisticalInput.Companion.$childSerializers|{}$childSerializers[0]
-
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/StatisticalInput> // com.eignex.combo.model/StatisticalInput.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/StatisticalInt : com.eignex.klause.model/IntTerm { // com.eignex.combo.model/StatisticalInt|null[0]
-    constructor <init>(kotlin/String) // com.eignex.combo.model/StatisticalInt.<init>|<init>(kotlin.String){}[0]
-
-    final val lower // com.eignex.combo.model/StatisticalInt.lower|{}lower[0]
-        final fun <get-lower>(): com.eignex.klause.model/IntExpr // com.eignex.combo.model/StatisticalInt.lower.<get-lower>|<get-lower>(){}[0]
-    final val mean // com.eignex.combo.model/StatisticalInt.mean|{}mean[0]
-        final fun <get-mean>(): com.eignex.klause.model/IntExpr // com.eignex.combo.model/StatisticalInt.mean.<get-mean>|<get-mean>(){}[0]
-    final val median // com.eignex.combo.model/StatisticalInt.median|{}median[0]
-        final fun <get-median>(): com.eignex.klause.model/IntExpr // com.eignex.combo.model/StatisticalInt.median.<get-median>|<get-median>(){}[0]
-    final val name // com.eignex.combo.model/StatisticalInt.name|{}name[0]
-        final fun <get-name>(): kotlin/String // com.eignex.combo.model/StatisticalInt.name.<get-name>|<get-name>(){}[0]
-    final val upper // com.eignex.combo.model/StatisticalInt.upper|{}upper[0]
-        final fun <get-upper>(): com.eignex.klause.model/IntExpr // com.eignex.combo.model/StatisticalInt.upper.<get-upper>|<get-upper>(){}[0]
-
-    final fun projection(kotlin/String): com.eignex.klause.model/IntExpr // com.eignex.combo.model/StatisticalInt.projection|projection(kotlin.String){}[0]
-    final fun toIntExpr(): com.eignex.klause.model/IntExpr // com.eignex.combo.model/StatisticalInt.toIntExpr|toIntExpr(){}[0]
-}
-
-final class com.eignex.combo.model/StatisticalObservation { // com.eignex.combo.model/StatisticalObservation|null[0]
-    constructor <init>(kotlin/String, kotlinx.serialization.json/JsonObject) // com.eignex.combo.model/StatisticalObservation.<init>|<init>(kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
-
-    final val observation // com.eignex.combo.model/StatisticalObservation.observation|{}observation[0]
-        final fun <get-observation>(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/StatisticalObservation.observation.<get-observation>|<get-observation>(){}[0]
-    final val statistic // com.eignex.combo.model/StatisticalObservation.statistic|{}statistic[0]
-        final fun <get-statistic>(): kotlin/String // com.eignex.combo.model/StatisticalObservation.statistic.<get-statistic>|<get-statistic>(){}[0]
-
-    final fun component1(): kotlin/String // com.eignex.combo.model/StatisticalObservation.component1|component1(){}[0]
-    final fun component2(): kotlinx.serialization.json/JsonObject // com.eignex.combo.model/StatisticalObservation.component2|component2(){}[0]
-    final fun copy(kotlin/String = ..., kotlinx.serialization.json/JsonObject = ...): com.eignex.combo.model/StatisticalObservation // com.eignex.combo.model/StatisticalObservation.copy|copy(kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
-    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.model/StatisticalObservation.equals|equals(kotlin.Any?){}[0]
-    final fun hashCode(): kotlin/Int // com.eignex.combo.model/StatisticalObservation.hashCode|hashCode(){}[0]
-    final fun toString(): kotlin/String // com.eignex.combo.model/StatisticalObservation.toString|toString(){}[0]
-
-    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.model/StatisticalObservation> { // com.eignex.combo.model/StatisticalObservation.$serializer|null[0]
-        final val descriptor // com.eignex.combo.model/StatisticalObservation.$serializer.descriptor|{}descriptor[0]
-            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/StatisticalObservation.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.model/StatisticalObservation.$serializer.childSerializers|childSerializers(){}[0]
-        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.model/StatisticalObservation // com.eignex.combo.model/StatisticalObservation.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.model/StatisticalObservation) // com.eignex.combo.model/StatisticalObservation.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.model.StatisticalObservation){}[0]
-    }
-
-    final object Companion { // com.eignex.combo.model/StatisticalObservation.Companion|null[0]
-        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.model/StatisticalObservation> // com.eignex.combo.model/StatisticalObservation.Companion.serializer|serializer(){}[0]
-    }
-}
-
-final class com.eignex.combo.model/StatisticalReal : com.eignex.klause.schema/FloatTerm { // com.eignex.combo.model/StatisticalReal|null[0]
-    constructor <init>(kotlin/String) // com.eignex.combo.model/StatisticalReal.<init>|<init>(kotlin.String){}[0]
-
-    final val lower // com.eignex.combo.model/StatisticalReal.lower|{}lower[0]
-        final fun <get-lower>(): com.eignex.klause.schema/FloatTerm // com.eignex.combo.model/StatisticalReal.lower.<get-lower>|<get-lower>(){}[0]
-    final val mean // com.eignex.combo.model/StatisticalReal.mean|{}mean[0]
-        final fun <get-mean>(): com.eignex.klause.schema/FloatTerm // com.eignex.combo.model/StatisticalReal.mean.<get-mean>|<get-mean>(){}[0]
-    final val median // com.eignex.combo.model/StatisticalReal.median|{}median[0]
-        final fun <get-median>(): com.eignex.klause.schema/FloatTerm // com.eignex.combo.model/StatisticalReal.median.<get-median>|<get-median>(){}[0]
-    final val name // com.eignex.combo.model/StatisticalReal.name|{}name[0]
-        final fun <get-name>(): kotlin/String // com.eignex.combo.model/StatisticalReal.name.<get-name>|<get-name>(){}[0]
-    final val upper // com.eignex.combo.model/StatisticalReal.upper|{}upper[0]
-        final fun <get-upper>(): com.eignex.klause.schema/FloatTerm // com.eignex.combo.model/StatisticalReal.upper.<get-upper>|<get-upper>(){}[0]
-
-    final fun projection(kotlin/String): com.eignex.klause.schema/FloatTerm // com.eignex.combo.model/StatisticalReal.projection|projection(kotlin.String){}[0]
-    final fun toFloatExpr(): com.eignex.klause.schema/FloatExpr // com.eignex.combo.model/StatisticalReal.toFloatExpr|toFloatExpr(){}[0]
-}
-
 final class com.eignex.combo.shared/HybridDescentSession : com.eignex.combo.shared/DescentSession, com.eignex.combo.shared/WitnessSearch { // com.eignex.combo.shared/HybridDescentSession|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace, kotlin/Function3<kotlin.random/Random, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?, com.eignex.klause.solver.result/SampleResult>, kotlin/Function2<kotlin.random/Random, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver.result/SampleResult>, kotlin/Int = ..., kotlin/Int = ..., kotlin/Function1<com.eignex.combo.decisions/Context, com.eignex.combo.shared/WitnessSearch>? = ...) // com.eignex.combo.shared/HybridDescentSession.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace;kotlin.Function3<kotlin.random.Random,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?,com.eignex.klause.solver.result.SampleResult>;kotlin.Function2<kotlin.random.Random,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.result.SampleResult>;kotlin.Int;kotlin.Int;kotlin.Function1<com.eignex.combo.decisions.Context,com.eignex.combo.shared.WitnessSearch>?){}[0]
 
@@ -2976,27 +2693,6 @@ open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOpti
     open fun update(com.eignex.combo.decisions/BanditSample, kotlin/Double, kotlin/Double) // com.eignex.combo.bo/BayesianOptimizer.update|update(com.eignex.combo.decisions.BanditSample;kotlin.Double;kotlin.Double){}[0]
 }
 
-sealed class com.eignex.combo.model/StatisticResource : kotlin/AutoCloseable { // com.eignex.combo.model/StatisticResource|null[0]
-    abstract val type // com.eignex.combo.model/StatisticResource.type|{}type[0]
-        abstract fun <get-type>(): kotlin/String // com.eignex.combo.model/StatisticResource.type.<get-type>|<get-type>(){}[0]
-    open val canChoose // com.eignex.combo.model/StatisticResource.canChoose|{}canChoose[0]
-        open fun <get-canChoose>(): kotlin/Boolean // com.eignex.combo.model/StatisticResource.canChoose.<get-canChoose>|<get-canChoose>(){}[0]
-    open val observationCount // com.eignex.combo.model/StatisticResource.observationCount|{}observationCount[0]
-        open fun <get-observationCount>(): kotlin/Long // com.eignex.combo.model/StatisticResource.observationCount.<get-observationCount>|<get-observationCount>(){}[0]
-
-    abstract fun reset(): kotlinx.serialization.json/JsonElement // com.eignex.combo.model/StatisticResource.reset|reset(){}[0]
-    abstract fun snapshot(kotlin/Long = ...): kotlinx.serialization.json/JsonElement // com.eignex.combo.model/StatisticResource.snapshot|snapshot(kotlin.Long){}[0]
-    abstract fun update(kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // com.eignex.combo.model/StatisticResource.update|update(kotlinx.serialization.json.JsonObject){}[0]
-    open fun choose(kotlinx.serialization.json/JsonObject): kotlinx.serialization.json/JsonElement // com.eignex.combo.model/StatisticResource.choose|choose(kotlinx.serialization.json.JsonObject){}[0]
-    open fun close() // com.eignex.combo.model/StatisticResource.close|close(){}[0]
-    open fun series(): com.eignex.kumulant.core/SeriesStat<*>? // com.eignex.combo.model/StatisticResource.series|series(){}[0]
-
-    final object Companion { // com.eignex.combo.model/StatisticResource.Companion|null[0]
-        final fun create(com.eignex.kumulant.schema.spec/StatSpec): com.eignex.combo.model/StatisticResource // com.eignex.combo.model/StatisticResource.Companion.create|create(com.eignex.kumulant.schema.spec.StatSpec){}[0]
-        final fun create(kotlinx.serialization.json/JsonObject, kotlin/Int): com.eignex.combo.model/StatisticResource // com.eignex.combo.model/StatisticResource.Companion.create|create(kotlinx.serialization.json.JsonObject;kotlin.Int){}[0]
-    }
-}
-
 final object com.eignex.combo.bandit/ListBanditData : com.eignex.combo.shared/LearnerData, kotlinx.serialization.internal/SerializerFactory { // com.eignex.combo.bandit/ListBanditData|null[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bandit/ListBanditData.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.combo.bandit/ListBanditData.hashCode|hashCode(){}[0]
@@ -3027,14 +2723,6 @@ final object com.eignex.combo.bo/PosteriorThompson : com.eignex.combo.bo/Acquisi
     final fun create(com.eignex.combo.bo/AcquisitionContext, kotlin.random/Random): com.eignex.combo.bo/Acquisition // com.eignex.combo.bo/PosteriorThompson.create|create(com.eignex.combo.bo.AcquisitionContext;kotlin.random.Random){}[0]
 }
 
-final object com.eignex.combo.model/NativeProblemSerializer : kotlinx.serialization/KSerializer<com.eignex.klause.ir/Problem> { // com.eignex.combo.model/NativeProblemSerializer|null[0]
-    final val descriptor // com.eignex.combo.model/NativeProblemSerializer.descriptor|{}descriptor[0]
-        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.model/NativeProblemSerializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-    final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.klause.ir/Problem // com.eignex.combo.model/NativeProblemSerializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-    final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.klause.ir/Problem) // com.eignex.combo.model/NativeProblemSerializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.klause.ir.Problem){}[0]
-}
-
 final fun (com.eignex.combo.bo.model/BatchRandomForest).com.eignex.combo.bo.model/fitModel(kotlin.collections/List<com.eignex.combo.bo.model/RegressionObservation>, kotlin.random/Random = ..., com.eignex.koblas/Vector? = ...): com.eignex.combo.bo.model/BatchForestModel // com.eignex.combo.bo.model/fitModel|fitModel@com.eignex.combo.bo.model.BatchRandomForest(kotlin.collections.List<com.eignex.combo.bo.model.RegressionObservation>;kotlin.random.Random;com.eignex.koblas.Vector?){}[0]
 final fun (com.eignex.combo.bo/FittedSurrogate).com.eignex.combo.bo/jointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/jointPosterior|jointPosterior@com.eignex.combo.bo.FittedSurrogate(com.eignex.koblas.DenseMatrix){}[0]
 final fun (com.eignex.combo.bo/LogResponseSurrogate).com.eignex.combo.bo/logJointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/logJointPosterior|logJointPosterior@com.eignex.combo.bo.LogResponseSurrogate(com.eignex.koblas.DenseMatrix){}[0]
@@ -3044,10 +2732,8 @@ final fun (com.eignex.combo.decisions/CompiledDecisionSpace).com.eignex.combo.de
 final fun (com.eignex.combo.decisions/DecisionCoordinates).com.eignex.combo.decisions/floatAssumptions(kotlin.collections/Map<com.eignex.klause.schema/FloatHandle, kotlin/Double>): com.eignex.klause.propagation/Assumptions // com.eignex.combo.decisions/floatAssumptions|floatAssumptions@com.eignex.combo.decisions.DecisionCoordinates(kotlin.collections.Map<com.eignex.klause.schema.FloatHandle,kotlin.Double>){}[0]
 final fun (com.eignex.combo.decisions/DecisionCoordinates).com.eignex.combo.decisions/pinFloats(kotlin.collections/Map<com.eignex.klause.schema/FloatHandle, kotlin/Double>): com.eignex.klause.ir/Problem // com.eignex.combo.decisions/pinFloats|pinFloats@com.eignex.combo.decisions.DecisionCoordinates(kotlin.collections.Map<com.eignex.klause.schema.FloatHandle,kotlin.Double>){}[0]
 final fun (com.eignex.combo.decisions/DecisionSpaceDef).com.eignex.combo.decisions/compileSpace(): com.eignex.combo.decisions/CompiledDecisionSpace // com.eignex.combo.decisions/compileSpace|compileSpace@com.eignex.combo.decisions.DecisionSpaceDef(){}[0]
-final fun (com.eignex.combo.model/ModelDefinition).com.eignex.combo.model/resolveStatistics(kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement>): com.eignex.combo.model/ResolvedStatisticalModel // com.eignex.combo.model/resolveStatistics|resolveStatistics@com.eignex.combo.model.ModelDefinition(kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>){}[0]
 final fun (com.eignex.klause.compile/CompiledSchema).com.eignex.combo.decisions/floatAssumptions(kotlin.collections/Map<com.eignex.klause.schema/FloatHandle, kotlin/Double>): com.eignex.klause.propagation/Assumptions // com.eignex.combo.decisions/floatAssumptions|floatAssumptions@com.eignex.klause.compile.CompiledSchema(kotlin.collections.Map<com.eignex.klause.schema.FloatHandle,kotlin.Double>){}[0]
 final fun (com.eignex.klause.compile/CompiledSchema).com.eignex.combo.decisions/pinFloats(kotlin.collections/Map<com.eignex.klause.schema/FloatHandle, kotlin/Double>): com.eignex.klause.ir/Problem // com.eignex.combo.decisions/pinFloats|pinFloats@com.eignex.klause.compile.CompiledSchema(kotlin.collections.Map<com.eignex.klause.schema.FloatHandle,kotlin.Double>){}[0]
 final fun (com.eignex.klause.model/BoolExpr).com.eignex.combo.bandit.dt/pretty(): kotlin/String // com.eignex.combo.bandit.dt/pretty|pretty@com.eignex.klause.model.BoolExpr(){}[0]
 final fun com.eignex.combo.bandit.dt/defaultSplitCandidates(com.eignex.combo.decisions/CompiledDecisionSpace, kotlin/Int = ...): kotlin.collections/List<com.eignex.combo.bandit.dt/Split> // com.eignex.combo.bandit.dt/defaultSplitCandidates|defaultSplitCandidates(com.eignex.combo.decisions.CompiledDecisionSpace;kotlin.Int){}[0]
 final fun com.eignex.combo.decisions/context(kotlin/Function1<com.eignex.combo.decisions/ContextBuilder, kotlin/Unit>): com.eignex.combo.decisions/Context // com.eignex.combo.decisions/context|context(kotlin.Function1<com.eignex.combo.decisions.ContextBuilder,kotlin.Unit>){}[0]
-final fun com.eignex.combo.model/encodeStatisticResult(com.eignex.kumulant.core/Result): kotlinx.serialization.json/JsonElement // com.eignex.combo.model/encodeStatisticResult|encodeStatisticResult(com.eignex.kumulant.core.Result){}[0]
