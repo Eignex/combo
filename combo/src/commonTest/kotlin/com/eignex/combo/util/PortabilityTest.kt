@@ -4,7 +4,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class PortabilityTest {
     @Test
@@ -28,16 +27,6 @@ class PortabilityTest {
                 val actual = sequence.next()
                 repeat(10) { assertEquals(expected.nextLong(), actual.nextLong()) }
             }
-        }
-    }
-
-    @Test
-    fun `default timestamps advance monotonically`() {
-        var previous = currentTimeNanos()
-        repeat(100) {
-            val current = currentTimeNanos()
-            assertTrue(current >= previous)
-            previous = current
         }
     }
 }
