@@ -1,6 +1,6 @@
 package com.eignex.combo.decisions
 
-import com.eignex.combo.model.LinearLearning
+import com.eignex.combo.bandit.glm.LinearLearning
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver

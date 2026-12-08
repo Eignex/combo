@@ -1,6 +1,5 @@
-package com.eignex.combo.model
+package com.eignex.combo.bandit.glm
 
-import com.eignex.combo.bandit.glm.LinearTrialOptimizer
 import com.eignex.combo.decisions.DecisionSpaceDef
 import com.eignex.combo.decisions.compileSpace
 import com.eignex.combo.decisions.context

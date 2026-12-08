@@ -7,7 +7,7 @@ context, and which combinations are allowed. Variables can be Boolean, integer,
 continuous, nominal (pick one), or multi-select (pick a subset), with nested and
 optional sub-spaces. Context stays fixed during each decision.
 
-For example, this model definition tunes a service's worker count, batch size, and
+For example, this [Eignex server](https://github.com/Eignex/eignex) model definition tunes a service's worker count, batch size, and
 cache setting to minimize measured latency while respecting the current worker
 limit:
 

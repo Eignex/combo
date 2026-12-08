@@ -1,13 +1,6 @@
-package com.eignex.combo.model
+package com.eignex.combo.decisions
 
 import com.eignex.combo.bo.SearchTransform
-import com.eignex.combo.decisions.BanditSample
-import com.eignex.combo.decisions.CompiledDecisionSpace
-import com.eignex.combo.decisions.Context
-import com.eignex.combo.decisions.DecisionSpaceDef
-import com.eignex.combo.decisions.conditionedProblem
-import com.eignex.combo.decisions.context
-import com.eignex.combo.decisions.minimizeNative
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessRequest
@@ -19,12 +12,9 @@ import com.eignex.klause.ir.SourceRealId
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.exactRealValue
 import com.eignex.klause.solver.result.QuadraticOptimizationResult
-import com.eignex.skema.SchemaJson
 import com.eignex.util.numbers.BigFraction
 import com.eignex.util.numbers.bigIntOf
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import kotlin.random.Random
 import kotlin.test.*
 
@@ -95,7 +85,7 @@ class NativeProblemTest {
     }
 
     @Test
-    fun `canonical problem document survives model serialization without schema lowering`() {
+    fun `canonical problem document compiles without schema lowering`() {
         val problem = ProblemJson.default.decodeFromString(
             """
             {"bools":2,"ints":[{"lower":3000000000,"upper":3000000010,"values":[[3000000000,3000000002],[3000000009,3000000010]]}],
@@ -105,28 +95,17 @@ class NativeProblemTest {
              "semantics":{"declared":{"format":"SMTLIB"},"effective":{"format":"SMTLIB","pinAbsentOptionalValues":false}}}
             """.trimIndent(),
         )
-        val definition = ModelDefinition(problem = problem)
-        val document = Json.parseToJsonElement(SchemaJson.encodeToString(definition)).jsonObject
-        assertEquals(ProblemJson.default.encodeToJsonElement(problem), document["problem"])
-        val restored = SchemaJson.decodeFromString<ModelDefinition>(document.toString()).problem!!
-        assertEquals(
-            ProblemJson.default.encodeToJsonElement(problem),
-            ProblemJson.default.encodeToJsonElement(restored),
-        )
-        assertEquals(problem.factors.map { it::class }, restored.factors.map { it::class })
-        assertEquals(123456L, restored.settings.largeSpanThreshold)
-        assertTrue(restored.semantics.hasOverrides)
-        val space = CompiledDecisionSpace.fromProblem(restored)
-        assertSame(restored, space.problem)
-        assertSame(restored, space.conditionedProblem(Context.Empty))
+        assertEquals(problem.factors.map { it::class }, problem.factors.map { it::class })
+        assertEquals(123456L, problem.settings.largeSpanThreshold)
+        assertTrue(problem.semantics.hasOverrides)
+        val space = CompiledDecisionSpace.fromProblem(problem)
+        assertSame(problem, space.problem)
+        assertSame(problem, space.conditionedProblem(Context.Empty))
         assertEquals(3000000010L, space.problem.intBounds.upper(0))
         assertFalse(3000000005L in space.problem.intDomainOrNull(0)!!)
         assertEquals(Double.NEGATIVE_INFINITY, space.problem.realLower[0])
         assertEquals(4, SearchTransform(space).featureSize)
         assertEquals(4, LinearFeatureProjection(space).featureSize)
-        assertFailsWith<IllegalArgumentException> {
-            ModelDefinition(problem = problem, space = DecisionSpaceDef())
-        }
     }
 
     @Test

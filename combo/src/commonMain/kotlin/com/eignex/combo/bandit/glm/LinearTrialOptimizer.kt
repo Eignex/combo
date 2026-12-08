@@ -5,7 +5,6 @@ import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.minimizeNative
-import com.eignex.combo.model.LinearLearning
 import com.eignex.combo.shared.*
 import com.eignex.combo.shared.assignment
 import com.eignex.klause.backtrack.BacktrackParams

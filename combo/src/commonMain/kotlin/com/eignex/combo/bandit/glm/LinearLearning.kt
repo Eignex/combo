@@ -1,6 +1,5 @@
-package com.eignex.combo.model
+package com.eignex.combo.bandit.glm
 
-import com.eignex.combo.bandit.glm.LinearBandit
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.klause.propagation.Assumptions
