@@ -247,7 +247,8 @@ bounded candidate search, with no guarantee of global acquisition maximization.
 and `snapshot()` returns a stable, ordered history. The default in-memory store retains
 all observations without eviction. A persistent implementation can use the same
 interface. Appends must atomically store the row and advance the revision; failed
-appends leave both unchanged. Stores belong to one decision-space schema. `train` records off-policy
+appends leave both unchanged. `restore` replaces the whole history atomically and moves
+the revision past earlier values. Stores belong to one decision-space schema. `train` records off-policy
 evaluations without reward/error bookkeeping; zero weight is a no-op and negative
 weights are rejected. Import/export transfers schema-bound history snapshots.
 
@@ -307,6 +308,36 @@ stale or foreign snapshots are rejected. `trials` and `pendingTrials` are immuta
 snapshots. `exportData`/`importData` transfers history, reservations, and the algorithm
 round counter. Persisting only an `ObservationStore` does not preserve reservations.
 Calls remain single-threaded even when external evaluations run concurrently.
+
+## Persisting optimizer state
+
+To checkpoint an optimizer and continue after a restart, follow Kumulant's restore shape:
+`exportState()` returns a small `@Serializable` state, `validateState` checks it without
+changing anything, and `restoreState` replaces the optimizer's state with it. A restored
+optimizer must be built from the same definition. A mismatched state is rejected with
+`IllegalArgumentException` before anything changes.
+
+```kotlin
+val format = Json { serializersModule = statStateModule; allowSpecialFloatingPointValues = true }
+val saved = format.encodeToString(BayesianOptimizerState.serializer(), optimizer.exportState())
+
+val restored = RandomForestOptimizer.smac(space) // same space and configuration
+restored.restoreState(format.decodeFromString(BayesianOptimizerState.serializer(), saved))
+restored.complete(pendingId, reward) // proposals made before the restart can still complete
+```
+
+The state holds only what continuation needs:
+
+- `BayesianOptimizerState` holds the observation history, the pending trials, the next trial
+  id and the Kumulant states of the `rewards`, `trainScore` and `testScore` statistics. The
+  surrogate is refit from the history on the next read, so no fitted model is stored.
+
+Samples and contexts are stored as coordinates of the compiled decision space: Booleans,
+`Long` integers and `Double` reals. Exact rational or algebraic reals come back rounded to
+the nearest `Double`, so continuation is correct up to floating-point rounding, not
+bit-exact. Integer coordinates outside `Long` cannot be exported. Closed trials are
+dropped, and random streams are never part of the state: a restored optimizer continues
+with its own randomness.
 
 ## Gaussian-process optimization
 

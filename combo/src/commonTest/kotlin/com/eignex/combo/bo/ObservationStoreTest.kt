@@ -30,4 +30,15 @@ class ObservationStoreTest {
         }
         assertFailsWith<IllegalArgumentException> { Observation(sample, Context.Empty, Double.NaN) }
     }
+
+    @Test
+    fun `restore replaces the history and moves the revision past earlier values`() {
+        val store: ObservationStore = InMemoryObservationStore()
+        val sample = BanditSample(Sample(booleanArrayOf(), longArrayOf()))
+        repeat(3) { store.append(Observation(sample, Context.Empty, it.toDouble())) }
+        val replacement = Observation(sample, Context.Empty, 9.0)
+        store.restore(listOf(replacement))
+        assertEquals(listOf(replacement), store.snapshot().observations)
+        assertEquals(4L, store.revision)
+    }
 }

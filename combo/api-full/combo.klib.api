@@ -408,6 +408,7 @@ abstract interface com.eignex.combo.bo/ObservationStore { // com.eignex.combo.bo
         abstract fun <get-revision>(): kotlin/Long // com.eignex.combo.bo/ObservationStore.revision.<get-revision>|<get-revision>(){}[0]
 
     abstract fun append(com.eignex.combo.bo/Observation) // com.eignex.combo.bo/ObservationStore.append|append(com.eignex.combo.bo.Observation){}[0]
+    abstract fun restore(kotlin.collections/List<com.eignex.combo.bo/Observation>) // com.eignex.combo.bo/ObservationStore.restore|restore(kotlin.collections.List<com.eignex.combo.bo.Observation>){}[0]
     abstract fun snapshot(): com.eignex.combo.bo/ObservationHistory // com.eignex.combo.bo/ObservationStore.snapshot|snapshot(){}[0]
 }
 
@@ -1193,6 +1194,49 @@ final class com.eignex.combo.bo/AcquisitionRequest { // com.eignex.combo.bo/Acqu
         final fun <get-excluded>(): kotlin.collections/List<com.eignex.klause.solver/Sample> // com.eignex.combo.bo/AcquisitionRequest.excluded.<get-excluded>|<get-excluded>(){}[0]
 }
 
+final class com.eignex.combo.bo/BayesianOptimizerState { // com.eignex.combo.bo/BayesianOptimizerState|null[0]
+    constructor <init>(kotlin.collections/List<com.eignex.combo.bo/ObservationState> = ..., kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> = ..., kotlin/Long = ..., com.eignex.kumulant.core/StatState? = ..., com.eignex.kumulant.core/StatState? = ..., com.eignex.kumulant.core/StatState? = ...) // com.eignex.combo.bo/BayesianOptimizerState.<init>|<init>(kotlin.collections.List<com.eignex.combo.bo.ObservationState>;kotlin.collections.List<com.eignex.combo.bo.PendingTrialState>;kotlin.Long;com.eignex.kumulant.core.StatState?;com.eignex.kumulant.core.StatState?;com.eignex.kumulant.core.StatState?){}[0]
+
+    final val nextTrialId // com.eignex.combo.bo/BayesianOptimizerState.nextTrialId|{}nextTrialId[0]
+        final fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bo/BayesianOptimizerState.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
+    final val observations // com.eignex.combo.bo/BayesianOptimizerState.observations|{}observations[0]
+        final fun <get-observations>(): kotlin.collections/List<com.eignex.combo.bo/ObservationState> // com.eignex.combo.bo/BayesianOptimizerState.observations.<get-observations>|<get-observations>(){}[0]
+    final val pending // com.eignex.combo.bo/BayesianOptimizerState.pending|{}pending[0]
+        final fun <get-pending>(): kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> // com.eignex.combo.bo/BayesianOptimizerState.pending.<get-pending>|<get-pending>(){}[0]
+    final val rewards // com.eignex.combo.bo/BayesianOptimizerState.rewards|{}rewards[0]
+        final fun <get-rewards>(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bo/BayesianOptimizerState.rewards.<get-rewards>|<get-rewards>(){}[0]
+    final val testScore // com.eignex.combo.bo/BayesianOptimizerState.testScore|{}testScore[0]
+        final fun <get-testScore>(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bo/BayesianOptimizerState.testScore.<get-testScore>|<get-testScore>(){}[0]
+    final val trainScore // com.eignex.combo.bo/BayesianOptimizerState.trainScore|{}trainScore[0]
+        final fun <get-trainScore>(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bo/BayesianOptimizerState.trainScore.<get-trainScore>|<get-trainScore>(){}[0]
+
+    final fun component1(): kotlin.collections/List<com.eignex.combo.bo/ObservationState> // com.eignex.combo.bo/BayesianOptimizerState.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> // com.eignex.combo.bo/BayesianOptimizerState.component2|component2(){}[0]
+    final fun component3(): kotlin/Long // com.eignex.combo.bo/BayesianOptimizerState.component3|component3(){}[0]
+    final fun component4(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bo/BayesianOptimizerState.component4|component4(){}[0]
+    final fun component5(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bo/BayesianOptimizerState.component5|component5(){}[0]
+    final fun component6(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bo/BayesianOptimizerState.component6|component6(){}[0]
+    final fun copy(kotlin.collections/List<com.eignex.combo.bo/ObservationState> = ..., kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> = ..., kotlin/Long = ..., com.eignex.kumulant.core/StatState? = ..., com.eignex.kumulant.core/StatState? = ..., com.eignex.kumulant.core/StatState? = ...): com.eignex.combo.bo/BayesianOptimizerState // com.eignex.combo.bo/BayesianOptimizerState.copy|copy(kotlin.collections.List<com.eignex.combo.bo.ObservationState>;kotlin.collections.List<com.eignex.combo.bo.PendingTrialState>;kotlin.Long;com.eignex.kumulant.core.StatState?;com.eignex.kumulant.core.StatState?;com.eignex.kumulant.core.StatState?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo/BayesianOptimizerState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.bo/BayesianOptimizerState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.bo/BayesianOptimizerState.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.bo/BayesianOptimizerState> { // com.eignex.combo.bo/BayesianOptimizerState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.bo/BayesianOptimizerState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.bo/BayesianOptimizerState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.bo/BayesianOptimizerState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.bo/BayesianOptimizerState // com.eignex.combo.bo/BayesianOptimizerState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.bo/BayesianOptimizerState) // com.eignex.combo.bo/BayesianOptimizerState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.bo.BayesianOptimizerState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.bo/BayesianOptimizerState.Companion|null[0]
+        final val $childSerializers // com.eignex.combo.bo/BayesianOptimizerState.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bo/BayesianOptimizerState> // com.eignex.combo.bo/BayesianOptimizerState.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class com.eignex.combo.bo/BenchmarkEvaluation { // com.eignex.combo.bo/BenchmarkEvaluation|null[0]
     constructor <init>(kotlin/Double, kotlin/Double = ..., kotlin/Double = ...) // com.eignex.combo.bo/BenchmarkEvaluation.<init>|<init>(kotlin.Double;kotlin.Double;kotlin.Double){}[0]
 
@@ -1475,6 +1519,7 @@ final class com.eignex.combo.bo/InMemoryObservationStore : com.eignex.combo.bo/O
         final fun <get-revision>(): kotlin/Long // com.eignex.combo.bo/InMemoryObservationStore.revision.<get-revision>|<get-revision>(){}[0]
 
     final fun append(com.eignex.combo.bo/Observation) // com.eignex.combo.bo/InMemoryObservationStore.append|append(com.eignex.combo.bo.Observation){}[0]
+    final fun restore(kotlin.collections/List<com.eignex.combo.bo/Observation>) // com.eignex.combo.bo/InMemoryObservationStore.restore|restore(kotlin.collections.List<com.eignex.combo.bo.Observation>){}[0]
     final fun snapshot(): com.eignex.combo.bo/ObservationHistory // com.eignex.combo.bo/InMemoryObservationStore.snapshot|snapshot(){}[0]
 }
 
@@ -1779,6 +1824,44 @@ final class com.eignex.combo.bo/ObservationHistory { // com.eignex.combo.bo/Obse
     final fun toString(): kotlin/String // com.eignex.combo.bo/ObservationHistory.toString|toString(){}[0]
 }
 
+final class com.eignex.combo.bo/ObservationState { // com.eignex.combo.bo/ObservationState|null[0]
+    constructor <init>(com.eignex.combo.decisions/SampleState, com.eignex.combo.decisions/ContextState = ..., kotlin/Double, kotlin/Double = ..., kotlin/Double? = ...) // com.eignex.combo.bo/ObservationState.<init>|<init>(com.eignex.combo.decisions.SampleState;com.eignex.combo.decisions.ContextState;kotlin.Double;kotlin.Double;kotlin.Double?){}[0]
+
+    final val context // com.eignex.combo.bo/ObservationState.context|{}context[0]
+        final fun <get-context>(): com.eignex.combo.decisions/ContextState // com.eignex.combo.bo/ObservationState.context.<get-context>|<get-context>(){}[0]
+    final val noiseVariance // com.eignex.combo.bo/ObservationState.noiseVariance|{}noiseVariance[0]
+        final fun <get-noiseVariance>(): kotlin/Double? // com.eignex.combo.bo/ObservationState.noiseVariance.<get-noiseVariance>|<get-noiseVariance>(){}[0]
+    final val reward // com.eignex.combo.bo/ObservationState.reward|{}reward[0]
+        final fun <get-reward>(): kotlin/Double // com.eignex.combo.bo/ObservationState.reward.<get-reward>|<get-reward>(){}[0]
+    final val sample // com.eignex.combo.bo/ObservationState.sample|{}sample[0]
+        final fun <get-sample>(): com.eignex.combo.decisions/SampleState // com.eignex.combo.bo/ObservationState.sample.<get-sample>|<get-sample>(){}[0]
+    final val weight // com.eignex.combo.bo/ObservationState.weight|{}weight[0]
+        final fun <get-weight>(): kotlin/Double // com.eignex.combo.bo/ObservationState.weight.<get-weight>|<get-weight>(){}[0]
+
+    final fun component1(): com.eignex.combo.decisions/SampleState // com.eignex.combo.bo/ObservationState.component1|component1(){}[0]
+    final fun component2(): com.eignex.combo.decisions/ContextState // com.eignex.combo.bo/ObservationState.component2|component2(){}[0]
+    final fun component3(): kotlin/Double // com.eignex.combo.bo/ObservationState.component3|component3(){}[0]
+    final fun component4(): kotlin/Double // com.eignex.combo.bo/ObservationState.component4|component4(){}[0]
+    final fun component5(): kotlin/Double? // com.eignex.combo.bo/ObservationState.component5|component5(){}[0]
+    final fun copy(com.eignex.combo.decisions/SampleState = ..., com.eignex.combo.decisions/ContextState = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ...): com.eignex.combo.bo/ObservationState // com.eignex.combo.bo/ObservationState.copy|copy(com.eignex.combo.decisions.SampleState;com.eignex.combo.decisions.ContextState;kotlin.Double;kotlin.Double;kotlin.Double?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo/ObservationState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.bo/ObservationState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.bo/ObservationState.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.bo/ObservationState> { // com.eignex.combo.bo/ObservationState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.bo/ObservationState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.bo/ObservationState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.bo/ObservationState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.bo/ObservationState // com.eignex.combo.bo/ObservationState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.bo/ObservationState) // com.eignex.combo.bo/ObservationState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.bo.ObservationState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.bo/ObservationState.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bo/ObservationState> // com.eignex.combo.bo/ObservationState.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class com.eignex.combo.bo/ObservedBest { // com.eignex.combo.bo/ObservedBest|null[0]
     constructor <init>(com.eignex.combo.decisions/BanditSample, kotlin/Double, kotlin/Int) // com.eignex.combo.bo/ObservedBest.<init>|<init>(com.eignex.combo.decisions.BanditSample;kotlin.Double;kotlin.Int){}[0]
 
@@ -1819,6 +1902,38 @@ final class com.eignex.combo.bo/OutcomeSpec { // com.eignex.combo.bo/OutcomeSpec
     final fun hashCode(): kotlin/Int // com.eignex.combo.bo/OutcomeSpec.hashCode|hashCode(){}[0]
     final fun score(kotlin/Double): kotlin/Double // com.eignex.combo.bo/OutcomeSpec.score|score(kotlin.Double){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.bo/OutcomeSpec.toString|toString(){}[0]
+}
+
+final class com.eignex.combo.bo/PendingTrialState { // com.eignex.combo.bo/PendingTrialState|null[0]
+    constructor <init>(kotlin/Long, com.eignex.combo.decisions/SampleState, com.eignex.combo.decisions/ContextState = ...) // com.eignex.combo.bo/PendingTrialState.<init>|<init>(kotlin.Long;com.eignex.combo.decisions.SampleState;com.eignex.combo.decisions.ContextState){}[0]
+
+    final val context // com.eignex.combo.bo/PendingTrialState.context|{}context[0]
+        final fun <get-context>(): com.eignex.combo.decisions/ContextState // com.eignex.combo.bo/PendingTrialState.context.<get-context>|<get-context>(){}[0]
+    final val id // com.eignex.combo.bo/PendingTrialState.id|{}id[0]
+        final fun <get-id>(): kotlin/Long // com.eignex.combo.bo/PendingTrialState.id.<get-id>|<get-id>(){}[0]
+    final val sample // com.eignex.combo.bo/PendingTrialState.sample|{}sample[0]
+        final fun <get-sample>(): com.eignex.combo.decisions/SampleState // com.eignex.combo.bo/PendingTrialState.sample.<get-sample>|<get-sample>(){}[0]
+
+    final fun component1(): kotlin/Long // com.eignex.combo.bo/PendingTrialState.component1|component1(){}[0]
+    final fun component2(): com.eignex.combo.decisions/SampleState // com.eignex.combo.bo/PendingTrialState.component2|component2(){}[0]
+    final fun component3(): com.eignex.combo.decisions/ContextState // com.eignex.combo.bo/PendingTrialState.component3|component3(){}[0]
+    final fun copy(kotlin/Long = ..., com.eignex.combo.decisions/SampleState = ..., com.eignex.combo.decisions/ContextState = ...): com.eignex.combo.bo/PendingTrialState // com.eignex.combo.bo/PendingTrialState.copy|copy(kotlin.Long;com.eignex.combo.decisions.SampleState;com.eignex.combo.decisions.ContextState){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo/PendingTrialState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.bo/PendingTrialState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.bo/PendingTrialState.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.bo/PendingTrialState> { // com.eignex.combo.bo/PendingTrialState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.bo/PendingTrialState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.bo/PendingTrialState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.bo/PendingTrialState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.bo/PendingTrialState // com.eignex.combo.bo/PendingTrialState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.bo/PendingTrialState) // com.eignex.combo.bo/PendingTrialState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.bo.PendingTrialState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.bo/PendingTrialState.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bo/PendingTrialState> // com.eignex.combo.bo/PendingTrialState.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class com.eignex.combo.bo/PredictiveMoments { // com.eignex.combo.bo/PredictiveMoments|null[0]
@@ -2281,6 +2396,49 @@ final class com.eignex.combo.decisions/ContextBuilder { // com.eignex.combo.deci
     final fun set(com.eignex.klause.ir/SourceRealId, kotlin/Double) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceRealId;kotlin.Double){}[0]
 }
 
+final class com.eignex.combo.decisions/ContextState { // com.eignex.combo.decisions/ContextState|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/Boolean?> = ..., kotlin.collections/List<kotlin/Int?> = ..., kotlin.collections/List<kotlin/Double?> = ..., kotlin.collections/Map<kotlin/Int, kotlin/Boolean> = ..., kotlin.collections/Map<kotlin/Int, kotlin/Long> = ..., kotlin.collections/Map<kotlin/Int, kotlin/Double> = ...) // com.eignex.combo.decisions/ContextState.<init>|<init>(kotlin.collections.List<kotlin.Boolean?>;kotlin.collections.List<kotlin.Int?>;kotlin.collections.List<kotlin.Double?>;kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;kotlin.collections.Map<kotlin.Int,kotlin.Long>;kotlin.collections.Map<kotlin.Int,kotlin.Double>){}[0]
+
+    final val bools // com.eignex.combo.decisions/ContextState.bools|{}bools[0]
+        final fun <get-bools>(): kotlin.collections/List<kotlin/Boolean?> // com.eignex.combo.decisions/ContextState.bools.<get-bools>|<get-bools>(){}[0]
+    final val floats // com.eignex.combo.decisions/ContextState.floats|{}floats[0]
+        final fun <get-floats>(): kotlin.collections/List<kotlin/Double?> // com.eignex.combo.decisions/ContextState.floats.<get-floats>|<get-floats>(){}[0]
+    final val ints // com.eignex.combo.decisions/ContextState.ints|{}ints[0]
+        final fun <get-ints>(): kotlin.collections/List<kotlin/Int?> // com.eignex.combo.decisions/ContextState.ints.<get-ints>|<get-ints>(){}[0]
+    final val nativeBools // com.eignex.combo.decisions/ContextState.nativeBools|{}nativeBools[0]
+        final fun <get-nativeBools>(): kotlin.collections/Map<kotlin/Int, kotlin/Boolean> // com.eignex.combo.decisions/ContextState.nativeBools.<get-nativeBools>|<get-nativeBools>(){}[0]
+    final val nativeInts // com.eignex.combo.decisions/ContextState.nativeInts|{}nativeInts[0]
+        final fun <get-nativeInts>(): kotlin.collections/Map<kotlin/Int, kotlin/Long> // com.eignex.combo.decisions/ContextState.nativeInts.<get-nativeInts>|<get-nativeInts>(){}[0]
+    final val nativeReals // com.eignex.combo.decisions/ContextState.nativeReals|{}nativeReals[0]
+        final fun <get-nativeReals>(): kotlin.collections/Map<kotlin/Int, kotlin/Double> // com.eignex.combo.decisions/ContextState.nativeReals.<get-nativeReals>|<get-nativeReals>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin/Boolean?> // com.eignex.combo.decisions/ContextState.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/Int?> // com.eignex.combo.decisions/ContextState.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/Double?> // com.eignex.combo.decisions/ContextState.component3|component3(){}[0]
+    final fun component4(): kotlin.collections/Map<kotlin/Int, kotlin/Boolean> // com.eignex.combo.decisions/ContextState.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Map<kotlin/Int, kotlin/Long> // com.eignex.combo.decisions/ContextState.component5|component5(){}[0]
+    final fun component6(): kotlin.collections/Map<kotlin/Int, kotlin/Double> // com.eignex.combo.decisions/ContextState.component6|component6(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/Boolean?> = ..., kotlin.collections/List<kotlin/Int?> = ..., kotlin.collections/List<kotlin/Double?> = ..., kotlin.collections/Map<kotlin/Int, kotlin/Boolean> = ..., kotlin.collections/Map<kotlin/Int, kotlin/Long> = ..., kotlin.collections/Map<kotlin/Int, kotlin/Double> = ...): com.eignex.combo.decisions/ContextState // com.eignex.combo.decisions/ContextState.copy|copy(kotlin.collections.List<kotlin.Boolean?>;kotlin.collections.List<kotlin.Int?>;kotlin.collections.List<kotlin.Double?>;kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;kotlin.collections.Map<kotlin.Int,kotlin.Long>;kotlin.collections.Map<kotlin.Int,kotlin.Double>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.decisions/ContextState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.decisions/ContextState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.decisions/ContextState.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.decisions/ContextState> { // com.eignex.combo.decisions/ContextState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.decisions/ContextState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.decisions/ContextState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.decisions/ContextState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.decisions/ContextState // com.eignex.combo.decisions/ContextState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.decisions/ContextState) // com.eignex.combo.decisions/ContextState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.decisions.ContextState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.decisions/ContextState.Companion|null[0]
+        final val $childSerializers // com.eignex.combo.decisions/ContextState.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.decisions/ContextState> // com.eignex.combo.decisions/ContextState.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class com.eignex.combo.decisions/DecisionCoordinates { // com.eignex.combo.decisions/DecisionCoordinates|null[0]
     final val boolVarIdByName // com.eignex.combo.decisions/DecisionCoordinates.boolVarIdByName|{}boolVarIdByName[0]
         final fun <get-boolVarIdByName>(): kotlin.collections/Map<kotlin/String, kotlin/Int> // com.eignex.combo.decisions/DecisionCoordinates.boolVarIdByName.<get-boolVarIdByName>|<get-boolVarIdByName>(){}[0]
@@ -2464,6 +2622,40 @@ final class com.eignex.combo.decisions/MultipleHandle { // com.eignex.combo.deci
     final fun sizeGe(kotlin/Int): com.eignex.klause.model/BoolExpr // com.eignex.combo.decisions/MultipleHandle.sizeGe|sizeGe(kotlin.Int){}[0]
     final fun sizeLe(kotlin/Int): com.eignex.klause.model/BoolExpr // com.eignex.combo.decisions/MultipleHandle.sizeLe|sizeLe(kotlin.Int){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.decisions/MultipleHandle.toString|toString(){}[0]
+}
+
+final class com.eignex.combo.decisions/SampleState { // com.eignex.combo.decisions/SampleState|null[0]
+    constructor <init>(kotlin.collections/List<kotlin/Boolean> = ..., kotlin.collections/List<kotlin/Long> = ..., kotlin.collections/List<kotlin/Double> = ...) // com.eignex.combo.decisions/SampleState.<init>|<init>(kotlin.collections.List<kotlin.Boolean>;kotlin.collections.List<kotlin.Long>;kotlin.collections.List<kotlin.Double>){}[0]
+
+    final val bools // com.eignex.combo.decisions/SampleState.bools|{}bools[0]
+        final fun <get-bools>(): kotlin.collections/List<kotlin/Boolean> // com.eignex.combo.decisions/SampleState.bools.<get-bools>|<get-bools>(){}[0]
+    final val ints // com.eignex.combo.decisions/SampleState.ints|{}ints[0]
+        final fun <get-ints>(): kotlin.collections/List<kotlin/Long> // com.eignex.combo.decisions/SampleState.ints.<get-ints>|<get-ints>(){}[0]
+    final val reals // com.eignex.combo.decisions/SampleState.reals|{}reals[0]
+        final fun <get-reals>(): kotlin.collections/List<kotlin/Double> // com.eignex.combo.decisions/SampleState.reals.<get-reals>|<get-reals>(){}[0]
+
+    final fun component1(): kotlin.collections/List<kotlin/Boolean> // com.eignex.combo.decisions/SampleState.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<kotlin/Long> // com.eignex.combo.decisions/SampleState.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<kotlin/Double> // com.eignex.combo.decisions/SampleState.component3|component3(){}[0]
+    final fun copy(kotlin.collections/List<kotlin/Boolean> = ..., kotlin.collections/List<kotlin/Long> = ..., kotlin.collections/List<kotlin/Double> = ...): com.eignex.combo.decisions/SampleState // com.eignex.combo.decisions/SampleState.copy|copy(kotlin.collections.List<kotlin.Boolean>;kotlin.collections.List<kotlin.Long>;kotlin.collections.List<kotlin.Double>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.decisions/SampleState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.decisions/SampleState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.decisions/SampleState.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.decisions/SampleState> { // com.eignex.combo.decisions/SampleState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.decisions/SampleState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.decisions/SampleState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.decisions/SampleState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.decisions/SampleState // com.eignex.combo.decisions/SampleState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.decisions/SampleState) // com.eignex.combo.decisions/SampleState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.decisions.SampleState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.decisions/SampleState.Companion|null[0]
+        final val $childSerializers // com.eignex.combo.decisions/SampleState.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.decisions/SampleState> // com.eignex.combo.decisions/SampleState.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class com.eignex.combo.decisions/ScalarRef { // com.eignex.combo.decisions/ScalarRef|null[0]
@@ -2673,13 +2865,16 @@ open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOpti
     final fun bestObserved(com.eignex.combo.decisions/Context = ...): com.eignex.combo.bo/ObservedBest? // com.eignex.combo.bo/BayesianOptimizer.bestObserved|bestObserved(com.eignex.combo.decisions.Context){}[0]
     final fun choose(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample? // com.eignex.combo.bo/BayesianOptimizer.choose|choose(com.eignex.combo.decisions.Context){}[0]
     final fun chooseOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.chooseOrThrow|chooseOrThrow(com.eignex.combo.decisions.Context){}[0]
+    final fun exportState(): com.eignex.combo.bo/BayesianOptimizerState // com.eignex.combo.bo/BayesianOptimizer.exportState|exportState(){}[0]
     final fun optimal(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample? // com.eignex.combo.bo/BayesianOptimizer.optimal|optimal(com.eignex.combo.decisions.Context){}[0]
     final fun optimalOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.optimalOrThrow|optimalOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun predict(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): kotlin/Double // com.eignex.combo.bo/BayesianOptimizer.predict|predict(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
     final fun recommendOrThrow(com.eignex.combo.bo/AcquisitionOptimizer, com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.recommendOrThrow|recommendOrThrow(com.eignex.combo.bo.AcquisitionOptimizer;com.eignex.combo.decisions.Context){}[0]
     final fun recommendOrThrow(com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.recommendOrThrow|recommendOrThrow(com.eignex.combo.decisions.Context){}[0]
+    final fun restoreState(com.eignex.combo.bo/BayesianOptimizerState) // com.eignex.combo.bo/BayesianOptimizer.restoreState|restoreState(com.eignex.combo.bo.BayesianOptimizerState){}[0]
     final fun train(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context, kotlin/Double, kotlin/Double = ..., kotlin/Double? = ...) // com.eignex.combo.bo/BayesianOptimizer.train|train(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context;kotlin.Double;kotlin.Double;kotlin.Double?){}[0]
     final fun update(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context, kotlin/Double, kotlin/Double = ..., kotlin/Double? = ...) // com.eignex.combo.bo/BayesianOptimizer.update|update(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context;kotlin.Double;kotlin.Double;kotlin.Double?){}[0]
+    final fun validateState(com.eignex.combo.bo/BayesianOptimizerState) // com.eignex.combo.bo/BayesianOptimizer.validateState|validateState(com.eignex.combo.bo.BayesianOptimizerState){}[0]
     open fun cancel(kotlin/Long, kotlin/String?) // com.eignex.combo.bo/BayesianOptimizer.cancel|cancel(kotlin.Long;kotlin.String?){}[0]
     open fun chooseOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.chooseOrThrow|chooseOrThrow(){}[0]
     open fun complete(kotlin/Long, kotlin/Double, kotlin/Double, kotlin/Double?) // com.eignex.combo.bo/BayesianOptimizer.complete|complete(kotlin.Long;kotlin.Double;kotlin.Double;kotlin.Double?){}[0]

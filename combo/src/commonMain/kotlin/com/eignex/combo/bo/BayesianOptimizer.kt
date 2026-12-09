@@ -374,6 +374,58 @@ open class BayesianOptimizer(
         weight: Double = 1.0,
         noiseVariance: Double? = null,
     ) = learning.update(sample, context, reward, weight, noiseVariance)
+
+    /**
+     * Return the state a fresh optimizer built from the same definition needs to continue: the
+     * observation history, pending trials, the next trial identifier and the reward and score
+     * statistics' states. The surrogate is refit from the history, and random streams are not part of
+     * the state. Real coordinates and exact real contexts are rounded to `Double`.
+     */
+    fun exportState(): BayesianOptimizerState = BayesianOptimizerState(
+        store.snapshot().observations.map { it.toState(space) },
+        study.exportPending(),
+        study.nextTrialId,
+        rewards?.exportState(),
+        trainScore?.exportState(),
+        testScore?.exportState(),
+    )
+
+    /**
+     * Check that [state] fits this optimizer's decision space, outcome and statistics without
+     * changing anything. Throws [IllegalArgumentException] on a mismatch.
+     */
+    fun validateState(state: BayesianOptimizerState) {
+        restorable(state)
+    }
+
+    /**
+     * Replace the history, trials and statistics with [state]. The whole state is validated first, so
+     * a mismatched state throws [IllegalArgumentException] and leaves this optimizer unchanged.
+     * Closed trials are dropped; pending trials keep their identifiers and can still be completed.
+     * Suggestions continue from this optimizer's own random streams.
+     */
+    fun restoreState(state: BayesianOptimizerState) {
+        val (observations, pending) = restorable(state)
+        store.restore(observations)
+        study.restoreTrials(pending, state.nextTrialId)
+        state.rewards?.let { requireNotNull(rewards).restoreState(it) }
+        state.trainScore?.let { requireNotNull(trainScore).restoreState(it) }
+        state.testScore?.let { requireNotNull(testScore).restoreState(it) }
+        learning.invalidate()
+        lastSuggestion = null
+    }
+
+    private fun restorable(state: BayesianOptimizerState): Pair<List<Observation>, List<Trial>> {
+        rewards.validateOptional(state.rewards, "rewards")
+        trainScore.validateOptional(state.trainScore, "trainScore")
+        testScore.validateOptional(state.testScore, "testScore")
+        val observations = state.observations.map { space.restore(it) }
+        require(outcome.responseScale != ResponseScale.Log || observations.all { it.reward > 0.0 }) {
+            "log responses must be positive"
+        }
+        return observations to space.restorePending(state.pending, state.nextTrialId)
+    }
+
     override fun exportData(): HistoryData = study.exportData()
     override fun importData(data: HistoryData) {
         require(outcome.responseScale != ResponseScale.Log || data.history.observations.all { it.reward > 0.0 })
