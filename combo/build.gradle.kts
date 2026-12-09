@@ -27,10 +27,10 @@ tasks.withType<Test>().configureEach {
 }
 
 val klausePin = "0.0.1-20261117.021241-1352"
-val kumulantPin = "0.3.4-20261116.231003-146"
-val koblasPin = "0.1.1-20261116.224320-351"
+val kumulantPin = "0.3.4-20261209.074054-151"
+val koblasPin = "0.1.1-20261202.073020-358"
 val skemaPin = "0.4.1-20261116.152019-3"
-val utilPin = "0.0.1-ci.43969094073.1-20261116.222329-1"
+val utilPin = "0.0.1-ci.48081908597.1-20261208.142938-1"
 val kpermutePin = "1.3.1-20261116.152032-8"
 
 // Match Klause's default test targets; releases include both ARM64 compute hosts.
@@ -99,14 +99,14 @@ dependencies {
                 "jvm" to kumulantPin,
                 "linuxx64" to kumulantPin,
                 "linuxarm64" to kumulantPin,
-                "macosarm64" to "0.3.4-20261116.231003-145",
+                "macosarm64" to "0.3.4-20261209.074054-150",
             ),
             "koblas" to mapOf(
                 "" to koblasPin,
-                "jvm" to "0.1.1-20261116.224320-354",
-                "linuxx64" to "0.1.1-20261116.224320-349",
+                "jvm" to "0.1.1-20261202.073020-361",
+                "linuxx64" to "0.1.1-20261202.073020-356",
                 "linuxarm64" to koblasPin,
-                "macosarm64" to "0.1.1-20261116.224320-373",
+                "macosarm64" to "0.1.1-20261202.073020-380",
             ),
             "skema" to mapOf(
                 "" to skemaPin,
