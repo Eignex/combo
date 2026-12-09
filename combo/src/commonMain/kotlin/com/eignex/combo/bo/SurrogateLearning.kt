@@ -57,6 +57,11 @@ internal class SurrogateLearning(
         return key
     }
 
+    fun invalidate() {
+        cached = null
+        fittedRevision = null
+    }
+
     fun model(history: ObservationHistory): FittedSurrogate {
         if (fittedRevision != history.revision) {
             cached = fit(history.observations, Random(trainingSeed(history.observations)))

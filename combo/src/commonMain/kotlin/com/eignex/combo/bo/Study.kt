@@ -142,6 +142,16 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
         return trial
     }
 
+    internal val nextTrialId: Long get() = nextId
+
+    /** Replace every trial with [pending], continuing identifiers from [nextTrialId]. */
+    internal fun restoreTrials(pending: List<Trial>, nextTrialId: Long) {
+        issued.clear()
+        for (trial in pending) issued[trial.id] = trial
+        nextId = nextTrialId
+        revision++
+    }
+
     /** Capture history, reservations, and random-stream position for transfer. */
     fun exportData(): HistoryData = HistoryData(
         space.definition,

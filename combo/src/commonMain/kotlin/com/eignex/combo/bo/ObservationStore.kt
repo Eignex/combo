@@ -51,6 +51,13 @@ interface ObservationStore {
 
     /** Capture a stable history; subsequent appends must not modify the returned rows. */
     fun snapshot(): ObservationHistory
+
+    /**
+     * Atomically replace the whole history with [observations], in order. Unless both the old and
+     * new history are empty, [revision] moves past every earlier value. A failed restore must leave
+     * both history and revision unchanged.
+     */
+    fun restore(observations: List<Observation>)
 }
 
 /** Single-threaded in-memory store retaining the entire observation history. */
@@ -66,4 +73,12 @@ class InMemoryObservationStore : ObservationStore {
     }
 
     override fun snapshot(): ObservationHistory = ObservationHistory(revision, observations.toList())
+
+    override fun restore(observations: List<Observation>) {
+        if (observations.isEmpty() && this.observations.isEmpty()) return
+        val rows = observations.toList()
+        this.observations.clear()
+        this.observations += rows
+        revision = maxOf(revision + 1, rows.size.toLong())
+    }
 }
