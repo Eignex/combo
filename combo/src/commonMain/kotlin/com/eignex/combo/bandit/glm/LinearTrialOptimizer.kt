@@ -73,8 +73,10 @@ class LinearTrialOptimizer(
         },
     )
 
+    private var completed = 0L
+
     /** Successful outcomes, independent of statistical input observations. */
-    val observationCount: Long get() = study.store.revision
+    val observationCount: Long get() = completed
     override val trials: List<Trial> get() = study.trials
 
     /** Predict using the persistent posterior mean and the supplied assignment's original context. */
@@ -107,7 +109,7 @@ class LinearTrialOptimizer(
         require(noiseVariance == null) { "linear learning does not support per-observation noiseVariance" }
         study.completeWith(id, reward, weight, noiseVariance) { trial, committed ->
             learner.train(trial.sample, trial.context, reward, weight)
-            study.store.append(Observation(trial.sample, trial.context, reward, weight))
+            completed++
             committed()
         }
         rewards?.update(reward, weight)
