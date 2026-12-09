@@ -953,10 +953,53 @@ final class com.eignex.combo.bandit.glm/LinearTrialOptimizer : com.eignex.combo.
 
     final fun cancel(kotlin/Long, kotlin/String?) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.cancel|cancel(kotlin.Long;kotlin.String?){}[0]
     final fun complete(kotlin/Long, kotlin/Double, kotlin/Double, kotlin/Double?) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.complete|complete(kotlin.Long;kotlin.Double;kotlin.Double;kotlin.Double?){}[0]
+    final fun exportState(): com.eignex.combo.bandit.glm/LinearTrialOptimizerState // com.eignex.combo.bandit.glm/LinearTrialOptimizer.exportState|exportState(){}[0]
     final fun fail(kotlin/Long, kotlin/String) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.fail|fail(kotlin.Long;kotlin.String){}[0]
     final fun predict(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): kotlin/Double // com.eignex.combo.bandit.glm/LinearTrialOptimizer.predict|predict(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
     final fun recommend(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.glm/LinearTrialOptimizer.recommend|recommend(com.eignex.combo.decisions.Context){}[0]
+    final fun restoreState(com.eignex.combo.bandit.glm/LinearTrialOptimizerState) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.restoreState|restoreState(com.eignex.combo.bandit.glm.LinearTrialOptimizerState){}[0]
     final fun suggest(kotlin/Int, com.eignex.combo.decisions/Context): com.eignex.combo.bo/TrialBatch // com.eignex.combo.bandit.glm/LinearTrialOptimizer.suggest|suggest(kotlin.Int;com.eignex.combo.decisions.Context){}[0]
+    final fun validateState(com.eignex.combo.bandit.glm/LinearTrialOptimizerState) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.validateState|validateState(com.eignex.combo.bandit.glm.LinearTrialOptimizerState){}[0]
+}
+
+final class com.eignex.combo.bandit.glm/LinearTrialOptimizerState { // com.eignex.combo.bandit.glm/LinearTrialOptimizerState|null[0]
+    constructor <init>(com.eignex.kumulant.core/StatState, kotlin/Long = ..., kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> = ..., kotlin/Long = ..., com.eignex.kumulant.core/StatState? = ...) // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.<init>|<init>(com.eignex.kumulant.core.StatState;kotlin.Long;kotlin.collections.List<com.eignex.combo.bo.PendingTrialState>;kotlin.Long;com.eignex.kumulant.core.StatState?){}[0]
+
+    final val nextTrialId // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.nextTrialId|{}nextTrialId[0]
+        final fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
+    final val observations // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.observations|{}observations[0]
+        final fun <get-observations>(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.observations.<get-observations>|<get-observations>(){}[0]
+    final val pending // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.pending|{}pending[0]
+        final fun <get-pending>(): kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.pending.<get-pending>|<get-pending>(){}[0]
+    final val regression // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.regression|{}regression[0]
+        final fun <get-regression>(): com.eignex.kumulant.core/StatState // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.regression.<get-regression>|<get-regression>(){}[0]
+    final val rewards // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.rewards|{}rewards[0]
+        final fun <get-rewards>(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.rewards.<get-rewards>|<get-rewards>(){}[0]
+
+    final fun component1(): com.eignex.kumulant.core/StatState // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.component3|component3(){}[0]
+    final fun component4(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.component4|component4(){}[0]
+    final fun component5(): com.eignex.kumulant.core/StatState? // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.component5|component5(){}[0]
+    final fun copy(com.eignex.kumulant.core/StatState = ..., kotlin/Long = ..., kotlin.collections/List<com.eignex.combo.bo/PendingTrialState> = ..., kotlin/Long = ..., com.eignex.kumulant.core/StatState? = ...): com.eignex.combo.bandit.glm/LinearTrialOptimizerState // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.copy|copy(com.eignex.kumulant.core.StatState;kotlin.Long;kotlin.collections.List<com.eignex.combo.bo.PendingTrialState>;kotlin.Long;com.eignex.kumulant.core.StatState?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.bandit.glm/LinearTrialOptimizerState> { // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.bandit.glm/LinearTrialOptimizerState // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.bandit.glm/LinearTrialOptimizerState) // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.bandit.glm.LinearTrialOptimizerState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.Companion|null[0]
+        final val $childSerializers // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bandit.glm/LinearTrialOptimizerState> // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class com.eignex.combo.bo.model/BatchForestConfig { // com.eignex.combo.bo.model/BatchForestConfig|null[0]

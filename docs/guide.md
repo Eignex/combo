@@ -331,6 +331,9 @@ The state holds only what continuation needs:
 - `BayesianOptimizerState` holds the observation history, the pending trials, the next trial
   id and the Kumulant states of the `rewards`, `trainScore` and `testScore` statistics. The
   surrogate is refit from the history on the next read, so no fitted model is stored.
+- `LinearTrialOptimizerState` holds the Kumulant state of the regression posterior, the
+  outcome count, the pending trials, the next trial id and the `rewards` state. The posterior
+  summarizes all outcomes, so the linear optimizer keeps no observation history.
 
 Samples and contexts are stored as coordinates of the compiled decision space: Booleans,
 `Long` integers and `Double` reals. Exact rational or algebraic reals come back rounded to
