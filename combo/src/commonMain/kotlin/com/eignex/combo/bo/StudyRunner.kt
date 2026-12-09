@@ -13,6 +13,7 @@ class StudyRunner(
     val policy: SuggestionPolicy,
 ) : TrialOptimizer {
     override val trials: List<Trial> get() = study.trials
+    override val nextTrialId: Long get() = study.nextTrialId
     override fun suggest(count: Int, context: Context): TrialBatch = study.suggest(policy, count, context)
     override fun complete(id: Long, reward: Double, weight: Double, noiseVariance: Double?) =
         study.complete(id, reward, weight, noiseVariance)

@@ -433,6 +433,7 @@ public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer : com/eignex
 	public fun complete (JDDLjava/lang/Double;)V
 	public final fun exportState ()Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
 	public fun fail (JLjava/lang/String;)V
+	public fun getNextTrialId ()J
 	public final fun getObservationCount ()J
 	public fun getPendingTrials ()Ljava/util/List;
 	public final fun getProjection ()Lcom/eignex/combo/shared/LinearFeatureProjection;
@@ -552,6 +553,7 @@ public class com/eignex/combo/bo/BayesianOptimizer : com/eignex/combo/bo/TrialOp
 	public final fun getInitialDesign ()Lcom/eignex/combo/bo/InitialDesign;
 	public final fun getLastSuggestion ()Lcom/eignex/combo/bo/SuggestionTrace;
 	public fun getMaximize ()Z
+	public fun getNextTrialId ()J
 	public final fun getOutcome ()Lcom/eignex/combo/bo/OutcomeSpec;
 	public fun getPendingTrials ()Ljava/util/List;
 	public final fun getProjection ()Lcom/eignex/combo/decisions/FeatureEncoder;
@@ -1581,6 +1583,7 @@ public final class com/eignex/combo/bo/Study {
 	public static synthetic fun complete$default (Lcom/eignex/combo/bo/Study;JDDLjava/lang/Double;ILjava/lang/Object;)V
 	public final fun exportData ()Lcom/eignex/combo/bo/HistoryData;
 	public final fun fail (JLjava/lang/String;)V
+	public final fun getNextTrialId ()J
 	public final fun getSpace ()Lcom/eignex/combo/decisions/CompiledDecisionSpace;
 	public final fun getStore ()Lcom/eignex/combo/bo/ObservationStore;
 	public final fun getTrials ()Ljava/util/List;
@@ -1597,6 +1600,7 @@ public final class com/eignex/combo/bo/StudyRunner : com/eignex/combo/bo/TrialOp
 	public fun cancel (JLjava/lang/String;)V
 	public fun complete (JDDLjava/lang/Double;)V
 	public fun fail (JLjava/lang/String;)V
+	public fun getNextTrialId ()J
 	public fun getPendingTrials ()Ljava/util/List;
 	public final fun getPolicy ()Lcom/eignex/combo/bo/SuggestionPolicy;
 	public final fun getStudy ()Lcom/eignex/combo/bo/Study;
@@ -1685,6 +1689,7 @@ public abstract interface class com/eignex/combo/bo/TrialOptimizer {
 	public abstract fun complete (JDDLjava/lang/Double;)V
 	public static synthetic fun complete$default (Lcom/eignex/combo/bo/TrialOptimizer;JDDLjava/lang/Double;ILjava/lang/Object;)V
 	public abstract fun fail (JLjava/lang/String;)V
+	public abstract fun getNextTrialId ()J
 	public fun getPendingTrials ()Ljava/util/List;
 	public abstract fun getTrials ()Ljava/util/List;
 	public abstract fun suggest (ILcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/bo/TrialBatch;

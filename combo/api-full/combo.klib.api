@@ -413,6 +413,8 @@ abstract interface com.eignex.combo.bo/ObservationStore { // com.eignex.combo.bo
 }
 
 abstract interface com.eignex.combo.bo/TrialOptimizer { // com.eignex.combo.bo/TrialOptimizer|null[0]
+    abstract val nextTrialId // com.eignex.combo.bo/TrialOptimizer.nextTrialId|{}nextTrialId[0]
+        abstract fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bo/TrialOptimizer.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
     abstract val trials // com.eignex.combo.bo/TrialOptimizer.trials|{}trials[0]
         abstract fun <get-trials>(): kotlin.collections/List<com.eignex.combo.bo/Trial> // com.eignex.combo.bo/TrialOptimizer.trials.<get-trials>|<get-trials>(){}[0]
     open val pendingTrials // com.eignex.combo.bo/TrialOptimizer.pendingTrials|{}pendingTrials[0]
@@ -944,6 +946,8 @@ final class com.eignex.combo.bandit.glm/LinearLearning { // com.eignex.combo.ban
 final class com.eignex.combo.bandit.glm/LinearTrialOptimizer : com.eignex.combo.bo/TrialOptimizer { // com.eignex.combo.bandit.glm/LinearTrialOptimizer|null[0]
     constructor <init>(com.eignex.combo.shared/LinearFeatureProjection, com.eignex.combo.bandit.glm/LinearLearning, com.eignex.combo.shared/WitnessSearch, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.<init>|<init>(com.eignex.combo.shared.LinearFeatureProjection;com.eignex.combo.bandit.glm.LinearLearning;com.eignex.combo.shared.WitnessSearch;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
 
+    final val nextTrialId // com.eignex.combo.bandit.glm/LinearTrialOptimizer.nextTrialId|{}nextTrialId[0]
+        final fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizer.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
     final val observationCount // com.eignex.combo.bandit.glm/LinearTrialOptimizer.observationCount|{}observationCount[0]
         final fun <get-observationCount>(): kotlin/Long // com.eignex.combo.bandit.glm/LinearTrialOptimizer.observationCount.<get-observationCount>|<get-observationCount>(){}[0]
     final val projection // com.eignex.combo.bandit.glm/LinearTrialOptimizer.projection|{}projection[0]
@@ -2207,6 +2211,8 @@ final class com.eignex.combo.bo/SequentialBatchPolicy : com.eignex.combo.bo/Batc
 final class com.eignex.combo.bo/Study { // com.eignex.combo.bo/Study|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace, com.eignex.combo.bo/ObservationStore = ...) // com.eignex.combo.bo/Study.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace;com.eignex.combo.bo.ObservationStore){}[0]
 
+    final val nextTrialId // com.eignex.combo.bo/Study.nextTrialId|{}nextTrialId[0]
+        final fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bo/Study.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
     final val space // com.eignex.combo.bo/Study.space|{}space[0]
         final fun <get-space>(): com.eignex.combo.decisions/CompiledDecisionSpace // com.eignex.combo.bo/Study.space.<get-space>|<get-space>(){}[0]
     final val store // com.eignex.combo.bo/Study.store|{}store[0]
@@ -2228,6 +2234,8 @@ final class com.eignex.combo.bo/Study { // com.eignex.combo.bo/Study|null[0]
 final class com.eignex.combo.bo/StudyRunner : com.eignex.combo.bo/TrialOptimizer { // com.eignex.combo.bo/StudyRunner|null[0]
     constructor <init>(com.eignex.combo.bo/Study, com.eignex.combo.bo/SuggestionPolicy) // com.eignex.combo.bo/StudyRunner.<init>|<init>(com.eignex.combo.bo.Study;com.eignex.combo.bo.SuggestionPolicy){}[0]
 
+    final val nextTrialId // com.eignex.combo.bo/StudyRunner.nextTrialId|{}nextTrialId[0]
+        final fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bo/StudyRunner.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
     final val policy // com.eignex.combo.bo/StudyRunner.policy|{}policy[0]
         final fun <get-policy>(): com.eignex.combo.bo/SuggestionPolicy // com.eignex.combo.bo/StudyRunner.policy.<get-policy>|<get-policy>(){}[0]
     final val study // com.eignex.combo.bo/StudyRunner.study|{}study[0]
@@ -2891,6 +2899,8 @@ open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOpti
         final fun <get-surrogate>(): com.eignex.combo.bo/Surrogate // com.eignex.combo.bo/BayesianOptimizer.surrogate.<get-surrogate>|<get-surrogate>(){}[0]
     open val maximize // com.eignex.combo.bo/BayesianOptimizer.maximize|{}maximize[0]
         open fun <get-maximize>(): kotlin/Boolean // com.eignex.combo.bo/BayesianOptimizer.maximize.<get-maximize>|<get-maximize>(){}[0]
+    open val nextTrialId // com.eignex.combo.bo/BayesianOptimizer.nextTrialId|{}nextTrialId[0]
+        open fun <get-nextTrialId>(): kotlin/Long // com.eignex.combo.bo/BayesianOptimizer.nextTrialId.<get-nextTrialId>|<get-nextTrialId>(){}[0]
     open val randomSeed // com.eignex.combo.bo/BayesianOptimizer.randomSeed|{}randomSeed[0]
         open fun <get-randomSeed>(): kotlin/Int // com.eignex.combo.bo/BayesianOptimizer.randomSeed.<get-randomSeed>|<get-randomSeed>(){}[0]
     open val rewards // com.eignex.combo.bo/BayesianOptimizer.rewards|{}rewards[0]

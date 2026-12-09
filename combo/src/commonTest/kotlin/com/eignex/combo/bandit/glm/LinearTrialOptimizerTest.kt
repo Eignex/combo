@@ -26,7 +26,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalSerializationApi::class)
-class LinearTrialOptimizerStateTest {
+class LinearTrialOptimizerTest {
     private val space = DecisionSpaceDef(
         variables = mapOf("workers" to IntSpec(1, 8), "cache" to BoolSpec),
         context = mapOf("load" to IntSpec(1, 8)),
@@ -100,6 +100,38 @@ class LinearTrialOptimizerStateTest {
         val next = restored.suggest(1, context { set(load, 3) }).single()
         assertTrue(next.id > pending.id)
         assertEquals(3L, restored.observationCount)
+    }
+
+    @Test
+    fun `only open trials are tracked after many complete cancel and fail cycles`() {
+        val optimizer = optimizer(space)
+        repeat(20) {
+            val (completed, closed) = optimizer.suggest(2, context { set(load, 1 + it % 8) }).trials
+            optimizer.complete(completed.id, 1.0)
+            if (it % 2 == 0) optimizer.cancel(closed.id) else optimizer.fail(closed.id, "lost")
+        }
+        val open = optimizer.suggest(1, context { set(load, 3) }).single()
+
+        assertEquals(listOf(open), optimizer.trials)
+        assertEquals(42L, optimizer.nextTrialId)
+        assertEquals(1, optimizer.exportState().pending.size)
+    }
+
+    @Test
+    fun `closed trial ids stay distinguishable from never issued ids after a restore`() {
+        val original = optimizer(space)
+        val closed = original.suggest(1, context { set(load, 2) }).single()
+        original.complete(closed.id, 1.0)
+        val open = original.suggest(1, context { set(load, 4) }).single()
+        val restored = optimizer(space)
+        restored.restoreState(original.exportState())
+
+        for (optimizer in listOf(original, restored)) {
+            assertTrue(closed.id < optimizer.nextTrialId && optimizer.trials.none { it.id == closed.id })
+            assertEquals(listOf(open.id), optimizer.trials.map { it.id })
+            assertEquals(open.id + 1, optimizer.nextTrialId)
+            assertFailsWith<IllegalArgumentException> { optimizer.complete(closed.id, 2.0) }
+        }
     }
 
     @Test

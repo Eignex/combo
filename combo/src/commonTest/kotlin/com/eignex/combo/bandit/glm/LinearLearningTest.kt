@@ -56,7 +56,8 @@ class LinearLearningTest {
             optimizer.complete(first.id, 10.0)
             oracle.update(projection.encode(first.sample, first.context), 10.0)
             assertEquals(2L, optimizer.observationCount)
-            for (trial in optimizer.trials) {
+            assertTrue(optimizer.trials.isEmpty())
+            for (trial in listOf(first, second)) {
                 val features = projection.encode(trial.sample, trial.context)
                 assertEquals(oracle.read().predict(features), optimizer.predict(trial.sample, trial.context), 1e-10)
             }

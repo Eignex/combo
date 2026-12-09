@@ -47,6 +47,12 @@ fun interface SuggestionPolicy {
  * @property store Append-only observation storage.
  */
 class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMemoryObservationStore()) {
+    // Streaming learners summarize outcomes elsewhere and forget closed trials to bound memory.
+    internal constructor(space: CompiledDecisionSpace, retainClosed: Boolean) : this(space) {
+        this.retainClosed = retainClosed
+    }
+
+    private var retainClosed = true
     private val identity = Any()
     private val issued = linkedMapOf<Long, Trial>()
     private val validator = WitnessValidator(space)
@@ -54,8 +60,11 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
     private var nextId = 1L
     private var round = 0L
 
-    /** Current trial snapshots in creation order. */
+    /** Tracked trial snapshots in creation order: every issued trial, unless closed ones are forgotten. */
     val trials: List<Trial> get() = issued.values.toList()
+
+    /** Identifier the next reservation receives; every smaller positive identifier was issued. */
+    val nextTrialId: Long get() = nextId
 
     /** Capture state without advancing the suggestion random stream. */
     fun snapshot(): StudySnapshot = StudySnapshot(store.snapshot(), trials, revision, round, identity)
@@ -114,11 +123,13 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
         val trial = pending(id)
         Observation(trial.sample, trial.context, reward, weight, noiseVariance)
         record(trial) {
-            issued[id] = trial.copy(
-                status = TrialStatus.Completed,
-                reward = reward,
-                weight = weight,
-                noiseVariance = noiseVariance,
+            close(
+                trial.copy(
+                    status = TrialStatus.Completed,
+                    reward = reward,
+                    weight = weight,
+                    noiseVariance = noiseVariance,
+                ),
             )
             revision++
         }
@@ -126,14 +137,18 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
 
     /** Close an unsuccessful evaluation without fabricating an outcome. */
     fun fail(id: Long, reason: String) {
-        issued[id] = pending(id).copy(status = TrialStatus.Failed, reason = reason)
+        close(pending(id).copy(status = TrialStatus.Failed, reason = reason))
         revision++
     }
 
     /** Release an unevaluated reservation. */
     fun cancel(id: Long, reason: String? = null) {
-        issued[id] = pending(id).copy(status = TrialStatus.Cancelled, reason = reason)
+        close(pending(id).copy(status = TrialStatus.Cancelled, reason = reason))
         revision++
+    }
+
+    private fun close(trial: Trial) {
+        if (retainClosed) issued[trial.id] = trial else issued.remove(trial.id)
     }
 
     private fun pending(id: Long): Trial {
@@ -141,8 +156,6 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
         require(trial.status == TrialStatus.Pending) { "trial $id is already closed" }
         return trial
     }
-
-    internal val nextTrialId: Long get() = nextId
 
     /** Replace every trial with [pending], continuing identifiers from [nextTrialId]. */
     internal fun restoreTrials(pending: List<Trial>, nextTrialId: Long) {
