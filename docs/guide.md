@@ -305,8 +305,10 @@ evaluated points. Forest configuration exposes this policy as `repeatPolicy`.
 suggestion algorithm. A `StudySnapshot` captures history and pending evaluations
 once per batch. All proposals are validated before their reservations commit, and
 stale or foreign snapshots are rejected. `trials` and `pendingTrials` are immutable
-snapshots. `exportData`/`importData` transfers history, reservations, and the algorithm
-round counter. Persisting only an `ObservationStore` does not preserve reservations.
+snapshots. Bayesian optimizers keep every trial; the streaming `LinearTrialOptimizer` keeps
+only pending ones and forgets a trial when it closes. Identifiers increase, so an untracked
+identifier below `nextTrialId` was issued and has closed. `exportData`/`importData`
+transfers history, reservations, and the algorithm round counter. Persisting only an `ObservationStore` does not preserve reservations.
 Calls remain single-threaded even when external evaluations run concurrently.
 
 ## Persisting optimizer state

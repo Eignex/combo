@@ -63,8 +63,15 @@ class TrialBatch(trials: List<Trial>, val termination: WitnessTermination) : Ite
 
 /** Single-threaded asynchronous evaluation interface for history-based optimization. */
 interface TrialOptimizer {
-    /** Current snapshots of all trials issued by this optimizer, in creation order. */
+    /**
+     * Snapshots of the trials this optimizer still tracks, in creation order. Pending trials are
+     * always tracked; an optimizer may forget closed ones. Identifiers are issued in increasing
+     * order, so an untracked identifier below [nextTrialId] belongs to a closed trial.
+     */
     val trials: List<Trial>
+
+    /** Identifier the next reservation receives; every smaller positive identifier was issued. */
+    val nextTrialId: Long
 
     /** Reservations awaiting an outcome; they never count as observed rewards. */
     val pendingTrials: List<Trial> get() = trials.filter { it.status == TrialStatus.Pending }

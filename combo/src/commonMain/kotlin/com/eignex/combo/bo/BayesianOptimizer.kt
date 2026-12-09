@@ -92,7 +92,13 @@ open class BayesianOptimizer(
     /** Observation storage owned by the study. */
     val store: ObservationStore get() = study.store
     override val maximize: Boolean get() = outcome.maximize
+
+    /**
+     * Every trial issued since construction or the last restore, closed ones included. A restore
+     * keeps only the pending trials. Bayesian optimization budgets are small, so this stays bounded.
+     */
     override val trials: List<Trial> get() = study.trials
+    override val nextTrialId: Long get() = study.nextTrialId
 
     /** Last completed algorithm round, including its reproducible seed and work counts. */
     var lastSuggestion: SuggestionTrace? = null

@@ -32,7 +32,7 @@ class LinearTrialOptimizer(
         require(!projection.hasNonlinearScales) { "linear trial proposals currently require linear scales" }
     }
 
-    private val study = Study(projection.space)
+    private val study = Study(projection.space, retainClosed = false)
     private var excluded: List<Sample> = emptyList()
     private var round = 0L
     private val learner = learning.materialize(
@@ -77,7 +77,10 @@ class LinearTrialOptimizer(
 
     /** Successful outcomes, independent of statistical input observations. */
     val observationCount: Long get() = completed
+
+    /** Pending trials only; a trial is forgotten when it closes, so memory stays bounded by open proposals. */
     override val trials: List<Trial> get() = study.trials
+    override val nextTrialId: Long get() = study.nextTrialId
 
     /** Predict using the persistent posterior mean and the supplied assignment's original context. */
     fun predict(sample: BanditSample, context: Context): Double = learner.predict(sample, context)
