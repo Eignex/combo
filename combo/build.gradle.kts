@@ -27,7 +27,7 @@ tasks.withType<Test>().configureEach {
 }
 
 val klausePin = "0.0.1-20261117.021241-1352"
-val kumulantPin = "0.3.4-20261209.074054-151"
+val kumulantPin = "0.3.4-20261209.123051-153"
 val koblasPin = "0.1.1-20261202.073020-358"
 val skemaPin = "0.4.1-20261116.152019-3"
 val utilPin = "0.0.1-ci.48081908597.1-20261208.142938-1"
@@ -99,7 +99,7 @@ dependencies {
                 "jvm" to kumulantPin,
                 "linuxx64" to kumulantPin,
                 "linuxarm64" to kumulantPin,
-                "macosarm64" to "0.3.4-20261209.074054-150",
+                "macosarm64" to "0.3.4-20261209.123051-152",
             ),
             "koblas" to mapOf(
                 "" to koblasPin,
