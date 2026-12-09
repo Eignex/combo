@@ -115,6 +115,48 @@ class LinearTrialOptimizer(
         rewards?.update(reward, weight)
     }
 
+    /**
+     * Return the state a fresh optimizer built from the same definition needs to continue: the
+     * regression posterior's state, the outcome count, pending trials, the next trial identifier and
+     * the reward statistic's state. Observations are not retained; the posterior summarizes them.
+     * Random streams are not part of the state.
+     */
+    fun exportState(): LinearTrialOptimizerState = LinearTrialOptimizerState(
+        learner.regression.exportState(),
+        observationCount,
+        study.exportPending(),
+        study.nextTrialId,
+        rewards?.exportState(),
+    )
+
+    /**
+     * Check that [state] fits this optimizer's decision space, regression and reward statistic
+     * without changing anything. Throws [IllegalArgumentException] on a mismatch.
+     */
+    fun validateState(state: LinearTrialOptimizerState) {
+        restorable(state)
+    }
+
+    /**
+     * Replace the posterior, trials, outcome count and reward statistic with [state]. The whole state
+     * is validated first, so a mismatched state throws [IllegalArgumentException] and leaves this
+     * optimizer unchanged. Closed trials are dropped; pending trials keep their identifiers.
+     */
+    fun restoreState(state: LinearTrialOptimizerState) {
+        val pending = restorable(state)
+        study.restoreTrials(pending, state.nextTrialId)
+        learner.regression.restoreState(state.regression)
+        state.rewards?.let { requireNotNull(rewards).restoreState(it) }
+        completed = state.observations
+    }
+
+    private fun restorable(state: LinearTrialOptimizerState): List<Trial> {
+        require(state.observations >= 0L) { "observation count must be nonnegative" }
+        learner.regression.validateState(state.regression)
+        rewards.validateOptional(state.rewards, "rewards")
+        return projection.space.restorePending(state.pending, state.nextTrialId)
+    }
+
     override fun fail(id: Long, reason: String) = study.fail(id, reason)
     override fun cancel(id: Long, reason: String?) = study.cancel(id, reason)
 }
