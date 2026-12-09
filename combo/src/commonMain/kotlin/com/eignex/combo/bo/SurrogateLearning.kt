@@ -4,7 +4,7 @@ import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.LearningFeedback
-import com.eignex.combo.shared.assignmentKey
+import com.eignex.klause.solver.Sample
 import com.eignex.koblas.DenseVector
 import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.PairedStat
@@ -49,7 +49,7 @@ internal class SurrogateLearning(
     private fun trainingSeed(observations: List<Observation>): Long {
         var key = seed.toLong()
         for (row in observations) {
-            key = 31L * key + row.sample.sample.assignmentKey().hashCode()
+            key = 31L * key + row.sample.sample.coordinateHash()
             key = 31L * key + row.reward.toBits()
             key = 31L * key + row.weight.toBits()
             key = 31L * key + (row.noiseVariance?.toBits() ?: 0L)
@@ -144,6 +144,14 @@ internal class SurrogateLearning(
         require(outcome.responseScale != ResponseScale.Log || reward > 0.0) { "log responses must be positive" }
         return weight > 0.0
     }
+}
+
+// Hash rounded coordinates, so a history restored with Double reals refits the same model.
+private fun Sample.coordinateHash(): Int {
+    var hash = bools.contentHashCode()
+    for (id in 0 until numIntVars) hash = 31 * hash + exactIntValue(id).hashCode()
+    for (id in 0 until numRealVars) hash = 31 * hash + approximateRealValue(id).hashCode()
+    return hash
 }
 
 internal fun FittedSurrogate.mean(features: Vector): Double = predict(
