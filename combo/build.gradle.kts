@@ -26,11 +26,11 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector")
 }
 
-val klausePin = "0.0.1-20261117.021241-1352"
-val kumulantPin = "0.3.4-20261209.123051-153"
-val koblasPin = "0.1.1-20261202.073020-358"
+val klausePin = "0.0.1-20261210.153652-1406"
+val kumulantPin = "0.3.4-20261210.131434-155"
+val koblasPin = "0.1.1-20261210.125626-363"
 val skemaPin = "0.4.1-20261116.152019-3"
-val utilPin = "0.0.1-ci.48081908597.1-20261208.142938-1"
+val utilPin = "0.0.1-ci.48545366173.1-20261210.122547-1"
 val kpermutePin = "1.3.1-20261116.152032-8"
 
 // Match Klause's default test targets; releases include both ARM64 compute hosts.
@@ -90,24 +90,24 @@ dependencies {
         for ((library, platforms) in mapOf(
             "klause" to mapOf(
                 "" to klausePin,
-                "jvm" to "0.0.1-20261117.021241-1347",
-                "linuxx64" to "0.0.1-20261117.021241-1345",
-                "linuxarm64" to "0.0.1-20261117.021241-3",
-                "macosarm64" to "0.0.1-20261117.021241-3",
+                "jvm" to "0.0.1-20261210.153652-1402",
+                "linuxx64" to "0.0.1-20261210.153652-1398",
+                "linuxarm64" to "0.0.1-20261210.153652-57",
+                "macosarm64" to "0.0.1-20261210.153652-56",
             ),
             "kumulant" to mapOf(
                 "" to kumulantPin,
                 "jvm" to kumulantPin,
                 "linuxx64" to kumulantPin,
                 "linuxarm64" to kumulantPin,
-                "macosarm64" to "0.3.4-20261209.123051-152",
+                "macosarm64" to "0.3.4-20261210.131434-154",
             ),
             "koblas" to mapOf(
                 "" to koblasPin,
-                "jvm" to "0.1.1-20261202.073020-361",
-                "linuxx64" to "0.1.1-20261202.073020-356",
+                "jvm" to "0.1.1-20261210.125626-366",
+                "linuxx64" to "0.1.1-20261210.125626-361",
                 "linuxarm64" to koblasPin,
-                "macosarm64" to "0.1.1-20261202.073020-380",
+                "macosarm64" to "0.1.1-20261210.125626-385",
             ),
             "skema" to mapOf(
                 "" to skemaPin,
