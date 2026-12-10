@@ -78,15 +78,7 @@ class LinearFeatureProjection(override val space: CompiledDecisionSpace) : Featu
         }
         for (i in 0 until layout.numIntVars) {
             if (intActive(i, sample.sample)) {
-                // Decode any finite representation selected by Klause in the variable's
-                // declared units; Combo does not choose a representation of its own.
-                val scaling = layout.floatSpecs[i]
-                val v = if (scaling != null) {
-                    floatFeatureFor(i, sample)
-                } else {
-                    sample.sample.exactIntValue(i).toDouble()
-                }
-                out[layout.intStart + i] = feature(intNameById[i], v)
+                out[layout.intStart + i] = feature(intNameById[i], sample.sample.exactIntValue(i).toDouble())
             }
         }
         for ((id, handle) in layout.realHandles) {
@@ -103,15 +95,6 @@ class LinearFeatureProjection(override val space: CompiledDecisionSpace) : Featu
     val hasNonlinearScales: Boolean = space.numericDomains.values.any { it.scale != Scale.Linear }
 
     private fun feature(name: String?, value: Double): Double = space.numericDomains[name]?.feature(value) ?: value
-
-    /** Decode a float stored in an integer coordinate by Klause. */
-    private fun floatFeatureFor(intVarId: Int, sample: BanditSample): Double {
-        val name = intNameById[intVarId] ?: return sample.sample.intValue(intVarId).toDouble()
-        val spec = space.coordinates.floatDecoders[name]
-            ?: return sample.sample.intValue(intVarId).toDouble()
-        val handle = com.eignex.klause.schema.FloatHandle(name, spec.min, spec.max)
-        return sample.float(handle, space)
-    }
 
     private fun encodeInteractionInto(it: InteractionHandle, sample: BanditSample, out: DoubleArray) {
         val start = layout.interactionStart.getValue(it)
@@ -149,10 +132,8 @@ class LinearFeatureProjection(override val space: CompiledDecisionSpace) : Featu
                 ?: error("interaction references unknown int '${handle.name}'")
             if (!intActive(id, sample.sample)) {
                 0.0
-            } else if (id in layout.floatSpecs) {
-                feature(handle.name, floatFeatureFor(id, sample))
             } else {
-                feature(handle.name, layout.realValue(id, sample.sample.intValue(id)))
+                feature(handle.name, sample.sample.intValue(id).toDouble())
             }
         }
 
@@ -194,15 +175,9 @@ class LinearFeatureProjection(override val space: CompiledDecisionSpace) : Featu
         }
         val sign = if (maximize) -1.0 else 1.0
         val boolWeights = DoubleArray(layout.numBoolVars) { weights[layout.boolStart + it] }
-        // Per-int weights enter klause as bucket-coefficients. For bucketed-float slots
-        // that means scaling by the bucket→real step. Constant offsets do not affect
-        // the optimum and are omitted, as is the model bias.
-        val intCoefficients = DoubleArray(layout.numIntVars)
-        for (i in 0 until layout.numIntVars) {
-            val w = weights[layout.intStart + i]
-            val (bucketCoeff, _) = layout.coefficientForInt(i, w)
-            intCoefficients[i] = bucketCoeff
-        }
+        // Features are the solver's own values, so weights carry over unchanged; the
+        // model bias does not affect the optimum and is omitted.
+        val intCoefficients = DoubleArray(layout.numIntVars) { weights[layout.intStart + it] }
         val realCoefficients = DoubleArray(layout.numRealVars) { weights[layout.realStart + it] }
         for (interaction in layout.interactions) {
             foldInteraction(interaction, weights, context, boolWeights, intCoefficients, realCoefficients)
@@ -309,18 +284,12 @@ class LinearFeatureProjection(override val space: CompiledDecisionSpace) : Featu
             is IntHandle -> {
                 val id = space.coordinates.intVarIdByName[decision.name]
                     ?: error("interaction references unknown int '${decision.name}'")
-                val (bucketCoeff, _) = layout.coefficientForInt(id, weight)
-                intCoefficients[id] += bucketCoeff
+                intCoefficients[id] += weight
             }
 
             is FloatHandle -> {
-                val id = space.coordinates.intVarIdByName[decision.name]
-                if (id != null) {
-                    intCoefficients[id] += layout.coefficientForInt(id, weight).first
-                } else {
-                    val real = layout.realHandles.entries.first { it.value.name == decision.name }.key
-                    realCoefficients[real] += weight
-                }
+                val real = layout.realHandles.entries.first { it.value.name == decision.name }.key
+                realCoefficients[real] += weight
             }
 
             else -> error("unsupported decision in interaction: $decision")

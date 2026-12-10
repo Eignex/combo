@@ -11,8 +11,5 @@ internal class SolverCoordinateLayout(space: CompiledDecisionSpace) {
     val intStart = numBoolVars
     val realStart = numBoolVars + numIntVars
     val size = realStart + numRealVars
-    val floatSpecs = space.coordinates.floatDecoders.mapNotNull { (name, spec) ->
-        space.coordinates.intVarIdByName[name]?.let { it to spec }
-    }.toMap()
     val realHandles = space.coordinates.realHandles
 }

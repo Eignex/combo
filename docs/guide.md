@@ -146,9 +146,9 @@ bandit.update(arm, reward)
 
 Combo extends Klause's variables with context metadata. Context variables use the
 same types and constraints as decision variables; the caller supplies their values,
-and each choose call pins them through Klause assumptions. Floats retain Klause's
-semantics and decoded values. Combo adds no grid; newly proposed assignments require
-an independent Klause feasibility check before use.
+and each choose call pins them through Klause assumptions. Floats are continuous
+real coordinates in their declared units, with no grid or bucket count; newly proposed
+assignments require an independent Klause feasibility check before use.
 
 Use `bandit.choose(context { ... })`, `bandit.update(arm, context, reward)`, and
 `bandit.optimal(context)` for contextual optimization. The same context remains a
@@ -537,7 +537,7 @@ stop ordinary suggestions. `LatinHypercubeInitialDesign` allocates ten configura
 per independent dimension, capped at 25% of the intended budget. Hard contexts are
 pinned, categories select one label, and numeric draws follow the declared scale.
 Constrained draws may be rejected and replaced by feasible witnesses, so coverage is
-not a uniform constrained Latin hypercube. No variable grid is introduced. Plan slots
+not a uniform constrained Latin hypercube. Float draws stay continuous. Plan slots
 count issued configurations, including pending and unsuccessful ones; repeated
 measurements of a configuration do not consume extra design slots. An oversized
 initial batch finishes with independent feasible random proposals. Exploration bypasses

@@ -131,12 +131,10 @@ class MultipleHandle internal constructor(
     override fun toString(): String = "MultipleHandle($name, labels=$labels)"
 }
 
-/** Numeric context in native real units, optionally on an explicitly declared float grid. */
+/** Numeric context in native real units, backed by a continuous real coordinate. */
 class FloatContextHandle internal constructor(
     /** Existing Klause term used in constraints and projections. */
     val klauseHandle: com.eignex.klause.schema.FloatHandle,
-    /** Explicit grid size, or null for the native continuous policy. */
-    val buckets: Int? = null,
 ) : com.eignex.klause.schema.FloatTerm {
     /** Qualified native variable name. */
     val name: String get() = klauseHandle.name

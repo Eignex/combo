@@ -29,7 +29,7 @@ class DecisionCoordinates private constructor(
     /** Existing nominal indicators; raw problems expose the underlying Boolean columns. */
     val nominalIndicators: Map<String, Map<String, Int>> = schema?.nominalIndicators.orEmpty()
 
-    /** Existing schema float decoders; raw IR reals never acquire a synthetic grid. */
+    /** Schema float declarations by name; each float is a continuous real coordinate. */
     val floatDecoders: Map<String, FloatSpec> = schema?.floatDecoders.orEmpty()
 
     /** Real columns in native units, with their original open or finite bounds. */

@@ -76,10 +76,7 @@ private class DefinitionCompiler(private val definition: DecisionSpaceDef) {
 
                 is com.eignex.klause.model.FloatSpec -> {
                     require(gate == null) { "optional float context is not supported yet" }
-                    floats[name] = FloatContextHandle(
-                        com.eignex.klause.schema.FloatHandle(name, spec.min, spec.max),
-                        spec.buckets,
-                    )
+                    floats[name] = FloatContextHandle(com.eignex.klause.schema.FloatHandle(name, spec.min, spec.max))
                 }
 
                 else -> throw IllegalArgumentException("context '$name' must be Boolean or numeric")

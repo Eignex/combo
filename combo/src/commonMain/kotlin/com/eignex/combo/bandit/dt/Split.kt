@@ -119,10 +119,7 @@ data class NominalSplit(val handle: NominalHandle, val label: String) : Split {
     override fun toString(): String = "${handle.name} == \"$label\""
 }
 
-/**
- * Route by `floatValue <= threshold` in **real-value Double space**. See
- * `FloatThresholdSplit` documentation for the bucket-independence story.
- */
+/** Route by `floatValue <= threshold` in the float's real-value units. */
 data class FloatThresholdSplit(val handle: FloatHandle, val threshold: Double) : Split {
     init {
         require(threshold in handle.min..handle.max) {

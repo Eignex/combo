@@ -24,12 +24,9 @@ import com.eignex.util.numbers.toLongExact
  *    partitions aren't enumerated by default — too many candidates without
  *    user guidance.
  *  - [numericThresholds] [IntThresholdSplit]s per int variable, at equally-spaced
- *    thresholds across the domain's declared search geometry. Bucketed floats are *not* emitted here —
- *    they get [FloatThresholdSplit]s instead (see below).
+ *    thresholds across the domain's declared search geometry.
  *  - [numericThresholds] [FloatThresholdSplit]s per float variable, at equally-
- *    spaced thresholds in the declared search geometry, decoded into `[min, max]` — independent
- *    of klause's bucket count. Tree branching semantics therefore don't shift
- *    when the user changes the bucket count.
+ *    spaced thresholds in the declared search geometry, in real-value units within `[min, max]`.
  *
  * Callers can pass their own list to the bandit — this is just the no-argument
  * default that "does something reasonable" for an unfamiliar space.
@@ -39,7 +36,6 @@ fun defaultSplitCandidates(space: CompiledDecisionSpace, numericThresholds: Int 
     val compiled = space.coordinates
 
     val indicatorBoolIds = compiled.nominalIndicators.values.flatMap { it.values }.toSet()
-    val floatNames = compiled.floatDecoders.keys
 
     // True bool variables (excluding nominal indicator bits, but keeping isKnown_* gates).
     for ((name, id) in compiled.boolVarIdByName) {
@@ -47,9 +43,8 @@ fun defaultSplitCandidates(space: CompiledDecisionSpace, numericThresholds: Int 
         out += BoolSplit(BoolHandle(name))
     }
 
-    // True int variables (excluding the bucketed-int representation of float vars).
+    // Integer variables; floats are real coordinates and get threshold splits below.
     for ((name, _) in compiled.intVarIdByName) {
-        if (name in floatNames) continue
         val handle = intHandleFor(space, name) ?: continue
         if (compiled.schema == null) {
             if (numericThresholds <= 0 || handle.min == handle.max) continue

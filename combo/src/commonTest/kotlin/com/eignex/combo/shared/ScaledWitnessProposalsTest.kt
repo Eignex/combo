@@ -121,13 +121,13 @@ class ScaledWitnessProposalsTest {
     private class MixedLinear : DecisionSpace() {
         val count by intVar(1, 6)
         val mode by nominal("slow", "fast")
-        val finite by floatVar(-2.0, 2.0, buckets = 9)
+        val bounded by floatVar(-2.0, 2.0)
         val amount by floatVar(0.0, 1.0)
         val absent by optionalContextInt(1, 100)
     }
 
     @Test
-    fun `real witness initialization explores linear integers categories and finite floats`() {
+    fun `real witness initialization explores linear integers categories and bounded floats`() {
         val model = MixedLinear()
         val space = model.compileSpace()
         val context = space.assumptionsFor(com.eignex.combo.decisions.Context.Empty)
@@ -137,7 +137,7 @@ class ScaledWitnessProposalsTest {
         assertEquals(4, batch.witnesses.size)
         assertTrue(batch.witnesses.all { it.intValue(countId) in 1L..6L })
         assertTrue(batch.witnesses.all { space.compiled.decode(model.mode, it) in setOf("slow", "fast") })
-        assertTrue(batch.witnesses.map { BanditSample(it).float(model.finite, space) }.distinct().size > 1)
+        assertTrue(batch.witnesses.map { BanditSample(it).float(model.bounded, space) }.distinct().size > 1)
         assertTrue(batch.witnesses.all { space.decode(model.absent, it) == 1 && !space.isActive(model.absent, it) })
         assertTrue(batch.witnesses.all(WitnessValidator(space)::valid))
         val pinned = search.witnesses(

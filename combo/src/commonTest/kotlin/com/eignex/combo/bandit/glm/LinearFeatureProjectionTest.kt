@@ -7,11 +7,9 @@ import com.eignex.combo.shared.LinearFeatureLayout
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
-import com.eignex.klause.model.FloatSpec
 import com.eignex.klause.propagation.bake
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class LinearFeatureProjectionTest {
     private class Space : DecisionSpace() {
@@ -21,11 +19,8 @@ class LinearFeatureProjectionTest {
     }
 
     @Test
-    fun `float declarations retain Klause defaults without a Combo grid`() {
+    fun `float declarations occupy real coordinates`() {
         val space = Space().compileSpace()
-        for (spec in space.definition.variables.values.filterIsInstance<FloatSpec>()) {
-            assertNull(spec.buckets)
-        }
         val layout = LinearFeatureLayout.from(space)
         assertEquals(1, layout.numIntVars)
         assertEquals(2, layout.numRealVars)

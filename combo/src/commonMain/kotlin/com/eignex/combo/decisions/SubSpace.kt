@@ -42,14 +42,15 @@ abstract class SubSpace internal constructor() {
             ReadOnlyProperty { _, _ -> handle }
         }
 
-    protected fun floatVar(min: Double, max: Double, buckets: Int? = null, scale: Scale = Scale.Linear) =
+    /** Continuous real variable over `[min, max]`; solvers and local search keep it real-valued. */
+    protected fun floatVar(min: Double, max: Double, scale: Scale = Scale.Linear) =
         PropertyDelegateProvider<SubSpace, ReadOnlyProperty<SubSpace, FloatHandle>> { _, prop ->
             ctx.root.recordScale(ctx.qualify(prop.name), min, max, scale)
-            val handle = ctx.root.registerFloat(ctx.qualify(prop.name), min, max, buckets, ctx.activeCondition)
+            val handle = ctx.root.registerFloat(ctx.qualify(prop.name), min, max, ctx.activeCondition)
             ReadOnlyProperty { _, _ -> handle }
         }
 
-    /** Continuous real variable, using Klause's native float declaration without a grid. */
+    /** Continuous real variable, the same native declaration as [floatVar]. */
     protected fun realVar(min: Double, max: Double, scale: Scale = Scale.Linear) = floatVar(min, max, scale = scale)
 
     protected fun nominal(vararg labels: String) =
