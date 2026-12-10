@@ -45,7 +45,7 @@ class LinearTrialOptimizer(
                 search.witnesses(
                     WitnessRequest(64, assumptions, exclude = excluded, context = context),
                     Random(seed.toLong() xor round++),
-                ).witnesses.minByOrNull(objective::evaluate)
+                ).witnesses.minByOrNull(objective::rank)
             } else if (contextOptimizer != null) {
                 contextOptimizer(objective, assumptions, context)
             } else if (projection.space.coordinates.schema == null) {
@@ -66,7 +66,7 @@ class LinearTrialOptimizer(
                 search.witnesses(
                     WitnessRequest(64, assumptions, exclude = excluded, context = context),
                     Random(seed.toLong() xor round++),
-                ).witnesses.minByOrNull(objective::evaluate)
+                ).witnesses.minByOrNull(objective::rank)
             } else {
                 null
             }
@@ -163,3 +163,10 @@ class LinearTrialOptimizer(
     override fun fail(id: Long, reason: String) = study.fail(id, reason)
     override fun cancel(id: Long, reason: String?) = study.cancel(id, reason)
 }
+
+/**
+ * Rank a witness under a posterior draw from binary64 approximations of its symbolic reals.
+ * Exact evaluation refuses an irrational symbolic coordinate, such as one pinned by an exact
+ * context, and a ranking that only picks a draw's best witness needs no exact value.
+ */
+private fun LinearObjective.rank(witness: Sample): Double = evaluate(witness.copy(symbolicReals = null))

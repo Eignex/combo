@@ -7,11 +7,16 @@ import com.eignex.combo.decisions.compileSpace
 import com.eignex.combo.decisions.context
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
+import com.eignex.klause.arithmetic.json.ExactRealJson
+import com.eignex.klause.arithmetic.real.compareExactly
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
+import com.eignex.klause.formats.json.ProblemJson
+import com.eignex.klause.ir.SourceRealId
 import com.eignex.klause.model.BoolSpec
 import com.eignex.klause.model.IntSpec
 import com.eignex.klause.propagation.bake
+import com.eignex.klause.solver.exactRealValue
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.schema.spec.BayesianRegression
 import com.eignex.kumulant.schema.statStateModule
@@ -177,5 +182,32 @@ class LinearTrialOptimizerTest {
 
         assertEquals(state, throughJson(state))
         assertEquals(state, throughCbor(state))
+    }
+
+    @Test
+    fun `native proposals rank witnesses under irrational symbolic contexts`() {
+        val problem = ProblemJson.default.decodeFromString("""{"bools":1,"reals":[{}]}""")
+        val native = CompiledDecisionSpace.fromProblem(problem)
+        val projection = LinearFeatureProjection(native)
+        val optimizer = LinearTrialOptimizer(
+            projection,
+            LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
+            HybridDescentSession.klause(native),
+            { _, _ -> error("native problems optimize through their source strategy") },
+            seed = 42,
+        )
+        val values = listOf("""{"exp":"1"}""", """{"pi":{}}""").map { ExactRealJson.decodeFromString(it) }
+        val givens = values.map { value -> context { set(SourceRealId(0), value) } }
+
+        // The second proposal excludes the pending first one, so both witness rankings run.
+        val trials = givens.map { optimizer.suggest(1, it).single() }
+        for ((trial, value) in trials.zip(values)) {
+            assertEquals(0, trial.sample.sample.exactRealValue(0).compareExactly(value))
+        }
+        for (trial in trials.reversed()) optimizer.complete(trial.id, 10.0)
+        assertEquals(2L, optimizer.observationCount)
+        for ((given, value) in givens.zip(values)) {
+            assertEquals(0, optimizer.recommend(given).sample.exactRealValue(0).compareExactly(value))
+        }
     }
 }
