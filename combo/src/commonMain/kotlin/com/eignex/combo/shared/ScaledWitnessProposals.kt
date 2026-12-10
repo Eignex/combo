@@ -18,13 +18,7 @@ internal class ScaledWitnessProposals(private val space: CompiledDecisionSpace) 
             if (name in contexts) continue
             val id = space.coordinates.intVarIdByName[name] ?: continue
             if (id in assumptions.ints) continue
-            val value = domain.fromUnit(random.nextDouble())
-            val spec = layout.floatSpecs[id]
-            pins[id] = when {
-                spec == null -> value.roundToLong()
-                spec.scale == 0.0 -> 0L
-                else -> ((value - spec.min) / spec.scale).roundToLong()
-            }
+            pins[id] = domain.fromUnit(random.nextDouble()).roundToLong()
         }
         return if (pins.isEmpty()) assumptions else assumptions.mergedWith(Assumptions(ints = pins))
     }

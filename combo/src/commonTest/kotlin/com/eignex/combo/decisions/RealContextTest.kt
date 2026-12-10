@@ -17,9 +17,9 @@ import com.eignex.skema.SchemaJson
 import kotlinx.serialization.encodeToString
 import kotlin.test.*
 
-private class RealContextSpace(private val grid: Int? = null) : DecisionSpace() {
+private class RealContextSpace : DecisionSpace() {
     val capacity by realVar(0.0, 10.0)
-    val load by contextFloat(0.0, 10.0, buckets = grid)
+    val load by contextFloat(0.0, 10.0)
     val interaction by interact(load, capacity)
     val enough by constraint {
         FloatLinearConstraint(doubleArrayOf(1.0, -1.0), listOf("capacity", "load"), IntCmpOp.GE, 0.0)
@@ -111,8 +111,8 @@ class RealContextTest {
     }
 
     @Test
-    fun `float context follows the native representation without rounding`() {
-        val space = RealContextSpace(grid = 5).compileSpace()
+    fun `float context pins its real coordinate without rounding`() {
+        val space = RealContextSpace().compileSpace()
         val handle = space.contextFloats.single()
         val given = context { set(handle, 2.5) }
         val result = BacktrackSolver(space.conditionedProblem(given).bake()).solve(
@@ -121,14 +121,10 @@ class RealContextTest {
         assertIs<SolveResult.Sat>(result)
         assertTrue(space.matches(result.assignment.unframed(), given))
         val fractional = context { set(handle, 2.25) }
-        if (space.compiled.minimize(handle.klauseHandle).realCoefficients.any { it != 0.0 }) {
-            val native = BacktrackSolver(space.conditionedProblem(fractional).bake()).solve(
-                BacktrackParams(assumptions = space.discreteAssumptionsFor(fractional)),
-            )
-            assertIs<SolveResult.Sat>(native)
-            assertEquals(2.25, space.compiled.decode(handle.klauseHandle, native.assignment.unframed()))
-        } else {
-            assertFailsWith<IllegalArgumentException> { space.discreteAssumptionsFor(fractional) }
-        }
+        val native = BacktrackSolver(space.conditionedProblem(fractional).bake()).solve(
+            BacktrackParams(assumptions = space.discreteAssumptionsFor(fractional)),
+        )
+        assertIs<SolveResult.Sat>(native)
+        assertEquals(2.25, space.compiled.decode(handle.klauseHandle, native.assignment.unframed()))
     }
 }

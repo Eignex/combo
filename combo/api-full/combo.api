@@ -1991,8 +1991,6 @@ public final class com/eignex/combo/decisions/CompiledDecisionSpace$Companion {
 
 public final class com/eignex/combo/decisions/ConditionedContextKt {
 	public static final fun conditionedProblem (Lcom/eignex/combo/decisions/CompiledDecisionSpace;Lcom/eignex/combo/decisions/Context;)Lcom/eignex/klause/ir/Problem;
-	public static final fun floatAssumptions (Lcom/eignex/combo/decisions/DecisionCoordinates;Ljava/util/Map;)Lcom/eignex/klause/propagation/Assumptions;
-	public static final fun floatAssumptions (Lcom/eignex/klause/compile/CompiledSchema;Ljava/util/Map;)Lcom/eignex/klause/propagation/Assumptions;
 	public static final fun pinFloats (Lcom/eignex/combo/decisions/DecisionCoordinates;Ljava/util/Map;)Lcom/eignex/klause/ir/Problem;
 	public static final fun pinFloats (Lcom/eignex/klause/compile/CompiledSchema;Ljava/util/Map;)Lcom/eignex/klause/ir/Problem;
 }
@@ -2095,8 +2093,8 @@ public abstract class com/eignex/combo/decisions/DecisionSpace : com/eignex/comb
 	public fun <init> ()V
 	public final fun compileSpace ()Lcom/eignex/combo/decisions/CompiledDecisionSpace;
 	protected final fun contextBool ()Lkotlin/properties/PropertyDelegateProvider;
-	protected final fun contextFloat (DDLjava/lang/Integer;Lcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
-	public static synthetic fun contextFloat$default (Lcom/eignex/combo/decisions/DecisionSpace;DDLjava/lang/Integer;Lcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	protected final fun contextFloat (DDLcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun contextFloat$default (Lcom/eignex/combo/decisions/DecisionSpace;DDLcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
 	protected final fun contextInt (IILcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
 	public static synthetic fun contextInt$default (Lcom/eignex/combo/decisions/DecisionSpace;IILcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
 	protected final fun contextReal (DDLcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
@@ -2177,7 +2175,6 @@ public final class com/eignex/combo/decisions/FeatureEncoder$DefaultImpls {
 
 public final class com/eignex/combo/decisions/FloatContextHandle : com/eignex/klause/schema/FloatTerm {
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBuckets ()Ljava/lang/Integer;
 	public final fun getKlauseHandle ()Lcom/eignex/klause/schema/FloatHandle;
 	public final fun getMax ()D
 	public final fun getMin ()D
@@ -2360,8 +2357,8 @@ public abstract class com/eignex/combo/decisions/SubSpace {
 	protected final fun boolVar ()Lkotlin/properties/PropertyDelegateProvider;
 	protected final fun constraint (Lkotlin/jvm/functions/Function0;)Lkotlin/properties/PropertyDelegateProvider;
 	protected final fun decisionSpace (Lkotlin/jvm/functions/Function0;)Lkotlin/properties/PropertyDelegateProvider;
-	protected final fun floatVar (DDLjava/lang/Integer;Lcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
-	public static synthetic fun floatVar$default (Lcom/eignex/combo/decisions/SubSpace;DDLjava/lang/Integer;Lcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
+	protected final fun floatVar (DDLcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
+	public static synthetic fun floatVar$default (Lcom/eignex/combo/decisions/SubSpace;DDLcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
 	protected final fun intVar (IILcom/eignex/combo/decisions/Scale;)Lkotlin/properties/PropertyDelegateProvider;
 	public static synthetic fun intVar$default (Lcom/eignex/combo/decisions/SubSpace;IILcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
 	protected final fun multiple ([Ljava/lang/String;)Lkotlin/properties/PropertyDelegateProvider;
@@ -2440,7 +2437,6 @@ public final class com/eignex/combo/shared/LinearFeatureLayout {
 	public static final field Companion Lcom/eignex/combo/shared/LinearFeatureLayout$Companion;
 	public final fun getBoolStart ()I
 	public final fun getFeatureSize ()I
-	public final fun getFloatSpecs ()Ljava/util/Map;
 	public final fun getIntStart ()I
 	public final fun getInteractions ()Ljava/util/List;
 	public final fun getInteractionsStart ()I

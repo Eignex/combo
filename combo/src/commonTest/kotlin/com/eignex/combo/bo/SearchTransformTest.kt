@@ -37,7 +37,7 @@ class SearchTransformTest {
         val count by intVar(2, 10)
         val rate by floatVar(1e-6, 1.0, scale = Scale.Log)
         val decay by floatVar(0.0, 99.0, scale = Scale.ReverseLog)
-        val finite by floatVar(-2.0, 2.0, buckets = 9)
+        val bounded by floatVar(-2.0, 2.0)
         val mode by nominal("red", "blue")
         val child by optionalDecisionSpace(::Child)
         val level by optionalContextInt(1, 100, scale = Scale.Log)

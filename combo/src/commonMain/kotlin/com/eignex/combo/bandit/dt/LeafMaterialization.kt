@@ -63,9 +63,8 @@ internal fun materialize(space: CompiledDecisionSpace, path: List<PathStep>): Ma
 
             is FloatThresholdSplit -> {
                 // Same story as int thresholds: klause assumptions are value pins, not
-                // range pins. The split's [direction] decodes to real-value Double and
-                // compares against the threshold, so the filter is correct regardless
-                // of klause's bucket count.
+                // range pins. The split's [direction] reads the real value and compares
+                // it against the threshold.
                 residual += { row -> split.direction(row) == took }
             }
 

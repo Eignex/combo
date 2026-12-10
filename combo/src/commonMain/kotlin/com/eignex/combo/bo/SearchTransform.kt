@@ -6,7 +6,6 @@ import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.SolverCoordinateLayout
 import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.util.checkedInt
 import com.eignex.klause.solver.Sample
 import com.eignex.koblas.DenseVector
 import com.eignex.koblas.Vector
@@ -99,14 +98,7 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
             }
             val value = domain.fromUnit(if (active(name, activation)) units[slot] else 0.0)
             if (intId != null) {
-                val spec = layout.floatSpecs[intId]
-                ints[intId] = if (spec == null) {
-                    value.roundToLong()
-                } else if (spec.scale == 0.0) {
-                    0L
-                } else {
-                    ((value - spec.min) / spec.scale).roundToLong()
-                }
+                ints[intId] = value.roundToLong()
             } else {
                 val id = layout.realHandles.entries.first { it.value.name == name }.key
                 if (value == reals[id]) continue
@@ -145,14 +137,7 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
             val value = domain.fromUnit(unit)
             val intId = space.coordinates.intVarIdByName[name]
             if (intId != null) {
-                val spec = layout.floatSpecs[intId]
-                ints[intId] = if (spec == null) {
-                    value.roundToLong()
-                } else if (spec.scale == 0.0) {
-                    0L
-                } else {
-                    ((value - spec.min) / spec.scale).roundToLong()
-                }
+                ints[intId] = value.roundToLong()
             } else {
                 val id = layout.realHandles.entries.first { it.value.name == name }.key
                 if (value != reals[id]) exact[id] = BigFraction.ofDouble(value)!!
@@ -175,14 +160,7 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
             if (active(boolNames[id], source)) features[id] = if (source.boolValue(id)) 1.0 else 0.0
         }
         for (id in 0 until layout.numIntVars) {
-            if (active(intNames[id], source)) {
-                val spec = layout.floatSpecs[id]
-                features[layout.intStart + id] = if (spec == null) {
-                    source.exactIntValue(id).toDouble()
-                } else {
-                    spec.realValue(checkedInt(source.intValue(id)))
-                }
-            }
+            if (active(intNames[id], source)) features[layout.intStart + id] = source.exactIntValue(id).toDouble()
         }
         for ((id, handle) in layout.realHandles) {
             if (active(handle.name, source)) features[layout.realStart + id] = sample.float(handle, space)

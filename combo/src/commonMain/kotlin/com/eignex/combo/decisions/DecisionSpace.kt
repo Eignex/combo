@@ -60,12 +60,12 @@ abstract class DecisionSpace : SubSpace() {
             ReadOnlyProperty { _, _ -> h }
         }
 
-    /** Native floating-point context; omitted buckets retain continuous real semantics. */
-    protected fun contextFloat(min: Double, max: Double, buckets: Int? = null, scale: Scale = Scale.Linear) =
+    /** Native floating-point context, a continuous real coordinate pinned for each call. */
+    protected fun contextFloat(min: Double, max: Double, scale: Scale = Scale.Linear) =
         PropertyDelegateProvider<DecisionSpace, ReadOnlyProperty<DecisionSpace, FloatContextHandle>> { _, prop ->
             ctx.root.recordScale(ctx.qualify(prop.name), min, max, scale)
-            val handle = ctx.root.registerFloat(ctx.qualify(prop.name), min, max, buckets, ctx.activeCondition)
-            val context = FloatContextHandle(handle, buckets)
+            val handle = ctx.root.registerFloat(ctx.qualify(prop.name), min, max, ctx.activeCondition)
+            val context = FloatContextHandle(handle)
             floatContexts += context
             ReadOnlyProperty { _, _ -> context }
         }
@@ -172,7 +172,7 @@ abstract class DecisionSpace : SubSpace() {
         return rootDef.copy(
             name = name,
             context = ctxBools + ctxInts + floatContexts.associate {
-                it.name to com.eignex.klause.model.FloatSpec(it.min, it.max, it.buckets)
+                it.name to com.eignex.klause.model.FloatSpec(it.min, it.max)
             },
             optionalContext = ctxBoolsOpt + ctxIntsOpt,
             interactions = _interactions.map { it.toDef() },

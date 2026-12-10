@@ -13,7 +13,6 @@ import com.eignex.combo.shared.WitnessTermination
 import com.eignex.combo.shared.WitnessValidator
 import com.eignex.combo.shared.assignmentKey
 import com.eignex.combo.shared.interpolateWitness
-import com.eignex.combo.util.checkedInt
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions
@@ -312,19 +311,10 @@ internal class FeasibleNeighborhood(private val space: CompiledDecisionSpace) {
                 val domain = space.numericDomains[name] ?: return@List null
                 val lo = domain.feature(domain.min)
                 val hi = domain.feature(domain.max)
-                val spec = coordinates.floatSpecs[intId]
-                val sourceValue = spec?.realValue(
-                    checkedInt(anchor.intValue(intId)),
-                ) ?: anchor.intValue(intId).toDouble()
+                val sourceValue = anchor.intValue(intId).toDouble()
                 val unit = if (lo == hi) 0.0 else (domain.feature(sourceValue) - lo) / (hi - lo)
                 val proposed = domain.fromUnit((unit + random.nextDouble(-radius, radius)).coerceIn(0.0, 1.0))
-                val value = if (spec == null) {
-                    proposed.roundToLong()
-                } else if (spec.scale == 0.0) {
-                    0L
-                } else {
-                    ((proposed - spec.min) / spec.scale).roundToLong()
-                }
+                val value = proposed.roundToLong()
                 scopedSolver.sample(
                     BacktrackParams(
                         maxDecisions = 256L,

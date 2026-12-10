@@ -181,13 +181,13 @@ enum class ScalarKind {
     BoolDecision,
     IntDecision,
 
-    /** Native real-valued decision, including explicitly gridded float declarations. */
+    /** Native real-valued decision. */
     FloatDecision,
     NominalDecision,
     BoolContext,
     IntContext,
 
-    /** Native real-valued context, including explicitly gridded float declarations. */
+    /** Native real-valued context. */
     FloatContext,
     NominalContext,
 }

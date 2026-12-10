@@ -39,7 +39,7 @@ class CompiledDecisionSpace internal constructor(
     /** For each sub-space mounted via `optionalDecisionSpace`, the auto-allocated gate
      *  variable that controls its activation. */
     val gates: Map<SubSpace, BoolHandle>,
-    /** Required contexts in real units, including explicit grids. */
+    /** Required contexts in real units, pinned on their continuous real coordinates. */
     val contextFloats: List<FloatContextHandle> = emptyList(),
     nativeCoordinates: DecisionCoordinates? = null,
 ) {
@@ -138,13 +138,6 @@ class CompiledDecisionSpace internal constructor(
             } else {
                 val id = coordinates.intVarIdByName[h.name] ?: continue
                 ints[id] = context[h].toLong()
-            }
-        }
-        for (handle in contextFloats) {
-            val value = context[handle]
-            if (coordinates.minimize(handle.klauseHandle).realCoefficients.any { it != 0.0 }) continue
-            coordinates.intVarIdByName[handle.name]?.let { id ->
-                ints[id] = floatBucket(coordinates.floatDecoders.getValue(handle.name), value)
             }
         }
         context.nativeAssumptions.forEachBool { id, _ ->
