@@ -47,12 +47,6 @@ fun interface SuggestionPolicy {
  * @property store Append-only observation storage.
  */
 class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMemoryObservationStore()) {
-    // Streaming learners summarize outcomes elsewhere and forget closed trials to bound memory.
-    internal constructor(space: CompiledDecisionSpace, retainClosed: Boolean) : this(space) {
-        this.retainClosed = retainClosed
-    }
-
-    private var retainClosed = true
     private val identity = Any()
     private val issued = linkedMapOf<Long, Trial>()
     private val validator = WitnessValidator(space)
@@ -60,7 +54,7 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
     private var nextId = 1L
     private var round = 0L
 
-    /** Tracked trial snapshots in creation order: every issued trial, unless closed ones are forgotten. */
+    /** Tracked trial snapshots in creation order: every issued trial since construction or the last restore. */
     val trials: List<Trial> get() = issued.values.toList()
 
     /** Identifier the next reservation receives; every smaller positive identifier was issued. */
@@ -148,7 +142,7 @@ class Study(val space: CompiledDecisionSpace, val store: ObservationStore = InMe
     }
 
     private fun close(trial: Trial) {
-        if (retainClosed) issued[trial.id] = trial else issued.remove(trial.id)
+        issued[trial.id] = trial
     }
 
     private fun pending(id: Long): Trial {

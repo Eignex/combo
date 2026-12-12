@@ -30,7 +30,7 @@ class LinearLearningTest {
     }
 
     @Test
-    fun `out of order completion trains native regression on the proposal original context`() {
+    fun `feedback trains native regression on the context each sample was proposed for`() {
         val space = DecisionSpaceDef(
             variables = mapOf("workers" to IntSpec(1, 8)),
             context = mapOf("load" to IntSpec(1, 8)),
@@ -49,24 +49,17 @@ class LinearLearningTest {
             val handle = space.contextInts.single()
             val firstContext = context { set(handle, 2) }
             val secondContext = context { set(handle, 6) }
-            val first = optimizer.suggest(1, firstContext).single()
-            val second = optimizer.suggest(1, secondContext).single()
-            optimizer.complete(second.id, 90.0)
-            oracle.update(projection.encode(second.sample, second.context), 90.0)
-            optimizer.complete(first.id, 10.0)
-            oracle.update(projection.encode(first.sample, first.context), 10.0)
+            val first = optimizer.propose(1, firstContext).single()
+            val second = optimizer.propose(1, secondContext).single()
+            optimizer.observe(second, secondContext, 90.0)
+            oracle.update(projection.encode(second, secondContext), 90.0)
+            optimizer.observe(first, firstContext, 10.0)
+            oracle.update(projection.encode(first, firstContext), 10.0)
             assertEquals(2L, optimizer.observationCount)
-            assertTrue(optimizer.trials.isEmpty())
-            for (trial in listOf(first, second)) {
-                val features = projection.encode(trial.sample, trial.context)
-                assertEquals(oracle.read().predict(features), optimizer.predict(trial.sample, trial.context), 1e-10)
+            for ((sample, given) in listOf(first to firstContext, second to secondContext)) {
+                val features = projection.encode(sample, given)
+                assertEquals(oracle.read().predict(features), optimizer.predict(sample, given), 1e-10)
             }
-            assertFailsWith<IllegalArgumentException> { optimizer.complete(first.id, 20.0) }
-            assertEquals(2L, optimizer.observationCount)
-            val pending = optimizer.suggest(1, secondContext).single()
-            assertFailsWith<IllegalArgumentException> { optimizer.complete(pending.id, 5.0, noiseVariance = 1.0) }
-            optimizer.cancel(pending.id)
-            assertEquals(2L, optimizer.observationCount)
         }
     }
 }

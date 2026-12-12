@@ -426,40 +426,33 @@ public final class com/eignex/combo/bandit/glm/LinearLearning$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer : com/eignex/combo/bo/TrialOptimizer {
+public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer {
 	public fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/combo/bandit/glm/LinearLearning;Lcom/eignex/combo/shared/WitnessSearch;Lkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lkotlin/jvm/functions/Function3;)V
 	public synthetic fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/combo/bandit/glm/LinearLearning;Lcom/eignex/combo/shared/WitnessSearch;Lkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun cancel (JLjava/lang/String;)V
-	public fun complete (JDDLjava/lang/Double;)V
 	public final fun exportState ()Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
-	public fun fail (JLjava/lang/String;)V
-	public fun getNextTrialId ()J
 	public final fun getObservationCount ()J
-	public fun getPendingTrials ()Ljava/util/List;
 	public final fun getProjection ()Lcom/eignex/combo/shared/LinearFeatureProjection;
-	public fun getTrials ()Ljava/util/List;
+	public final fun observe (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DD)V
+	public static synthetic fun observe$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
 	public final fun predict (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;)D
+	public final fun propose (ILcom/eignex/combo/decisions/Context;)Ljava/util/List;
+	public static synthetic fun propose$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer;ILcom/eignex/combo/decisions/Context;ILjava/lang/Object;)Ljava/util/List;
 	public final fun recommend (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public final fun restoreState (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;)V
-	public fun suggest (ILcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/bo/TrialBatch;
 	public final fun validateState (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;)V
 }
 
 public final class com/eignex/combo/bandit/glm/LinearTrialOptimizerState {
 	public static final field Companion Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState$Companion;
-	public fun <init> (Lcom/eignex/kumulant/core/StatState;JLjava/util/List;JLcom/eignex/kumulant/core/StatState;)V
-	public synthetic fun <init> (Lcom/eignex/kumulant/core/StatState;JLjava/util/List;JLcom/eignex/kumulant/core/StatState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/eignex/kumulant/core/StatState;JLcom/eignex/kumulant/core/StatState;)V
+	public synthetic fun <init> (Lcom/eignex/kumulant/core/StatState;JLcom/eignex/kumulant/core/StatState;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/eignex/kumulant/core/StatState;
 	public final fun component2 ()J
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()J
-	public final fun component5 ()Lcom/eignex/kumulant/core/StatState;
-	public final fun copy (Lcom/eignex/kumulant/core/StatState;JLjava/util/List;JLcom/eignex/kumulant/core/StatState;)Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
-	public static synthetic fun copy$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;Lcom/eignex/kumulant/core/StatState;JLjava/util/List;JLcom/eignex/kumulant/core/StatState;ILjava/lang/Object;)Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
+	public final fun component3 ()Lcom/eignex/kumulant/core/StatState;
+	public final fun copy (Lcom/eignex/kumulant/core/StatState;JLcom/eignex/kumulant/core/StatState;)Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
+	public static synthetic fun copy$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;Lcom/eignex/kumulant/core/StatState;JLcom/eignex/kumulant/core/StatState;ILjava/lang/Object;)Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getNextTrialId ()J
 	public final fun getObservations ()J
-	public final fun getPending ()Ljava/util/List;
 	public final fun getRegression ()Lcom/eignex/kumulant/core/StatState;
 	public final fun getRewards ()Lcom/eignex/kumulant/core/StatState;
 	public fun hashCode ()I
