@@ -16,7 +16,11 @@ import com.eignex.klause.solver.objective.LinearObjective
 import com.eignex.kumulant.core.SeriesStat
 import kotlin.random.Random
 
-/** Native linear posterior sampling with the shared asynchronous study lifecycle. */
+/**
+ * Native linear posterior sampling that keeps nothing per proposal. Feedback carries the proposed
+ * sample and its context, so proposals need no identifiers, cancellation or retained context, and
+ * memory stays bounded by the regression posterior.
+ */
 class LinearTrialOptimizer(
     /** Existing native feature projection; statistical inputs arrive as pinned context. */
     val projection: LinearFeatureProjection,
@@ -27,12 +31,11 @@ class LinearTrialOptimizer(
     maximize: Boolean = true,
     private val rewards: SeriesStat<*>? = null,
     contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
-) : TrialOptimizer {
+) {
     init {
         require(!projection.hasNonlinearScales) { "linear trial proposals currently require linear scales" }
     }
 
-    private val study = Study(projection.space, retainClosed = false)
     private var excluded: List<Sample> = emptyList()
     private var round = 0L
     private val learner = learning.materialize(
@@ -78,90 +81,73 @@ class LinearTrialOptimizer(
     /** Successful outcomes, independent of statistical input observations. */
     val observationCount: Long get() = completed
 
-    /** Pending trials only; a trial is forgotten when it closes, so memory stays bounded by open proposals. */
-    override val trials: List<Trial> get() = study.trials
-    override val nextTrialId: Long get() = study.nextTrialId
-
     /** Predict using the persistent posterior mean and the supplied assignment's original context. */
     fun predict(sample: BanditSample, context: Context): Double = learner.predict(sample, context)
 
     /** Optimize the posterior mean with the unchanged native linear bandit. */
     fun recommend(context: Context): BanditSample = learner.optimalOrThrow(context)
 
-    override fun suggest(count: Int, context: Context): TrialBatch = study.suggest({ snapshot, requested, given ->
+    /**
+     * Up to [count] distinct samples under [context], each from its own posterior draw. Distinctness
+     * holds within one call; separate calls may repeat a sample.
+     */
+    fun propose(count: Int = 1, context: Context = Context.Empty): List<BanditSample> {
+        require(count >= 1) { "count must be positive" }
         val samples = mutableListOf<BanditSample>()
-        excluded = snapshot.pending.map { it.sample.sample }
         try {
-            for (index in 0 until requested) {
-                val sample = learner.choose(given) ?: break
+            for (index in 0 until count) {
+                val sample = learner.choose(context) ?: break
                 samples += sample
                 excluded = excluded + sample.sample
             }
         } finally {
             excluded = emptyList()
         }
-        val termination = if (samples.size == requested) {
-            WitnessTermination.CountReached
-        } else {
-            WitnessTermination.BudgetExhausted
-        }
-        ProposalBatch(samples, termination)
-    }, count, context)
+        return samples
+    }
 
-    override fun complete(id: Long, reward: Double, weight: Double, noiseVariance: Double?) {
-        require(noiseVariance == null) { "linear learning does not support per-observation noiseVariance" }
-        study.completeWith(id, reward, weight, noiseVariance) { trial, committed ->
-            learner.train(trial.sample, trial.context, reward, weight)
-            completed++
-            committed()
-        }
+    /** Train on a proposed [sample] under the [context] it was proposed for, with the measured [reward]. */
+    fun observe(sample: BanditSample, context: Context, reward: Double, weight: Double = 1.0) {
+        require(reward.isFinite()) { "reward must be finite" }
+        require(weight.isFinite() && weight > 0.0) { "weight must be positive and finite" }
+        learner.train(sample, context, reward, weight)
+        completed++
         rewards?.update(reward, weight)
     }
 
     /**
      * Return the state a fresh optimizer built from the same definition needs to continue: the
-     * regression posterior's state, the outcome count, pending trials, the next trial identifier and
-     * the reward statistic's state. Observations are not retained; the posterior summarizes them.
-     * Random streams are not part of the state.
+     * regression posterior's state, the outcome count and the reward statistic's state.
+     * Observations are not retained; the posterior summarizes them. Random streams are not part of
+     * the state.
      */
     fun exportState(): LinearTrialOptimizerState = LinearTrialOptimizerState(
         learner.regression.exportState(),
         observationCount,
-        study.exportPending(),
-        study.nextTrialId,
         rewards?.exportState(),
     )
 
     /**
-     * Check that [state] fits this optimizer's decision space, regression and reward statistic
-     * without changing anything. Throws [IllegalArgumentException] on a mismatch.
+     * Check that [state] fits this optimizer's regression and reward statistic without changing
+     * anything. Throws [IllegalArgumentException] on a mismatch.
      */
     fun validateState(state: LinearTrialOptimizerState) {
-        restorable(state)
+        require(state.observations >= 0L) { "observation count must be nonnegative" }
+        learner.regression.validateState(state.regression)
+        rewards.validateOptional(state.rewards, "rewards")
     }
 
     /**
-     * Replace the posterior, trials, outcome count and reward statistic with [state]. The whole state
-     * is validated first, so a mismatched state throws [IllegalArgumentException] and leaves this
-     * optimizer unchanged. Closed trials are dropped; pending trials keep their identifiers.
+     * Replace the posterior, outcome count and reward statistic with [state]. The whole state is
+     * validated first, so a mismatched state throws [IllegalArgumentException] and leaves this
+     * optimizer unchanged.
      */
     fun restoreState(state: LinearTrialOptimizerState) {
-        val pending = restorable(state)
-        study.restoreTrials(pending, state.nextTrialId)
+        validateState(state)
         learner.regression.restoreState(state.regression)
         state.rewards?.let { requireNotNull(rewards).restoreState(it) }
         completed = state.observations
     }
-
-    private fun restorable(state: LinearTrialOptimizerState): List<Trial> {
-        require(state.observations >= 0L) { "observation count must be nonnegative" }
-        learner.regression.validateState(state.regression)
-        rewards.validateOptional(state.rewards, "rewards")
-        return projection.space.restorePending(state.pending, state.nextTrialId)
-    }
-
-    override fun fail(id: Long, reason: String) = study.fail(id, reason)
-    override fun cancel(id: Long, reason: String?) = study.cancel(id, reason)
 }
 
 /**
