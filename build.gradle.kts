@@ -1,7 +1,7 @@
 plugins {
     base
     id("com.eignex.kmp") apply false
-    kotlin("plugin.serialization") version "2.4.21" apply false
+    kotlin("plugin.serialization") apply false
 }
 
 allprojects {
@@ -12,12 +12,6 @@ allprojects {
             metadataSources { gradleMetadata() }
             content { includeModule("com.eignex", "kbuild-platform") }
         }
-    }
-}
-
-subprojects {
-    configurations.configureEach {
-        resolutionStrategy.cacheChangingModulesFor(0, "seconds")
     }
 }
 
