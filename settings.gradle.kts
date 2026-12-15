@@ -3,7 +3,7 @@ rootProject.name = "combo"
 include(":combo", ":combo-bench")
 
 pluginManagement {
-    val kbuildVersion = "1.3.8"
+    val kbuildVersion = "1.3.9"
     repositories {
         ivy {
             url = uri("https://github.com/Eignex/kbuild/releases/download")
@@ -11,17 +11,18 @@ pluginManagement {
             metadataSources { gradleMetadata() }
             content { includeModule("com.eignex", "kbuild") }
         }
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
     }
     resolutionStrategy.eachPlugin {
-        if (requested.id.id == "com.eignex.kmp") {
+        if (requested.id.id in setOf("com.eignex.kmp", "com.eignex.jvm", "com.eignex.cli", "com.eignex.publish.github", "org.jetbrains.kotlin.plugin.serialization")) {
             useModule("com.eignex:kbuild:$kbuildVersion")
         }
     }
 }
 
 plugins {
+    // Auto-provisions the required JDK.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 

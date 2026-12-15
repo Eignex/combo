@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -36,7 +36,6 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-          fetch-depth: 2
 
       - name: Set up JDK
         uses: actions/setup-java@v6
@@ -58,14 +57,17 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-konan-${{ hashFiles('**/*.gradle.kts', '**/gradle.properties', '**/gradle-wrapper.properties', '**/*.versions.toml') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}-konan-
 
-      - name: Grant execute permission for Gradle
-        run: chmod +x gradlew
+      - name: Test snapshot publication verification
+        run: |
+          javac -d "$RUNNER_TEMP/snapshot-tests" .github/scripts/VerifySnapshot*.java
+          java -cp "$RUNNER_TEMP/snapshot-tests" VerifySnapshotTest
 
-      - name: Run linter
-        run: ./gradlew lintDocs
+      # One task graph shares compilation and analysis between checks and documentation lint.
+      - name: Run checks and documentation lint with coverage
+        run: ./gradlew check lintDocs koverXmlReport :combo-bench:installDist
 
-      - name: Run tests with coverage
-        run: ./gradlew check koverXmlReport :combo-bench:installDist
+      - name: Verify Kotlin sources are unchanged
+        run: git diff --exit-code -- '*.kt' '*.kts'
 
       - name: Upload test reports
         if: always()
@@ -73,11 +75,9 @@ jobs:
         with:
           name: test-reports
           path: |
-            combo/build/reports/tests/
-            combo/build/test-results/
+            **/build/reports/tests/
+            **/build/test-results/
             combo/build/kotlin/abi/
-            combo-bench/build/reports/tests/
-            combo-bench/build/test-results/
           if-no-files-found: ignore
 
       - name: Upload results to Codecov (main only)

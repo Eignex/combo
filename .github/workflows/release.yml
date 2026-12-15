@@ -117,6 +117,12 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.revision }}
           persist-credentials: false
+      - name: Isolate the snapshot publication attempt
+        if: env.IS_SNAPSHOT == 'true'
+        run: |
+          # Maven counts uploads per artifact; a fresh version keeps every target on build one.
+          # Resolve here so rerunning only a failed publish job also gets a fresh version.
+          echo "RELEASE_VERSION=${RELEASE_VERSION%-SNAPSHOT}-ci.${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}-SNAPSHOT" >> "$GITHUB_ENV"
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:
@@ -153,15 +159,18 @@ jobs:
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
           ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
           ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew publishToMavenCentral -Ptargets.full -PciVersion="$RELEASE_VERSION"
+        run: ./gradlew :combo:publishToMavenCentral -Ptargets.full -PciVersion="$RELEASE_VERSION"
       - name: Publish to Sonatype Snapshots
         if: env.IS_SNAPSHOT == 'true' && env.DRY_RUN != 'true'
         env:
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.CENTRAL_PORTAL_USER }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
-          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.SIGNING_KEY }}
-          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew publishAllPublicationsToSonatypeSnapshotsRepository -Ptargets.full -PciVersion="$RELEASE_VERSION"
+        run: ./gradlew :combo:publishAllPublicationsToSonatypeSnapshotsRepository -Ptargets.full -PciVersion="$RELEASE_VERSION"
+      - name: Verify one snapshot pin for every publication
+        if: env.IS_SNAPSHOT == 'true' && env.DRY_RUN != 'true'
+        run: |
+          pin=$(java .github/scripts/VerifySnapshot.java "$RELEASE_VERSION" combo/build/publications)
+          echo "Published ${GITHUB_REPOSITORY#*/} pin: \`$pin\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Create GitHub release
         if: github.ref_type == 'tag' && env.IS_SNAPSHOT == 'false' && env.DRY_RUN != 'true'
         uses: softprops/action-gh-release@v3
