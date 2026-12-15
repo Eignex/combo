@@ -26,12 +26,12 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector")
 }
 
-val klausePin = "0.0.1-20261210.153652-1406"
-val kumulantPin = "0.3.4-20261210.131434-155"
-val koblasPin = "0.1.1-20261210.125626-363"
-val skemaPin = "0.4.1-20261116.152019-3"
-val utilPin = "0.0.1-ci.48545366173.1-20261210.122547-1"
-val kpermutePin = "1.3.1-20261116.152032-8"
+val klausePin = "0.0.1-20261215.113444-1458"
+val kumulantPin = "0.3.4-20261215.110238-156"
+val koblasPin = "0.1.1-20261215.104547-366"
+val skemaPin = "0.4.1-20261215.102552-4"
+val utilPin = "0.0.1-ci.49519077438.1-20261215.103019-1"
+val kpermutePin = "1.3.1-20261215.102541-9"
 
 // Match Klause's default test targets; releases include both ARM64 compute hosts.
 val fullTargets = providers.gradleProperty("targets.full").isPresent
@@ -90,24 +90,24 @@ dependencies {
         for ((library, platforms) in mapOf(
             "klause" to mapOf(
                 "" to klausePin,
-                "jvm" to "0.0.1-20261210.153652-1402",
-                "linuxx64" to "0.0.1-20261210.153652-1398",
-                "linuxarm64" to "0.0.1-20261210.153652-57",
-                "macosarm64" to "0.0.1-20261210.153652-56",
+                "jvm" to "0.0.1-20261215.113444-1454",
+                "linuxx64" to "0.0.1-20261215.113444-1450",
+                "linuxarm64" to "0.0.1-20261215.113444-109",
+                "macosarm64" to "0.0.1-20261215.113444-108",
             ),
             "kumulant" to mapOf(
                 "" to kumulantPin,
                 "jvm" to kumulantPin,
                 "linuxx64" to kumulantPin,
                 "linuxarm64" to kumulantPin,
-                "macosarm64" to "0.3.4-20261210.131434-154",
+                "macosarm64" to "0.3.4-20261215.110238-155",
             ),
             "koblas" to mapOf(
                 "" to koblasPin,
-                "jvm" to "0.1.1-20261210.125626-366",
-                "linuxx64" to "0.1.1-20261210.125626-361",
+                "jvm" to "0.1.1-20261215.104547-369",
+                "linuxx64" to "0.1.1-20261215.104547-364",
                 "linuxarm64" to koblasPin,
-                "macosarm64" to "0.1.1-20261210.125626-385",
+                "macosarm64" to "0.1.1-20261215.104547-388",
             ),
             "skema" to mapOf(
                 "" to skemaPin,
