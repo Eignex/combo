@@ -3,13 +3,13 @@ package com.eignex.combo.shared
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
 import com.eignex.klause.solver.Sample
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.schema.ops.logLoss
 import com.eignex.kumulant.schema.ops.maeLoss
 import com.eignex.kumulant.schema.ops.mseLoss
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.stat.regression.glm.DiagonalRegressionStat
 import com.eignex.kumulant.stat.summary.SumStat
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.test.Test

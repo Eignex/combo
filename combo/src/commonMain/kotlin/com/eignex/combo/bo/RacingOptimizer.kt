@@ -4,9 +4,9 @@ import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.shared.AssignmentKey
 import com.eignex.combo.shared.assignmentKey
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.stat.summary.estimateMean
 import com.eignex.kumulant.stat.summary.pairedMeanDifference
+import com.eignex.util.linalg.DenseVector
 import kotlin.random.Random
 
 /** Paired mean racing limits; early rejection is a heuristic, not a statistical confidence guarantee. */

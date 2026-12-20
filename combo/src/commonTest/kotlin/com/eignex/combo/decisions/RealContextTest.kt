@@ -10,7 +10,6 @@ import com.eignex.klause.model.IntCmpOp
 import com.eignex.klause.model.IntSpec
 import com.eignex.klause.propagation.bake
 import com.eignex.klause.solver.SolveResult
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.schema.spec.BayesianRegression
 import com.eignex.kumulant.stat.regression.glm.MultivariateGaussian
 import com.eignex.skema.SchemaJson
@@ -45,7 +44,7 @@ class RealContextTest {
         prior[projection.layout.intStart + space.compiled.intVarIdByName.getValue("workers")] = 1.0
         prior[projection.layout.interactionsStart] = 2.0
         val learning = LinearLearning(
-            BayesianRegression(projection.featureSize, priorMean = DenseVector.of(prior)),
+            BayesianRegression(projection.featureSize, priorMean = prior.toList()),
             MultivariateGaussian,
         )
         BacktrackSolver(space.compiled.problem.bake()).session().use { session ->
@@ -79,7 +78,7 @@ class RealContextTest {
         val capacity = projection.layout.realHandles.entries.single { it.value.name == "capacity" }.key
         coefficients[projection.layout.realStart + capacity] = 1.0
         val learning = LinearLearning(
-            BayesianRegression(projection.featureSize, priorMean = DenseVector.of(coefficients)),
+            BayesianRegression(projection.featureSize, priorMean = coefficients.toList()),
             MultivariateGaussian,
         )
         BacktrackSolver(space.compiled.problem.bake()).session().use { session ->

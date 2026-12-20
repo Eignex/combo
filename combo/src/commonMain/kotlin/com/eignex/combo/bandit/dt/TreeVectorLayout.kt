@@ -1,9 +1,9 @@
 package com.eignex.combo.bandit.dt
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.stat.regression.tree.SerializableSplit
 import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.util.numbers.toDouble
 import com.eignex.kumulant.stat.regression.tree.Split as VectorSplit
 

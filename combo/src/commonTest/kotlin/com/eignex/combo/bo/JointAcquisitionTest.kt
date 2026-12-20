@@ -1,8 +1,8 @@
 package com.eignex.combo.bo
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.math.NotPositiveDefinite
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.sqrt

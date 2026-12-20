@@ -1,8 +1,8 @@
 package com.eignex.combo.bench.diagnostics
 
 import com.eignex.combo.bo.*
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.*
 import kotlin.random.Random
 import kotlin.test.*

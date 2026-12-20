@@ -1,10 +1,10 @@
 package com.eignex.combo.bo
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.stat.summary.VarianceStat
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlin.math.exp
 import kotlin.math.expm1
 import kotlin.math.ln
@@ -58,9 +58,11 @@ internal class ResponseTransform(val center: Double, val scale: Double, val loga
         return deviation * deviation
     }
 
-    private fun decode(values: Vector): Vector = DenseVector.of(values.toDoubleArray()).also {
-        koblas.scale(it, scale)
-        if (center != 0.0) koblas.axpy(center, DenseVector.of(DoubleArray(it.size) { 1.0 }), it)
+    private fun decode(values: Vector): Vector =
+        DenseVector.wrap(DoubleArray(values.size) { values[it] * scale + center })
+
+    private fun decodeCovariance(matrix: DenseMatrix): DenseMatrix = matrix.copy().also {
+        koblas.scale(it.values.size, scale * scale, it.values)
     }
 
     fun model(fitted: FittedSurrogate): FittedSurrogate {
@@ -68,28 +70,21 @@ internal class ResponseTransform(val center: Double, val scale: Double, val loga
             val prediction = fitted.predict(features)
             return PredictiveMoments(
                 decode(prediction.means),
-                DenseVector.of(prediction.variances.toDoubleArray()).also { koblas.scale(it, scale * scale) },
+                DenseVector.wrap(prediction.variances.toDoubleArray()).also {
+                    koblas.scale(it.size, scale * scale, it.values)
+                },
             )
         }
         fun jointMoments(features: DenseMatrix): JointPredictiveMoments? {
             val joint = fitted.predictJoint(features) ?: return null
-            val covariance = DenseMatrix.wrap(
-                joint.covariance.rows,
-                joint.covariance.cols,
-                joint.covariance.values.copyOf(),
-            )
-            koblas.scale(DenseVector.wrap(covariance.values), scale * scale)
+            val covariance = decodeCovariance(joint.covariance)
             return JointPredictiveMoments(decode(joint.means), covariance)
         }
         fun gaussianJointPosterior(baseline: DenseMatrix): JointPosterior? {
             val posterior = fitted.jointPosterior(baseline) ?: return null
             fun decoded(moments: JointPredictiveMoments): JointPredictiveMoments = JointPredictiveMoments(
                 decode(moments.means),
-                DenseMatrix.wrap(
-                    moments.covariance.rows,
-                    moments.covariance.cols,
-                    moments.covariance.values.copyOf(),
-                ).also { koblas.scale(DenseVector.wrap(it.values), scale * scale) },
+                decodeCovariance(moments.covariance),
             )
             return object : JointPosteriorNumerics {
                 override val baseline = decoded(posterior.baseline)
@@ -100,11 +95,7 @@ internal class ResponseTransform(val center: Double, val scale: Double, val loga
                     val result = posterior.predict(features)
                     return JointPosteriorPrediction(
                         decoded(result.candidates),
-                        DenseMatrix.wrap(
-                            result.crossCovariance.rows,
-                            result.crossCovariance.cols,
-                            result.crossCovariance.values.copyOf(),
-                        ).also { koblas.scale(DenseVector.wrap(it.values), scale * scale) },
+                        decodeCovariance(result.crossCovariance),
                     )
                 }
             }

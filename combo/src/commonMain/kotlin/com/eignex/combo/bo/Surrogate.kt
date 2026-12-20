@@ -4,11 +4,17 @@ import com.eignex.combo.bo.model.BatchForestConfig
 import com.eignex.combo.bo.model.BatchRandomForest
 import com.eignex.combo.bo.model.RegressionObservation
 import com.eignex.combo.bo.model.fitModel
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.stat.regression.tree.predictDistribution
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
+import com.eignex.util.linalg.forEachStored
 import kotlin.random.Random
+
+internal fun DenseMatrix.allFinite(): Boolean {
+    forEachStored { _, _, value -> if (!value.isFinite()) return false }
+    return true
+}
 
 /** Numeric training data, with one observation per matrix row. Noise variances are separate from weights. */
 class TrainingData(
@@ -24,7 +30,7 @@ class TrainingData(
     init {
         require(features.rows == responses.size && responses.size == weights.size)
         require(noiseVariances == null || noiseVariances.size == responses.size)
-        require(features.values.all { it.isFinite() } && responses.toDoubleArray().all { it.isFinite() })
+        require(features.allFinite() && responses.toDoubleArray().all { it.isFinite() })
         require(weights.toDoubleArray().all { it > 0.0 && it.isFinite() })
         require(
             noiseVariances == null || noiseVariances.toDoubleArray().all { it.isNaN() || (it >= 0.0 && it.isFinite()) },

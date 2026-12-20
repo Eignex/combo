@@ -19,13 +19,12 @@ import com.eignex.klause.propagation.Assumptions
 import com.eignex.klause.propagation.bake
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.objective.LinearObjective
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.stat.regression.glm.LinearPosterior
 import com.eignex.kumulant.stat.regression.glm.LinearRegressionResult
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /**
@@ -78,7 +77,8 @@ class LinearBandit<R : LinearRegressionResult>(
         val sign = if (maximize) 1.0 else -1.0
         val sample = batch.witnesses.maxByOrNull { raw ->
             val features = projection.encode(BanditSample(raw), context)
-            sign * (weights dot features)
+            require(weights.size == features.size)
+            sign * (0 until weights.size).sumOf { weights[it] * features[it] }
         } ?: throw NoFeasibleSampleException("scaled candidate search returned no feasible witness")
         return BanditSample(sample)
     }

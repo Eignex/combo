@@ -4,7 +4,7 @@ import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.combo.bo.model.GaussianProcessFitting
 import com.eignex.combo.bo.model.GaussianProcessModel
 import com.eignex.combo.bo.model.GaussianProcessParameters
-import com.eignex.koblas.DenseMatrix
+import com.eignex.util.linalg.DenseMatrix
 import kotlin.random.Random
 
 /**

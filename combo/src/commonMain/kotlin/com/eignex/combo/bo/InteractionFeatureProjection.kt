@@ -8,8 +8,8 @@ import com.eignex.combo.decisions.IntContextHandle
 import com.eignex.combo.shared.nominalSide
 import com.eignex.klause.schema.BoolHandle
 import com.eignex.klause.schema.IntHandle
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 
 /**
  * Optional model features: normalized base coordinates followed by declared interaction products.

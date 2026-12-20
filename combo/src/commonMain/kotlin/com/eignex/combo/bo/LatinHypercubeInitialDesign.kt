@@ -6,7 +6,7 @@ import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.assignmentKey
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseVector
 import kotlin.random.Random
 
 /**

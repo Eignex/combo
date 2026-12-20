@@ -10,12 +10,9 @@ import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessValidator
 import com.eignex.combo.shared.assignmentKey
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
-import com.eignex.koblas.dot
-import com.eignex.koblas.sum
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /** Reproducibility and acquisition-work diagnostics for the most recent suggestion round. */
@@ -340,9 +337,8 @@ open class BayesianOptimizer(
             observations.map { listOf(it) }
         }
         return groups.map { group ->
-            val weights = DenseVector.of(DoubleArray(group.size) { group[it].weight })
-            val rewards = DenseVector.of(DoubleArray(group.size) { group[it].reward })
-            ObservedBest(group.first().sample, (weights dot rewards) / weights.sum(), group.size)
+            val mean = group.sumOf { it.weight * it.reward } / group.sumOf { it.weight }
+            ObservedBest(group.first().sample, mean, group.size)
         }.maxByOrNull { outcome.score(it.reward) }
     }
 

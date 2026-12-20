@@ -7,7 +7,7 @@ import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.klause.model.IntSpec
 import com.eignex.klause.solver.Sample
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseVector
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlin.math.ln

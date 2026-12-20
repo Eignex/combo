@@ -1,10 +1,10 @@
 package com.eignex.combo.bench.diagnostics
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.stat.summary.pairedMeanDifference
 import com.eignex.lab.bench.BenchProtocol
 import com.eignex.lab.bench.BenchResult
 import com.eignex.lab.bench.BenchStatus
+import com.eignex.util.linalg.DenseVector
 import kotlinx.serialization.json.*
 import java.nio.file.Path
 import kotlin.io.path.*

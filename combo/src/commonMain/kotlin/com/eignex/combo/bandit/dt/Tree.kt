@@ -1,7 +1,6 @@
 package com.eignex.combo.bandit.dt
 
 import com.eignex.klause.propagation.Assumptions
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.bandit.univariate.BanditPolicy
 import com.eignex.kumulant.stat.regression.tree.RegressionLeafNode
 import com.eignex.kumulant.stat.regression.tree.RegressionNode
@@ -11,6 +10,7 @@ import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
 import com.eignex.kumulant.stat.regression.tree.aggregate
 import com.eignex.kumulant.stat.regression.tree.mergeForestEvidence
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /**
