@@ -7,8 +7,7 @@ import com.eignex.combo.bo.JointPredictiveMoments
 import com.eignex.combo.bo.PredictiveMoments
 import com.eignex.combo.bo.SampledFunction
 import com.eignex.combo.bo.TrainingData
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.combo.bo.allFinite
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.NotPositiveDefinite
@@ -16,6 +15,8 @@ import com.eignex.kumulant.math.factorCholesky
 import com.eignex.kumulant.math.nextNormal
 import com.eignex.kumulant.stat.summary.estimateCorrelatedMean
 import com.eignex.kumulant.stat.summary.estimateMean
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.ln
@@ -92,7 +93,7 @@ internal class GaussianProcessModel private constructor(
 
     private fun validate(features: DenseMatrix) {
         require(features.cols == dimensions) { "GP feature dimension mismatch" }
-        require(features.values.all { it.isFinite() }) { "GP features must be finite" }
+        require(features.allFinite()) { "GP features must be finite" }
     }
 
     private fun cross(features: DenseMatrix): DenseMatrix = covariance(
@@ -106,12 +107,12 @@ internal class GaussianProcessModel private constructor(
         validate(features)
         val covariance = cross(features)
         val means = DoubleArray(features.rows)
-        koblas.gemv(1.0, covariance, DenseVector.wrap(alpha), 0.0, DenseVector.wrap(means), transpose = true)
+        koblas.gemv(covariance.rows, covariance.cols, 1.0, covariance.values, alpha, 0.0, means, transpose = true)
         for (i in means.indices) means[i] += parameters.mean
         val solved = factor.solveLower(covariance)
         val variances = DoubleArray(features.rows) { column ->
-            val values = solved.columnView(column)
-            val square = koblas.dot(values, values)
+            val start = column * solved.rows
+            val square = koblas.dot(solved.rows, solved.values, solved.values, xOffset = start, yOffset = start)
             maxOf(0.0, parameters.signalVariance - square)
         }
         return PredictiveMoments(DenseVector.of(means), DenseVector.of(variances))
@@ -123,17 +124,20 @@ internal class GaussianProcessModel private constructor(
         validate(features)
         val cross = cross(features)
         val means = DoubleArray(features.rows)
-        koblas.gemv(1.0, cross, DenseVector.wrap(alpha), 0.0, DenseVector.wrap(means), transpose = true)
+        koblas.gemv(cross.rows, cross.cols, 1.0, cross.values, alpha, 0.0, means, transpose = true)
         for (i in means.indices) means[i] += parameters.mean
         val solved = factor.solveLower(cross)
         val result = covariance(features, features, config.kernel, parameters)
-        koblas.gemm(-1.0, solved, true, solved, false, 1.0, result)
+        koblas.gemm(
+            result.rows, result.cols, solved.rows,
+            -1.0, solved.values, true, solved.values, false, 1.0, result.values,
+        )
         for (i in 0 until result.rows) result[i, i] = maxOf(0.0, result[i, i])
         return JointPredictiveMoments(DenseVector.of(means), result) to solved
     }
 
     fun jointPosterior(baseline: DenseMatrix): JointPosterior {
-        val fixed = DenseMatrix.wrap(baseline.rows, baseline.cols, baseline.values.copyOf())
+        val fixed = baseline.copy()
         val (moments, baselineSolved) = jointFeatures(fixed)
         return object : JointPosteriorNumerics {
             override val baseline = moments
@@ -141,7 +145,10 @@ internal class GaussianProcessModel private constructor(
             override fun predict(features: DenseMatrix): JointPosteriorPrediction {
                 val (candidates, solved) = jointFeatures(features)
                 val cross = covariance(fixed, features, config.kernel, parameters)
-                koblas.gemm(-1.0, baselineSolved, true, solved, false, 1.0, cross)
+                koblas.gemm(
+                    cross.rows, cross.cols, baselineSolved.rows,
+                    -1.0, baselineSolved.values, true, solved.values, false, 1.0, cross.values,
+                )
                 return JointPosteriorPrediction(candidates, cross)
             }
         }
@@ -193,7 +200,8 @@ internal class GaussianProcessModel private constructor(
                 val (sampling, _) = stabilized(joint.covariance, config, parameters.signalVariance)
                 val normals = DoubleArray(missing.size) { generator.nextNormal() }
                 val deviations = DoubleArray(missing.size)
-                koblas.gemv(1.0, sampling.lowerFactor(), DenseVector.wrap(normals), 0.0, DenseVector.wrap(deviations))
+                val lower = sampling.lowerFactor()
+                koblas.gemv(lower.rows, lower.cols, 1.0, lower.values, normals, 0.0, deviations)
                 val values = DoubleArray(missing.size) { joint.means[it] + deviations[it] }
                 missing.forEachIndexed { index, key -> cache[key] = values[index] }
                 conditioned = conditioned.condition(
@@ -219,7 +227,7 @@ internal class GaussianProcessModel private constructor(
             validateWeights(input)
             require(config.lengthScales == null || config.lengthScales.size == input.features.cols)
             val data = TrainingData(
-                DenseMatrix.wrap(input.features.rows, input.features.cols, input.features.values.copyOf()),
+                input.features.copy(),
                 DenseVector.of(input.responses.toDoubleArray()),
                 DenseVector.of(input.weights.toDoubleArray()),
                 input.noiseVariances?.let { DenseVector.of(it.toDoubleArray()) },
@@ -336,7 +344,7 @@ internal class GaussianProcessModel private constructor(
             }
             val centered = DoubleArray(data.responses.size) { data.responses[it] - fittedParameters.mean }
             val alpha = factor.solve(centered)
-            val quadratic = koblas.dot(DenseVector.wrap(centered, size = alpha.size), DenseVector.wrap(alpha))
+            val quadratic = koblas.dot(alpha.size, centered, alpha)
             val likelihood = if (alpha.isEmpty()) {
                 0.0
             } else {
@@ -398,7 +406,7 @@ private fun stabilized(
     var jitter = scale * config.jitter
     var failure: NotPositiveDefinite? = null
     repeat(config.factorizationAttempts) {
-        val regularized = DenseMatrix.wrap(matrix.rows, matrix.cols, matrix.values.copyOf())
+        val regularized = matrix.copy()
         for (i in 0 until matrix.rows) regularized[i, i] += jitter
         try {
             return regularized.factorCholesky() to jitter

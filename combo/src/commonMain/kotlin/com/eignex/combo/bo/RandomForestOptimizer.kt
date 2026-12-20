@@ -9,9 +9,9 @@ import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LearnerData
 import com.eignex.combo.shared.SlotRemap
 import com.eignex.combo.shared.WitnessSearch
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.util.linalg.Vector
 
 /** Acquisition rules for a history-fitted random forest. */
 enum class ForestAcquisition {

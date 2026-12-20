@@ -245,11 +245,11 @@ final enum class com.eignex.combo.shared/WitnessTermination : kotlin/Enum<com.ei
 }
 
 abstract fun interface com.eignex.combo.bo.model/RegressionFunction { // com.eignex.combo.bo.model/RegressionFunction|null[0]
-    abstract fun predict(com.eignex.koblas/Vector): kotlin/Double // com.eignex.combo.bo.model/RegressionFunction.predict|predict(com.eignex.koblas.Vector){}[0]
+    abstract fun predict(com.eignex.util.linalg/Vector): kotlin/Double // com.eignex.combo.bo.model/RegressionFunction.predict|predict(com.eignex.util.linalg.Vector){}[0]
 }
 
 abstract fun interface com.eignex.combo.bo/Acquisition { // com.eignex.combo.bo/Acquisition|null[0]
-    abstract fun evaluate(com.eignex.koblas/DenseMatrix): com.eignex.koblas/Vector // com.eignex.combo.bo/Acquisition.evaluate|evaluate(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun evaluate(com.eignex.util.linalg/DenseMatrix): com.eignex.util.linalg/Vector // com.eignex.combo.bo/Acquisition.evaluate|evaluate(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract fun interface com.eignex.combo.bo/AcquisitionFactory { // com.eignex.combo.bo/AcquisitionFactory|null[0]
@@ -270,7 +270,7 @@ abstract fun interface com.eignex.combo.bo/InitialDesign { // com.eignex.combo.b
 }
 
 abstract fun interface com.eignex.combo.bo/JointAcquisition { // com.eignex.combo.bo/JointAcquisition|null[0]
-    abstract fun evaluate(com.eignex.koblas/DenseMatrix): kotlin/Double // com.eignex.combo.bo/JointAcquisition.evaluate|evaluate(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun evaluate(com.eignex.util.linalg/DenseMatrix): kotlin/Double // com.eignex.combo.bo/JointAcquisition.evaluate|evaluate(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract fun interface com.eignex.combo.bo/JointAcquisitionFactory { // com.eignex.combo.bo/JointAcquisitionFactory|null[0]
@@ -282,7 +282,7 @@ abstract fun interface com.eignex.combo.bo/JointAcquisitionOptimizer { // com.ei
 }
 
 abstract fun interface com.eignex.combo.bo/SampledFunction { // com.eignex.combo.bo/SampledFunction|null[0]
-    abstract fun evaluate(com.eignex.koblas/DenseMatrix): com.eignex.koblas/Vector // com.eignex.combo.bo/SampledFunction.evaluate|evaluate(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun evaluate(com.eignex.util.linalg/DenseMatrix): com.eignex.util.linalg/Vector // com.eignex.combo.bo/SampledFunction.evaluate|evaluate(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract fun interface com.eignex.combo.bo/SuggestionPolicy { // com.eignex.combo.bo/SuggestionPolicy|null[0]
@@ -374,15 +374,15 @@ abstract interface com.eignex.combo.bo/FittedSurrogate { // com.eignex.combo.bo/
         abstract fun <get-uncertaintyKind>(): com.eignex.combo.bo/UncertaintyKind // com.eignex.combo.bo/FittedSurrogate.uncertaintyKind.<get-uncertaintyKind>|<get-uncertaintyKind>(){}[0]
 
     abstract fun drawFunction(kotlin.random/Random): com.eignex.combo.bo/SampledFunction // com.eignex.combo.bo/FittedSurrogate.drawFunction|drawFunction(kotlin.random.Random){}[0]
-    abstract fun predict(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/PredictiveMoments // com.eignex.combo.bo/FittedSurrogate.predict|predict(com.eignex.koblas.DenseMatrix){}[0]
-    open fun predictJoint(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPredictiveMoments? // com.eignex.combo.bo/FittedSurrogate.predictJoint|predictJoint(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun predict(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/PredictiveMoments // com.eignex.combo.bo/FittedSurrogate.predict|predict(com.eignex.util.linalg.DenseMatrix){}[0]
+    open fun predictJoint(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPredictiveMoments? // com.eignex.combo.bo/FittedSurrogate.predictJoint|predictJoint(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract interface com.eignex.combo.bo/JointPosterior { // com.eignex.combo.bo/JointPosterior|null[0]
     abstract val baseline // com.eignex.combo.bo/JointPosterior.baseline|{}baseline[0]
         abstract fun <get-baseline>(): com.eignex.combo.bo/JointPredictiveMoments // com.eignex.combo.bo/JointPosterior.baseline.<get-baseline>|<get-baseline>(){}[0]
 
-    abstract fun predict(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosteriorPrediction // com.eignex.combo.bo/JointPosterior.predict|predict(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun predict(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPosteriorPrediction // com.eignex.combo.bo/JointPosterior.predict|predict(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract interface com.eignex.combo.bo/JointPosteriorNumerics : com.eignex.combo.bo/JointPosterior { // com.eignex.combo.bo/JointPosteriorNumerics|null[0]
@@ -391,16 +391,16 @@ abstract interface com.eignex.combo.bo/JointPosteriorNumerics : com.eignex.combo
 }
 
 abstract interface com.eignex.combo.bo/JointPosteriorSurrogate : com.eignex.combo.bo/FittedSurrogate { // com.eignex.combo.bo/JointPosteriorSurrogate|null[0]
-    abstract fun jointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/JointPosteriorSurrogate.jointPosterior|jointPosterior(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun jointPosterior(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/JointPosteriorSurrogate.jointPosterior|jointPosterior(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract interface com.eignex.combo.bo/LogJointPosteriorSurrogate : com.eignex.combo.bo/JointPosteriorSurrogate, com.eignex.combo.bo/LogResponseSurrogate { // com.eignex.combo.bo/LogJointPosteriorSurrogate|null[0]
-    abstract fun logJointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/LogJointPosteriorSurrogate.logJointPosterior|logJointPosterior(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun logJointPosterior(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/LogJointPosteriorSurrogate.logJointPosterior|logJointPosterior(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract interface com.eignex.combo.bo/LogResponseSurrogate : com.eignex.combo.bo/FittedSurrogate { // com.eignex.combo.bo/LogResponseSurrogate|null[0]
-    abstract fun predictLog(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/PredictiveMoments // com.eignex.combo.bo/LogResponseSurrogate.predictLog|predictLog(com.eignex.koblas.DenseMatrix){}[0]
-    open fun predictLogJoint(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPredictiveMoments? // com.eignex.combo.bo/LogResponseSurrogate.predictLogJoint|predictLogJoint(com.eignex.koblas.DenseMatrix){}[0]
+    abstract fun predictLog(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/PredictiveMoments // com.eignex.combo.bo/LogResponseSurrogate.predictLog|predictLog(com.eignex.util.linalg.DenseMatrix){}[0]
+    open fun predictLogJoint(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPredictiveMoments? // com.eignex.combo.bo/LogResponseSurrogate.predictLogJoint|predictLogJoint(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 abstract interface com.eignex.combo.bo/ObservationStore { // com.eignex.combo.bo/ObservationStore|null[0]
@@ -736,16 +736,16 @@ final class com.eignex.combo.bandit.dt/IntThresholdSplit : com.eignex.combo.band
 }
 
 final class com.eignex.combo.bandit.dt/LeafChoice { // com.eignex.combo.bandit.dt/LeafChoice|null[0]
-    constructor <init>(com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.koblas/Vector>, kotlin.collections/List<com.eignex.combo.bandit.dt/PathStep>) // com.eignex.combo.bandit.dt/LeafChoice.<init>|<init>(com.eignex.kumulant.stat.regression.tree.RegressionLeafNode<com.eignex.koblas.Vector>;kotlin.collections.List<com.eignex.combo.bandit.dt.PathStep>){}[0]
+    constructor <init>(com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.util.linalg/Vector>, kotlin.collections/List<com.eignex.combo.bandit.dt/PathStep>) // com.eignex.combo.bandit.dt/LeafChoice.<init>|<init>(com.eignex.kumulant.stat.regression.tree.RegressionLeafNode<com.eignex.util.linalg.Vector>;kotlin.collections.List<com.eignex.combo.bandit.dt.PathStep>){}[0]
 
     final val leaf // com.eignex.combo.bandit.dt/LeafChoice.leaf|{}leaf[0]
-        final fun <get-leaf>(): com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.koblas/Vector> // com.eignex.combo.bandit.dt/LeafChoice.leaf.<get-leaf>|<get-leaf>(){}[0]
+        final fun <get-leaf>(): com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.util.linalg/Vector> // com.eignex.combo.bandit.dt/LeafChoice.leaf.<get-leaf>|<get-leaf>(){}[0]
     final val path // com.eignex.combo.bandit.dt/LeafChoice.path|{}path[0]
         final fun <get-path>(): kotlin.collections/List<com.eignex.combo.bandit.dt/PathStep> // com.eignex.combo.bandit.dt/LeafChoice.path.<get-path>|<get-path>(){}[0]
 
-    final fun component1(): com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.koblas/Vector> // com.eignex.combo.bandit.dt/LeafChoice.component1|component1(){}[0]
+    final fun component1(): com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.util.linalg/Vector> // com.eignex.combo.bandit.dt/LeafChoice.component1|component1(){}[0]
     final fun component2(): kotlin.collections/List<com.eignex.combo.bandit.dt/PathStep> // com.eignex.combo.bandit.dt/LeafChoice.component2|component2(){}[0]
-    final fun copy(com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.koblas/Vector> = ..., kotlin.collections/List<com.eignex.combo.bandit.dt/PathStep> = ...): com.eignex.combo.bandit.dt/LeafChoice // com.eignex.combo.bandit.dt/LeafChoice.copy|copy(com.eignex.kumulant.stat.regression.tree.RegressionLeafNode<com.eignex.koblas.Vector>;kotlin.collections.List<com.eignex.combo.bandit.dt.PathStep>){}[0]
+    final fun copy(com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.util.linalg/Vector> = ..., kotlin.collections/List<com.eignex.combo.bandit.dt/PathStep> = ...): com.eignex.combo.bandit.dt/LeafChoice // com.eignex.combo.bandit.dt/LeafChoice.copy|copy(com.eignex.kumulant.stat.regression.tree.RegressionLeafNode<com.eignex.util.linalg.Vector>;kotlin.collections.List<com.eignex.combo.bandit.dt.PathStep>){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bandit.dt/LeafChoice.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.combo.bandit.dt/LeafChoice.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.bandit.dt/LeafChoice.toString|toString(){}[0]
@@ -846,8 +846,8 @@ final class com.eignex.combo.bandit.dt/Tree { // com.eignex.combo.bandit.dt/Tree
         final fun <get-policy>(): com.eignex.kumulant.bandit.univariate/BanditPolicy<com.eignex.kumulant.stat.summary/WeightedVarianceResult> // com.eignex.combo.bandit.dt/Tree.policy.<get-policy>|<get-policy>(){}[0]
 
     final fun chooseLeaf(kotlin.random/Random, kotlin/Long, kotlin/Boolean): com.eignex.combo.bandit.dt/LeafChoice // com.eignex.combo.bandit.dt/Tree.chooseLeaf|chooseLeaf(kotlin.random.Random;kotlin.Long;kotlin.Boolean){}[0]
-    final fun descendTo(kotlin.collections/Map<kotlin/Int, kotlin/Boolean>, kotlin.collections/Map<kotlin/String, kotlin/Int>, kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Int>> = ..., com.eignex.klause.propagation/Assumptions = ..., kotlin.collections/Map<kotlin/String, kotlin/Int> = ...): com.eignex.kumulant.stat.regression.tree/RegressionNode<com.eignex.koblas/Vector> // com.eignex.combo.bandit.dt/Tree.descendTo|descendTo(kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;kotlin.collections.Map<kotlin.String,kotlin.Int>;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Int>>;com.eignex.klause.propagation.Assumptions;kotlin.collections.Map<kotlin.String,kotlin.Int>){}[0]
-    final fun findLeaf(com.eignex.combo.bandit.dt/TreeRow): com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.koblas/Vector> // com.eignex.combo.bandit.dt/Tree.findLeaf|findLeaf(com.eignex.combo.bandit.dt.TreeRow){}[0]
+    final fun descendTo(kotlin.collections/Map<kotlin/Int, kotlin/Boolean>, kotlin.collections/Map<kotlin/String, kotlin/Int>, kotlin.collections/Map<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Int>> = ..., com.eignex.klause.propagation/Assumptions = ..., kotlin.collections/Map<kotlin/String, kotlin/Int> = ...): com.eignex.kumulant.stat.regression.tree/RegressionNode<com.eignex.util.linalg/Vector> // com.eignex.combo.bandit.dt/Tree.descendTo|descendTo(kotlin.collections.Map<kotlin.Int,kotlin.Boolean>;kotlin.collections.Map<kotlin.String,kotlin.Int>;kotlin.collections.Map<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Int>>;com.eignex.klause.propagation.Assumptions;kotlin.collections.Map<kotlin.String,kotlin.Int>){}[0]
+    final fun findLeaf(com.eignex.combo.bandit.dt/TreeRow): com.eignex.kumulant.stat.regression.tree/RegressionLeafNode<com.eignex.util.linalg/Vector> // com.eignex.combo.bandit.dt/Tree.findLeaf|findLeaf(com.eignex.combo.bandit.dt.TreeRow){}[0]
     final fun optimalLeaf(kotlin/Boolean): com.eignex.combo.bandit.dt/LeafChoice // com.eignex.combo.bandit.dt/Tree.optimalLeaf|optimalLeaf(kotlin.Boolean){}[0]
     final fun predict(com.eignex.combo.bandit.dt/TreeRow): kotlin/Double // com.eignex.combo.bandit.dt/Tree.predict|predict(com.eignex.combo.bandit.dt.TreeRow){}[0]
     final fun prettyPrint(kotlin/String = ...): kotlin/String // com.eignex.combo.bandit.dt/Tree.prettyPrint|prettyPrint(kotlin.String){}[0]
@@ -877,8 +877,8 @@ final class com.eignex.combo.bandit.dt/TreeVectorLayout { // com.eignex.combo.ba
     final val splits // com.eignex.combo.bandit.dt/TreeVectorLayout.splits|{}splits[0]
         final fun <get-splits>(): kotlin.collections/List<com.eignex.kumulant.stat.regression.tree/SerializableSplit> // com.eignex.combo.bandit.dt/TreeVectorLayout.splits.<get-splits>|<get-splits>(){}[0]
 
-    final fun encode(com.eignex.combo.bandit.dt/TreeRow): com.eignex.koblas/Vector // com.eignex.combo.bandit.dt/TreeVectorLayout.encode|encode(com.eignex.combo.bandit.dt.TreeRow){}[0]
-    final fun predicate(com.eignex.kumulant.stat.regression.tree/Split<com.eignex.koblas/Vector>): com.eignex.combo.bandit.dt/Split // com.eignex.combo.bandit.dt/TreeVectorLayout.predicate|predicate(com.eignex.kumulant.stat.regression.tree.Split<com.eignex.koblas.Vector>){}[0]
+    final fun encode(com.eignex.combo.bandit.dt/TreeRow): com.eignex.util.linalg/Vector // com.eignex.combo.bandit.dt/TreeVectorLayout.encode|encode(com.eignex.combo.bandit.dt.TreeRow){}[0]
+    final fun predicate(com.eignex.kumulant.stat.regression.tree/Split<com.eignex.util.linalg/Vector>): com.eignex.combo.bandit.dt/Split // com.eignex.combo.bandit.dt/TreeVectorLayout.predicate|predicate(com.eignex.kumulant.stat.regression.tree.Split<com.eignex.util.linalg.Vector>){}[0]
 }
 
 final class com.eignex.combo.bandit.glm/LinearLearnerData : com.eignex.combo.shared/LearnerData { // com.eignex.combo.bandit.glm/LinearLearnerData|null[0]
@@ -1036,7 +1036,7 @@ final class com.eignex.combo.bo.model/BatchForestModel { // com.eignex.combo.bo.
         final fun <get-forest>(): com.eignex.kumulant.stat.regression.tree/ForestRegressionResult // com.eignex.combo.bo.model/BatchForestModel.forest.<get-forest>|<get-forest>(){}[0]
 
     final fun drawFunction(kotlin.random/Random, kotlin/Boolean = ...): com.eignex.combo.bo.model/RegressionFunction // com.eignex.combo.bo.model/BatchForestModel.drawFunction|drawFunction(kotlin.random.Random;kotlin.Boolean){}[0]
-    final fun predictMoments(com.eignex.koblas/Vector): com.eignex.combo.bo.model/ForestMoments // com.eignex.combo.bo.model/BatchForestModel.predictMoments|predictMoments(com.eignex.koblas.Vector){}[0]
+    final fun predictMoments(com.eignex.util.linalg/Vector): com.eignex.combo.bo.model/ForestMoments // com.eignex.combo.bo.model/BatchForestModel.predictMoments|predictMoments(com.eignex.util.linalg.Vector){}[0]
 }
 
 final class com.eignex.combo.bo.model/BatchRandomForest { // com.eignex.combo.bo.model/BatchRandomForest|null[0]
@@ -1189,19 +1189,19 @@ final class com.eignex.combo.bo.model/GaussianProcessRegularization { // com.eig
 }
 
 final class com.eignex.combo.bo.model/RegressionObservation { // com.eignex.combo.bo.model/RegressionObservation|null[0]
-    constructor <init>(com.eignex.koblas/Vector, kotlin/Double, kotlin/Double = ...) // com.eignex.combo.bo.model/RegressionObservation.<init>|<init>(com.eignex.koblas.Vector;kotlin.Double;kotlin.Double){}[0]
+    constructor <init>(com.eignex.util.linalg/Vector, kotlin/Double, kotlin/Double = ...) // com.eignex.combo.bo.model/RegressionObservation.<init>|<init>(com.eignex.util.linalg.Vector;kotlin.Double;kotlin.Double){}[0]
 
     final val features // com.eignex.combo.bo.model/RegressionObservation.features|{}features[0]
-        final fun <get-features>(): com.eignex.koblas/Vector // com.eignex.combo.bo.model/RegressionObservation.features.<get-features>|<get-features>(){}[0]
+        final fun <get-features>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo.model/RegressionObservation.features.<get-features>|<get-features>(){}[0]
     final val response // com.eignex.combo.bo.model/RegressionObservation.response|{}response[0]
         final fun <get-response>(): kotlin/Double // com.eignex.combo.bo.model/RegressionObservation.response.<get-response>|<get-response>(){}[0]
     final val weight // com.eignex.combo.bo.model/RegressionObservation.weight|{}weight[0]
         final fun <get-weight>(): kotlin/Double // com.eignex.combo.bo.model/RegressionObservation.weight.<get-weight>|<get-weight>(){}[0]
 
-    final fun component1(): com.eignex.koblas/Vector // com.eignex.combo.bo.model/RegressionObservation.component1|component1(){}[0]
+    final fun component1(): com.eignex.util.linalg/Vector // com.eignex.combo.bo.model/RegressionObservation.component1|component1(){}[0]
     final fun component2(): kotlin/Double // com.eignex.combo.bo.model/RegressionObservation.component2|component2(){}[0]
     final fun component3(): kotlin/Double // com.eignex.combo.bo.model/RegressionObservation.component3|component3(){}[0]
-    final fun copy(com.eignex.koblas/Vector = ..., kotlin/Double = ..., kotlin/Double = ...): com.eignex.combo.bo.model/RegressionObservation // com.eignex.combo.bo.model/RegressionObservation.copy|copy(com.eignex.koblas.Vector;kotlin.Double;kotlin.Double){}[0]
+    final fun copy(com.eignex.util.linalg/Vector = ..., kotlin/Double = ..., kotlin/Double = ...): com.eignex.combo.bo.model/RegressionObservation // com.eignex.combo.bo.model/RegressionObservation.copy|copy(com.eignex.util.linalg.Vector;kotlin.Double;kotlin.Double){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo.model/RegressionObservation.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.combo.bo.model/RegressionObservation.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.bo.model/RegressionObservation.toString|toString(){}[0]
@@ -1292,14 +1292,14 @@ final class com.eignex.combo.bo/BenchmarkEvaluation { // com.eignex.combo.bo/Ben
 }
 
 final class com.eignex.combo.bo/BenchmarkResult { // com.eignex.combo.bo/BenchmarkResult|null[0]
-    constructor <init>(com.eignex.koblas/Vector, com.eignex.koblas/Vector, com.eignex.koblas/Vector?) // com.eignex.combo.bo/BenchmarkResult.<init>|<init>(com.eignex.koblas.Vector;com.eignex.koblas.Vector;com.eignex.koblas.Vector?){}[0]
+    constructor <init>(com.eignex.util.linalg/Vector, com.eignex.util.linalg/Vector, com.eignex.util.linalg/Vector?) // com.eignex.combo.bo/BenchmarkResult.<init>|<init>(com.eignex.util.linalg.Vector;com.eignex.util.linalg.Vector;com.eignex.util.linalg.Vector?){}[0]
 
     final val bestValues // com.eignex.combo.bo/BenchmarkResult.bestValues|{}bestValues[0]
-        final fun <get-bestValues>(): com.eignex.koblas/Vector // com.eignex.combo.bo/BenchmarkResult.bestValues.<get-bestValues>|<get-bestValues>(){}[0]
+        final fun <get-bestValues>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/BenchmarkResult.bestValues.<get-bestValues>|<get-bestValues>(){}[0]
     final val cumulativeCost // com.eignex.combo.bo/BenchmarkResult.cumulativeCost|{}cumulativeCost[0]
-        final fun <get-cumulativeCost>(): com.eignex.koblas/Vector // com.eignex.combo.bo/BenchmarkResult.cumulativeCost.<get-cumulativeCost>|<get-cumulativeCost>(){}[0]
+        final fun <get-cumulativeCost>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/BenchmarkResult.cumulativeCost.<get-cumulativeCost>|<get-cumulativeCost>(){}[0]
     final val simpleRegret // com.eignex.combo.bo/BenchmarkResult.simpleRegret|{}simpleRegret[0]
-        final fun <get-simpleRegret>(): com.eignex.koblas/Vector? // com.eignex.combo.bo/BenchmarkResult.simpleRegret.<get-simpleRegret>|<get-simpleRegret>(){}[0]
+        final fun <get-simpleRegret>(): com.eignex.util.linalg/Vector? // com.eignex.combo.bo/BenchmarkResult.simpleRegret.<get-simpleRegret>|<get-simpleRegret>(){}[0]
 }
 
 final class com.eignex.combo.bo/CandidateSelection { // com.eignex.combo.bo/CandidateSelection|null[0]
@@ -1443,9 +1443,9 @@ final class com.eignex.combo.bo/FittedGaussianProcess : com.eignex.combo.bo/Cond
 
     final fun condition(com.eignex.combo.bo/TrainingData): com.eignex.combo.bo/FittedGaussianProcess // com.eignex.combo.bo/FittedGaussianProcess.condition|condition(com.eignex.combo.bo.TrainingData){}[0]
     final fun drawFunction(kotlin.random/Random): com.eignex.combo.bo/SampledFunction // com.eignex.combo.bo/FittedGaussianProcess.drawFunction|drawFunction(kotlin.random.Random){}[0]
-    final fun jointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior // com.eignex.combo.bo/FittedGaussianProcess.jointPosterior|jointPosterior(com.eignex.koblas.DenseMatrix){}[0]
-    final fun predict(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/PredictiveMoments // com.eignex.combo.bo/FittedGaussianProcess.predict|predict(com.eignex.koblas.DenseMatrix){}[0]
-    final fun predictJoint(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPredictiveMoments // com.eignex.combo.bo/FittedGaussianProcess.predictJoint|predictJoint(com.eignex.koblas.DenseMatrix){}[0]
+    final fun jointPosterior(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPosterior // com.eignex.combo.bo/FittedGaussianProcess.jointPosterior|jointPosterior(com.eignex.util.linalg.DenseMatrix){}[0]
+    final fun predict(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/PredictiveMoments // com.eignex.combo.bo/FittedGaussianProcess.predict|predict(com.eignex.util.linalg.DenseMatrix){}[0]
+    final fun predictJoint(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPredictiveMoments // com.eignex.combo.bo/FittedGaussianProcess.predictJoint|predictJoint(com.eignex.util.linalg.DenseMatrix){}[0]
 }
 
 final class com.eignex.combo.bo/ForestOptimizerConfig { // com.eignex.combo.bo/ForestOptimizerConfig|null[0]
@@ -1571,7 +1571,7 @@ final class com.eignex.combo.bo/InitialDesignRequest { // com.eignex.combo.bo/In
         final fun <get-snapshot>(): com.eignex.combo.bo/StudySnapshot // com.eignex.combo.bo/InitialDesignRequest.snapshot.<get-snapshot>|<get-snapshot>(){}[0]
 }
 
-final class com.eignex.combo.bo/InteractionFeatureProjection : com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> { // com.eignex.combo.bo/InteractionFeatureProjection|null[0]
+final class com.eignex.combo.bo/InteractionFeatureProjection : com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> { // com.eignex.combo.bo/InteractionFeatureProjection|null[0]
     constructor <init>(com.eignex.combo.bo/SearchTransform) // com.eignex.combo.bo/InteractionFeatureProjection.<init>|<init>(com.eignex.combo.bo.SearchTransform){}[0]
 
     final val coordinates // com.eignex.combo.bo/InteractionFeatureProjection.coordinates|{}coordinates[0]
@@ -1581,14 +1581,14 @@ final class com.eignex.combo.bo/InteractionFeatureProjection : com.eignex.combo.
     final val space // com.eignex.combo.bo/InteractionFeatureProjection.space|{}space[0]
         final fun <get-space>(): com.eignex.combo.decisions/CompiledDecisionSpace // com.eignex.combo.bo/InteractionFeatureProjection.space.<get-space>|<get-space>(){}[0]
 
-    final fun encode(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): com.eignex.koblas/Vector // com.eignex.combo.bo/InteractionFeatureProjection.encode|encode(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
+    final fun encode(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): com.eignex.util.linalg/Vector // com.eignex.combo.bo/InteractionFeatureProjection.encode|encode(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
 }
 
 final class com.eignex.combo.bo/JointAcquisitionContext { // com.eignex.combo.bo/JointAcquisitionContext|null[0]
-    constructor <init>(com.eignex.combo.bo/FittedSurrogate, kotlin/Double?, com.eignex.combo.bo/OutcomeSpec, com.eignex.koblas/DenseMatrix, com.eignex.koblas/DenseMatrix = ...) // com.eignex.combo.bo/JointAcquisitionContext.<init>|<init>(com.eignex.combo.bo.FittedSurrogate;kotlin.Double?;com.eignex.combo.bo.OutcomeSpec;com.eignex.koblas.DenseMatrix;com.eignex.koblas.DenseMatrix){}[0]
+    constructor <init>(com.eignex.combo.bo/FittedSurrogate, kotlin/Double?, com.eignex.combo.bo/OutcomeSpec, com.eignex.util.linalg/DenseMatrix, com.eignex.util.linalg/DenseMatrix = ...) // com.eignex.combo.bo/JointAcquisitionContext.<init>|<init>(com.eignex.combo.bo.FittedSurrogate;kotlin.Double?;com.eignex.combo.bo.OutcomeSpec;com.eignex.util.linalg.DenseMatrix;com.eignex.util.linalg.DenseMatrix){}[0]
 
     final val baseline // com.eignex.combo.bo/JointAcquisitionContext.baseline|{}baseline[0]
-        final fun <get-baseline>(): com.eignex.koblas/DenseMatrix // com.eignex.combo.bo/JointAcquisitionContext.baseline.<get-baseline>|<get-baseline>(){}[0]
+        final fun <get-baseline>(): com.eignex.util.linalg/DenseMatrix // com.eignex.combo.bo/JointAcquisitionContext.baseline.<get-baseline>|<get-baseline>(){}[0]
     final val incumbent // com.eignex.combo.bo/JointAcquisitionContext.incumbent|{}incumbent[0]
         final fun <get-incumbent>(): kotlin/Double? // com.eignex.combo.bo/JointAcquisitionContext.incumbent.<get-incumbent>|<get-incumbent>(){}[0]
     final val model // com.eignex.combo.bo/JointAcquisitionContext.model|{}model[0]
@@ -1596,7 +1596,7 @@ final class com.eignex.combo.bo/JointAcquisitionContext { // com.eignex.combo.bo
     final val outcome // com.eignex.combo.bo/JointAcquisitionContext.outcome|{}outcome[0]
         final fun <get-outcome>(): com.eignex.combo.bo/OutcomeSpec // com.eignex.combo.bo/JointAcquisitionContext.outcome.<get-outcome>|<get-outcome>(){}[0]
     final val pending // com.eignex.combo.bo/JointAcquisitionContext.pending|{}pending[0]
-        final fun <get-pending>(): com.eignex.koblas/DenseMatrix // com.eignex.combo.bo/JointAcquisitionContext.pending.<get-pending>|<get-pending>(){}[0]
+        final fun <get-pending>(): com.eignex.util.linalg/DenseMatrix // com.eignex.combo.bo/JointAcquisitionContext.pending.<get-pending>|<get-pending>(){}[0]
 }
 
 final class com.eignex.combo.bo/JointBatchPolicy : com.eignex.combo.bo/BatchPolicy { // com.eignex.combo.bo/JointBatchPolicy|null[0]
@@ -1636,7 +1636,7 @@ final class com.eignex.combo.bo/JointExpectedImprovement : com.eignex.combo.bo/J
 }
 
 final class com.eignex.combo.bo/JointLocalAndRandomSearch : com.eignex.combo.bo/JointAcquisitionOptimizer { // com.eignex.combo.bo/JointLocalAndRandomSearch|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/LocalSearchPolicy = ...) // com.eignex.combo.bo/JointLocalAndRandomSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.koblas.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.LocalSearchPolicy){}[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/LocalSearchPolicy = ...) // com.eignex.combo.bo/JointLocalAndRandomSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.LocalSearchPolicy){}[0]
 
     final val candidateCount // com.eignex.combo.bo/JointLocalAndRandomSearch.candidateCount|{}candidateCount[0]
         final fun <get-candidateCount>(): kotlin/Int // com.eignex.combo.bo/JointLocalAndRandomSearch.candidateCount.<get-candidateCount>|<get-candidateCount>(){}[0]
@@ -1649,7 +1649,7 @@ final class com.eignex.combo.bo/JointLocalAndRandomSearch : com.eignex.combo.bo/
     final val passes // com.eignex.combo.bo/JointLocalAndRandomSearch.passes|{}passes[0]
         final fun <get-passes>(): kotlin/Int // com.eignex.combo.bo/JointLocalAndRandomSearch.passes.<get-passes>|<get-passes>(){}[0]
     final val projection // com.eignex.combo.bo/JointLocalAndRandomSearch.projection|{}projection[0]
-        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> // com.eignex.combo.bo/JointLocalAndRandomSearch.projection.<get-projection>|<get-projection>(){}[0]
+        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> // com.eignex.combo.bo/JointLocalAndRandomSearch.projection.<get-projection>|<get-projection>(){}[0]
     final val witnesses // com.eignex.combo.bo/JointLocalAndRandomSearch.witnesses|{}witnesses[0]
         final fun <get-witnesses>(): com.eignex.combo.shared/WitnessSearch // com.eignex.combo.bo/JointLocalAndRandomSearch.witnesses.<get-witnesses>|<get-witnesses>(){}[0]
 
@@ -1707,14 +1707,14 @@ final class com.eignex.combo.bo/JointNoisyExpectedImprovement : com.eignex.combo
 }
 
 final class com.eignex.combo.bo/JointPoolSearch : com.eignex.combo.bo/JointAcquisitionOptimizer { // com.eignex.combo.bo/JointPoolSearch|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.eignex.combo.bo/JointPoolSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.koblas.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.eignex.combo.bo/JointPoolSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 
     final val candidateCount // com.eignex.combo.bo/JointPoolSearch.candidateCount|{}candidateCount[0]
         final fun <get-candidateCount>(): kotlin/Int // com.eignex.combo.bo/JointPoolSearch.candidateCount.<get-candidateCount>|<get-candidateCount>(){}[0]
     final val passes // com.eignex.combo.bo/JointPoolSearch.passes|{}passes[0]
         final fun <get-passes>(): kotlin/Int // com.eignex.combo.bo/JointPoolSearch.passes.<get-passes>|<get-passes>(){}[0]
     final val projection // com.eignex.combo.bo/JointPoolSearch.projection|{}projection[0]
-        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> // com.eignex.combo.bo/JointPoolSearch.projection.<get-projection>|<get-projection>(){}[0]
+        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> // com.eignex.combo.bo/JointPoolSearch.projection.<get-projection>|<get-projection>(){}[0]
     final val starts // com.eignex.combo.bo/JointPoolSearch.starts|{}starts[0]
         final fun <get-starts>(): kotlin/Int // com.eignex.combo.bo/JointPoolSearch.starts.<get-starts>|<get-starts>(){}[0]
     final val witnesses // com.eignex.combo.bo/JointPoolSearch.witnesses|{}witnesses[0]
@@ -1724,21 +1724,21 @@ final class com.eignex.combo.bo/JointPoolSearch : com.eignex.combo.bo/JointAcqui
 }
 
 final class com.eignex.combo.bo/JointPosteriorPrediction { // com.eignex.combo.bo/JointPosteriorPrediction|null[0]
-    constructor <init>(com.eignex.combo.bo/JointPredictiveMoments, com.eignex.koblas/DenseMatrix) // com.eignex.combo.bo/JointPosteriorPrediction.<init>|<init>(com.eignex.combo.bo.JointPredictiveMoments;com.eignex.koblas.DenseMatrix){}[0]
+    constructor <init>(com.eignex.combo.bo/JointPredictiveMoments, com.eignex.util.linalg/DenseMatrix) // com.eignex.combo.bo/JointPosteriorPrediction.<init>|<init>(com.eignex.combo.bo.JointPredictiveMoments;com.eignex.util.linalg.DenseMatrix){}[0]
 
     final val candidates // com.eignex.combo.bo/JointPosteriorPrediction.candidates|{}candidates[0]
         final fun <get-candidates>(): com.eignex.combo.bo/JointPredictiveMoments // com.eignex.combo.bo/JointPosteriorPrediction.candidates.<get-candidates>|<get-candidates>(){}[0]
     final val crossCovariance // com.eignex.combo.bo/JointPosteriorPrediction.crossCovariance|{}crossCovariance[0]
-        final fun <get-crossCovariance>(): com.eignex.koblas/DenseMatrix // com.eignex.combo.bo/JointPosteriorPrediction.crossCovariance.<get-crossCovariance>|<get-crossCovariance>(){}[0]
+        final fun <get-crossCovariance>(): com.eignex.util.linalg/DenseMatrix // com.eignex.combo.bo/JointPosteriorPrediction.crossCovariance.<get-crossCovariance>|<get-crossCovariance>(){}[0]
 }
 
 final class com.eignex.combo.bo/JointPredictiveMoments { // com.eignex.combo.bo/JointPredictiveMoments|null[0]
-    constructor <init>(com.eignex.koblas/Vector, com.eignex.koblas/DenseMatrix) // com.eignex.combo.bo/JointPredictiveMoments.<init>|<init>(com.eignex.koblas.Vector;com.eignex.koblas.DenseMatrix){}[0]
+    constructor <init>(com.eignex.util.linalg/Vector, com.eignex.util.linalg/DenseMatrix) // com.eignex.combo.bo/JointPredictiveMoments.<init>|<init>(com.eignex.util.linalg.Vector;com.eignex.util.linalg.DenseMatrix){}[0]
 
     final val covariance // com.eignex.combo.bo/JointPredictiveMoments.covariance|{}covariance[0]
-        final fun <get-covariance>(): com.eignex.koblas/DenseMatrix // com.eignex.combo.bo/JointPredictiveMoments.covariance.<get-covariance>|<get-covariance>(){}[0]
+        final fun <get-covariance>(): com.eignex.util.linalg/DenseMatrix // com.eignex.combo.bo/JointPredictiveMoments.covariance.<get-covariance>|<get-covariance>(){}[0]
     final val means // com.eignex.combo.bo/JointPredictiveMoments.means|{}means[0]
-        final fun <get-means>(): com.eignex.koblas/Vector // com.eignex.combo.bo/JointPredictiveMoments.means.<get-means>|<get-means>(){}[0]
+        final fun <get-means>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/JointPredictiveMoments.means.<get-means>|<get-means>(){}[0]
 }
 
 final class com.eignex.combo.bo/LatinHypercubeInitialDesign : com.eignex.combo.bo/InitialDesign { // com.eignex.combo.bo/LatinHypercubeInitialDesign|null[0]
@@ -1768,7 +1768,7 @@ final class com.eignex.combo.bo/LatinHypercubeInitialDesign : com.eignex.combo.b
 }
 
 final class com.eignex.combo.bo/LocalAndRandomSearch : com.eignex.combo.bo/AcquisitionOptimizer { // com.eignex.combo.bo/LocalAndRandomSearch|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., com.eignex.combo.bo/LocalSearchPolicy = ...) // com.eignex.combo.bo/LocalAndRandomSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.koblas.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.AcquisitionTieBreak;com.eignex.combo.bo.LocalSearchPolicy){}[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., com.eignex.combo.bo/LocalSearchPolicy = ...) // com.eignex.combo.bo/LocalAndRandomSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.AcquisitionTieBreak;com.eignex.combo.bo.LocalSearchPolicy){}[0]
 
     final val candidateCount // com.eignex.combo.bo/LocalAndRandomSearch.candidateCount|{}candidateCount[0]
         final fun <get-candidateCount>(): kotlin/Int // com.eignex.combo.bo/LocalAndRandomSearch.candidateCount.<get-candidateCount>|<get-candidateCount>(){}[0]
@@ -1781,7 +1781,7 @@ final class com.eignex.combo.bo/LocalAndRandomSearch : com.eignex.combo.bo/Acqui
     final val neighbors // com.eignex.combo.bo/LocalAndRandomSearch.neighbors|{}neighbors[0]
         final fun <get-neighbors>(): kotlin/Int // com.eignex.combo.bo/LocalAndRandomSearch.neighbors.<get-neighbors>|<get-neighbors>(){}[0]
     final val projection // com.eignex.combo.bo/LocalAndRandomSearch.projection|{}projection[0]
-        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> // com.eignex.combo.bo/LocalAndRandomSearch.projection.<get-projection>|<get-projection>(){}[0]
+        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> // com.eignex.combo.bo/LocalAndRandomSearch.projection.<get-projection>|<get-projection>(){}[0]
     final val tieBreak // com.eignex.combo.bo/LocalAndRandomSearch.tieBreak|{}tieBreak[0]
         final fun <get-tieBreak>(): com.eignex.combo.bo/AcquisitionTieBreak // com.eignex.combo.bo/LocalAndRandomSearch.tieBreak.<get-tieBreak>|<get-tieBreak>(){}[0]
     final val witnesses // com.eignex.combo.bo/LocalAndRandomSearch.witnesses|{}witnesses[0]
@@ -1972,12 +1972,12 @@ final class com.eignex.combo.bo/PendingTrialState { // com.eignex.combo.bo/Pendi
 }
 
 final class com.eignex.combo.bo/PredictiveMoments { // com.eignex.combo.bo/PredictiveMoments|null[0]
-    constructor <init>(com.eignex.koblas/Vector, com.eignex.koblas/Vector) // com.eignex.combo.bo/PredictiveMoments.<init>|<init>(com.eignex.koblas.Vector;com.eignex.koblas.Vector){}[0]
+    constructor <init>(com.eignex.util.linalg/Vector, com.eignex.util.linalg/Vector) // com.eignex.combo.bo/PredictiveMoments.<init>|<init>(com.eignex.util.linalg.Vector;com.eignex.util.linalg.Vector){}[0]
 
     final val means // com.eignex.combo.bo/PredictiveMoments.means|{}means[0]
-        final fun <get-means>(): com.eignex.koblas/Vector // com.eignex.combo.bo/PredictiveMoments.means.<get-means>|<get-means>(){}[0]
+        final fun <get-means>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/PredictiveMoments.means.<get-means>|<get-means>(){}[0]
     final val variances // com.eignex.combo.bo/PredictiveMoments.variances|{}variances[0]
-        final fun <get-variances>(): com.eignex.koblas/Vector // com.eignex.combo.bo/PredictiveMoments.variances.<get-variances>|<get-variances>(){}[0]
+        final fun <get-variances>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/PredictiveMoments.variances.<get-variances>|<get-variances>(){}[0]
 }
 
 final class com.eignex.combo.bo/ProposalBatch { // com.eignex.combo.bo/ProposalBatch|null[0]
@@ -2134,7 +2134,7 @@ final class com.eignex.combo.bo/RacingPolicy { // com.eignex.combo.bo/RacingPoli
 }
 
 final class com.eignex.combo.bo/RandomForestOptimizer : com.eignex.combo.bo/BayesianOptimizer { // com.eignex.combo.bo/RandomForestOptimizer|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector>, com.eignex.combo.bo/ObservationStore = ..., com.eignex.combo.bo/ForestOptimizerConfig = ..., com.eignex.combo.shared/WitnessSearch = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ...) // com.eignex.combo.bo/RandomForestOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.koblas.Vector>;com.eignex.combo.bo.ObservationStore;com.eignex.combo.bo.ForestOptimizerConfig;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign){}[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/ObservationStore = ..., com.eignex.combo.bo/ForestOptimizerConfig = ..., com.eignex.combo.shared/WitnessSearch = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ...) // com.eignex.combo.bo/RandomForestOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.ObservationStore;com.eignex.combo.bo.ForestOptimizerConfig;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign){}[0]
 
     final val config // com.eignex.combo.bo/RandomForestOptimizer.config|{}config[0]
         final fun <get-config>(): com.eignex.combo.bo/ForestOptimizerConfig // com.eignex.combo.bo/RandomForestOptimizer.config.<get-config>|<get-config>(){}[0]
@@ -2172,7 +2172,7 @@ final class com.eignex.combo.bo/RandomSuggestionPolicy : com.eignex.combo.bo/Sug
     final fun suggest(com.eignex.combo.bo/StudySnapshot, kotlin/Int, com.eignex.combo.decisions/Context): com.eignex.combo.bo/ProposalBatch // com.eignex.combo.bo/RandomSuggestionPolicy.suggest|suggest(com.eignex.combo.bo.StudySnapshot;kotlin.Int;com.eignex.combo.decisions.Context){}[0]
 }
 
-final class com.eignex.combo.bo/SearchTransform : com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> { // com.eignex.combo.bo/SearchTransform|null[0]
+final class com.eignex.combo.bo/SearchTransform : com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> { // com.eignex.combo.bo/SearchTransform|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace) // com.eignex.combo.bo/SearchTransform.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace){}[0]
 
     final val dimension // com.eignex.combo.bo/SearchTransform.dimension|{}dimension[0]
@@ -2182,9 +2182,9 @@ final class com.eignex.combo.bo/SearchTransform : com.eignex.combo.decisions/Fea
     final val space // com.eignex.combo.bo/SearchTransform.space|{}space[0]
         final fun <get-space>(): com.eignex.combo.decisions/CompiledDecisionSpace // com.eignex.combo.bo/SearchTransform.space.<get-space>|<get-space>(){}[0]
 
-    final fun decode(com.eignex.koblas/Vector, com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample? // com.eignex.combo.bo/SearchTransform.decode|decode(com.eignex.koblas.Vector;com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
-    final fun encode(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): com.eignex.koblas/Vector // com.eignex.combo.bo/SearchTransform.encode|encode(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
-    final fun sampleUnit(com.eignex.koblas/Vector, com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample? // com.eignex.combo.bo/SearchTransform.sampleUnit|sampleUnit(com.eignex.koblas.Vector;com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
+    final fun decode(com.eignex.util.linalg/Vector, com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample? // com.eignex.combo.bo/SearchTransform.decode|decode(com.eignex.util.linalg.Vector;com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
+    final fun encode(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): com.eignex.util.linalg/Vector // com.eignex.combo.bo/SearchTransform.encode|encode(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
+    final fun sampleUnit(com.eignex.util.linalg/Vector, com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample? // com.eignex.combo.bo/SearchTransform.sampleUnit|sampleUnit(com.eignex.util.linalg.Vector;com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
 }
 
 final class com.eignex.combo.bo/SequentialBatchPolicy : com.eignex.combo.bo/BatchPolicy { // com.eignex.combo.bo/SequentialBatchPolicy|null[0]
@@ -2276,16 +2276,16 @@ final class com.eignex.combo.bo/SuggestionTrace { // com.eignex.combo.bo/Suggest
 }
 
 final class com.eignex.combo.bo/TrainingData { // com.eignex.combo.bo/TrainingData|null[0]
-    constructor <init>(com.eignex.koblas/DenseMatrix, com.eignex.koblas/Vector, com.eignex.koblas/Vector, com.eignex.koblas/Vector? = ...) // com.eignex.combo.bo/TrainingData.<init>|<init>(com.eignex.koblas.DenseMatrix;com.eignex.koblas.Vector;com.eignex.koblas.Vector;com.eignex.koblas.Vector?){}[0]
+    constructor <init>(com.eignex.util.linalg/DenseMatrix, com.eignex.util.linalg/Vector, com.eignex.util.linalg/Vector, com.eignex.util.linalg/Vector? = ...) // com.eignex.combo.bo/TrainingData.<init>|<init>(com.eignex.util.linalg.DenseMatrix;com.eignex.util.linalg.Vector;com.eignex.util.linalg.Vector;com.eignex.util.linalg.Vector?){}[0]
 
     final val features // com.eignex.combo.bo/TrainingData.features|{}features[0]
-        final fun <get-features>(): com.eignex.koblas/DenseMatrix // com.eignex.combo.bo/TrainingData.features.<get-features>|<get-features>(){}[0]
+        final fun <get-features>(): com.eignex.util.linalg/DenseMatrix // com.eignex.combo.bo/TrainingData.features.<get-features>|<get-features>(){}[0]
     final val noiseVariances // com.eignex.combo.bo/TrainingData.noiseVariances|{}noiseVariances[0]
-        final fun <get-noiseVariances>(): com.eignex.koblas/Vector? // com.eignex.combo.bo/TrainingData.noiseVariances.<get-noiseVariances>|<get-noiseVariances>(){}[0]
+        final fun <get-noiseVariances>(): com.eignex.util.linalg/Vector? // com.eignex.combo.bo/TrainingData.noiseVariances.<get-noiseVariances>|<get-noiseVariances>(){}[0]
     final val responses // com.eignex.combo.bo/TrainingData.responses|{}responses[0]
-        final fun <get-responses>(): com.eignex.koblas/Vector // com.eignex.combo.bo/TrainingData.responses.<get-responses>|<get-responses>(){}[0]
+        final fun <get-responses>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/TrainingData.responses.<get-responses>|<get-responses>(){}[0]
     final val weights // com.eignex.combo.bo/TrainingData.weights|{}weights[0]
-        final fun <get-weights>(): com.eignex.koblas/Vector // com.eignex.combo.bo/TrainingData.weights.<get-weights>|<get-weights>(){}[0]
+        final fun <get-weights>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/TrainingData.weights.<get-weights>|<get-weights>(){}[0]
 }
 
 final class com.eignex.combo.bo/Trial { // com.eignex.combo.bo/Trial|null[0]
@@ -2783,7 +2783,7 @@ final class com.eignex.combo.shared/LinearFeatureLayout { // com.eignex.combo.sh
     }
 }
 
-final class com.eignex.combo.shared/LinearFeatureProjection : com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> { // com.eignex.combo.shared/LinearFeatureProjection|null[0]
+final class com.eignex.combo.shared/LinearFeatureProjection : com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> { // com.eignex.combo.shared/LinearFeatureProjection|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace) // com.eignex.combo.shared/LinearFeatureProjection.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace){}[0]
 
     final val featureSize // com.eignex.combo.shared/LinearFeatureProjection.featureSize|{}featureSize[0]
@@ -2796,8 +2796,8 @@ final class com.eignex.combo.shared/LinearFeatureProjection : com.eignex.combo.d
         final fun <get-space>(): com.eignex.combo.decisions/CompiledDecisionSpace // com.eignex.combo.shared/LinearFeatureProjection.space.<get-space>|<get-space>(){}[0]
 
     final fun assumptionsFor(com.eignex.combo.decisions/Context): com.eignex.klause.propagation/Assumptions // com.eignex.combo.shared/LinearFeatureProjection.assumptionsFor|assumptionsFor(com.eignex.combo.decisions.Context){}[0]
-    final fun encode(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): com.eignex.koblas/Vector // com.eignex.combo.shared/LinearFeatureProjection.encode|encode(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
-    final fun toObjective(com.eignex.koblas/Vector, kotlin/Double, com.eignex.combo.decisions/Context, kotlin/Boolean): com.eignex.klause.solver.objective/LinearObjective // com.eignex.combo.shared/LinearFeatureProjection.toObjective|toObjective(com.eignex.koblas.Vector;kotlin.Double;com.eignex.combo.decisions.Context;kotlin.Boolean){}[0]
+    final fun encode(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): com.eignex.util.linalg/Vector // com.eignex.combo.shared/LinearFeatureProjection.encode|encode(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
+    final fun toObjective(com.eignex.util.linalg/Vector, kotlin/Double, com.eignex.combo.decisions/Context, kotlin/Boolean): com.eignex.klause.solver.objective/LinearObjective // com.eignex.combo.shared/LinearFeatureProjection.toObjective|toObjective(com.eignex.util.linalg.Vector;kotlin.Double;com.eignex.combo.decisions.Context;kotlin.Boolean){}[0]
 }
 
 final class com.eignex.combo.shared/NoFeasibleSampleException : kotlin/RuntimeException { // com.eignex.combo.shared/NoFeasibleSampleException|null[0]
@@ -2851,7 +2851,7 @@ final class com.eignex.combo.util/RandomSequence { // com.eignex.combo.util/Rand
 }
 
 open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOptimizer, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bo/HistoryData> { // com.eignex.combo.bo/BayesianOptimizer|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector>, com.eignex.combo.bo/Surrogate, com.eignex.combo.bo/Study = ..., com.eignex.combo.bo/AcquisitionFactory = ..., com.eignex.combo.bo/AcquisitionOptimizer = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ..., kotlin/Boolean = ..., kotlin/Int = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.shared/WitnessSearch = ...) // com.eignex.combo.bo/BayesianOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.koblas.Vector>;com.eignex.combo.bo.Surrogate;com.eignex.combo.bo.Study;com.eignex.combo.bo.AcquisitionFactory;com.eignex.combo.bo.AcquisitionOptimizer;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign;kotlin.Boolean;kotlin.Int;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.shared.WitnessSearch){}[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/Surrogate, com.eignex.combo.bo/Study = ..., com.eignex.combo.bo/AcquisitionFactory = ..., com.eignex.combo.bo/AcquisitionOptimizer = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ..., kotlin/Boolean = ..., kotlin/Int = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.shared/WitnessSearch = ...) // com.eignex.combo.bo/BayesianOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.Surrogate;com.eignex.combo.bo.Study;com.eignex.combo.bo.AcquisitionFactory;com.eignex.combo.bo.AcquisitionOptimizer;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign;kotlin.Boolean;kotlin.Int;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.shared.WitnessSearch){}[0]
 
     final val acquisitionFactory // com.eignex.combo.bo/BayesianOptimizer.acquisitionFactory|{}acquisitionFactory[0]
         final fun <get-acquisitionFactory>(): com.eignex.combo.bo/AcquisitionFactory // com.eignex.combo.bo/BayesianOptimizer.acquisitionFactory.<get-acquisitionFactory>|<get-acquisitionFactory>(){}[0]
@@ -2870,7 +2870,7 @@ open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOpti
     final val outcome // com.eignex.combo.bo/BayesianOptimizer.outcome|{}outcome[0]
         final fun <get-outcome>(): com.eignex.combo.bo/OutcomeSpec // com.eignex.combo.bo/BayesianOptimizer.outcome.<get-outcome>|<get-outcome>(){}[0]
     final val projection // com.eignex.combo.bo/BayesianOptimizer.projection|{}projection[0]
-        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.koblas/Vector> // com.eignex.combo.bo/BayesianOptimizer.projection.<get-projection>|<get-projection>(){}[0]
+        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> // com.eignex.combo.bo/BayesianOptimizer.projection.<get-projection>|<get-projection>(){}[0]
     final val repeatPolicy // com.eignex.combo.bo/BayesianOptimizer.repeatPolicy|{}repeatPolicy[0]
         final fun <get-repeatPolicy>(): com.eignex.combo.bo/RepeatPolicy // com.eignex.combo.bo/BayesianOptimizer.repeatPolicy.<get-repeatPolicy>|<get-repeatPolicy>(){}[0]
     final val space // com.eignex.combo.bo/BayesianOptimizer.space|{}space[0]
@@ -2955,9 +2955,9 @@ final object com.eignex.combo.bo/PosteriorThompson : com.eignex.combo.bo/Acquisi
     final fun create(com.eignex.combo.bo/AcquisitionContext, kotlin.random/Random): com.eignex.combo.bo/Acquisition // com.eignex.combo.bo/PosteriorThompson.create|create(com.eignex.combo.bo.AcquisitionContext;kotlin.random.Random){}[0]
 }
 
-final fun (com.eignex.combo.bo.model/BatchRandomForest).com.eignex.combo.bo.model/fitModel(kotlin.collections/List<com.eignex.combo.bo.model/RegressionObservation>, kotlin.random/Random = ..., com.eignex.koblas/Vector? = ...): com.eignex.combo.bo.model/BatchForestModel // com.eignex.combo.bo.model/fitModel|fitModel@com.eignex.combo.bo.model.BatchRandomForest(kotlin.collections.List<com.eignex.combo.bo.model.RegressionObservation>;kotlin.random.Random;com.eignex.koblas.Vector?){}[0]
-final fun (com.eignex.combo.bo/FittedSurrogate).com.eignex.combo.bo/jointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/jointPosterior|jointPosterior@com.eignex.combo.bo.FittedSurrogate(com.eignex.koblas.DenseMatrix){}[0]
-final fun (com.eignex.combo.bo/LogResponseSurrogate).com.eignex.combo.bo/logJointPosterior(com.eignex.koblas/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/logJointPosterior|logJointPosterior@com.eignex.combo.bo.LogResponseSurrogate(com.eignex.koblas.DenseMatrix){}[0]
+final fun (com.eignex.combo.bo.model/BatchRandomForest).com.eignex.combo.bo.model/fitModel(kotlin.collections/List<com.eignex.combo.bo.model/RegressionObservation>, kotlin.random/Random = ..., com.eignex.util.linalg/Vector? = ...): com.eignex.combo.bo.model/BatchForestModel // com.eignex.combo.bo.model/fitModel|fitModel@com.eignex.combo.bo.model.BatchRandomForest(kotlin.collections.List<com.eignex.combo.bo.model.RegressionObservation>;kotlin.random.Random;com.eignex.util.linalg.Vector?){}[0]
+final fun (com.eignex.combo.bo/FittedSurrogate).com.eignex.combo.bo/jointPosterior(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/jointPosterior|jointPosterior@com.eignex.combo.bo.FittedSurrogate(com.eignex.util.linalg.DenseMatrix){}[0]
+final fun (com.eignex.combo.bo/LogResponseSurrogate).com.eignex.combo.bo/logJointPosterior(com.eignex.util.linalg/DenseMatrix): com.eignex.combo.bo/JointPosterior? // com.eignex.combo.bo/logJointPosterior|logJointPosterior@com.eignex.combo.bo.LogResponseSurrogate(com.eignex.util.linalg.DenseMatrix){}[0]
 final fun (com.eignex.combo.decisions/CompiledDecisionSpace).com.eignex.combo.decisions/conditionedProblem(com.eignex.combo.decisions/Context): com.eignex.klause.ir/Problem // com.eignex.combo.decisions/conditionedProblem|conditionedProblem@com.eignex.combo.decisions.CompiledDecisionSpace(com.eignex.combo.decisions.Context){}[0]
 final fun (com.eignex.combo.decisions/CompiledDecisionSpace).com.eignex.combo.decisions/minimizeNative(com.eignex.klause.solver.objective/LinearObjective, com.eignex.combo.decisions/Context = ..., com.eignex.klause.backtrack/BacktrackParams = ...): com.eignex.klause.solver.result/QuadraticOptimizationResult // com.eignex.combo.decisions/minimizeNative|minimizeNative@com.eignex.combo.decisions.CompiledDecisionSpace(com.eignex.klause.solver.objective.LinearObjective;com.eignex.combo.decisions.Context;com.eignex.klause.backtrack.BacktrackParams){}[0]
 final fun (com.eignex.combo.decisions/CompiledDecisionSpace).com.eignex.combo.decisions/solveNative(com.eignex.combo.decisions/Context = ..., com.eignex.klause.backtrack/BacktrackParams = ...): com.eignex.klause.solver/SolveResult // com.eignex.combo.decisions/solveNative|solveNative@com.eignex.combo.decisions.CompiledDecisionSpace(com.eignex.combo.decisions.Context;com.eignex.klause.backtrack.BacktrackParams){}[0]

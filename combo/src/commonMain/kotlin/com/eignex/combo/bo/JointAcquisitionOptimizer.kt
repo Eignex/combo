@@ -7,7 +7,7 @@ import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.combo.shared.WitnessValidator
 import com.eignex.combo.shared.assignmentKey
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /** Feasible joint search result, with complete-set acquisition evaluation accounting. */

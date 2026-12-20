@@ -17,7 +17,6 @@ import com.eignex.klause.propagation.PropagationResult
 import com.eignex.klause.propagation.PropagationSession
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.objective.LinearObjective
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.bandit.univariate.BanditPolicy
 import com.eignex.kumulant.bandit.univariate.NormalTS
 import com.eignex.kumulant.core.PairedStat
@@ -29,6 +28,7 @@ import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
 import com.eignex.kumulant.stat.regression.tree.aggregate
 import com.eignex.kumulant.stat.regression.tree.mergeForestEvidence
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /**

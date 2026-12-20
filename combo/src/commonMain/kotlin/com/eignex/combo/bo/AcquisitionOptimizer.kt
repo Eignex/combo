@@ -18,7 +18,7 @@ import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions
 import com.eignex.klause.propagation.bake
 import com.eignex.klause.solver.Sample
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseVector
 import com.eignex.util.numbers.BigFraction
 import kotlin.math.roundToLong
 import kotlin.random.Random
@@ -96,7 +96,7 @@ private data class ScoredPoint(val sample: Sample, val score: Double)
  * @property localPolicy Multi-start, plateau, and adaptive-radius limits.
  */
 class LocalAndRandomSearch(
-    val projection: FeatureEncoder<com.eignex.koblas.Vector>,
+    val projection: FeatureEncoder<com.eignex.util.linalg.Vector>,
     val witnesses: WitnessSearch,
     val candidateCount: Int = 64,
     val maxAttempts: Int = 128,

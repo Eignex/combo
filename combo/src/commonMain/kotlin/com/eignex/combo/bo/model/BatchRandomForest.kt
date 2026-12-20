@@ -1,6 +1,5 @@
 package com.eignex.combo.bo.model
 
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.stat.regression.tree.ForestRegressionResult
 import com.eignex.kumulant.stat.regression.tree.ThresholdSplit
 import com.eignex.kumulant.stat.regression.tree.TreeLeafResult
@@ -9,6 +8,7 @@ import com.eignex.kumulant.stat.regression.tree.TreeRegressionResult
 import com.eignex.kumulant.stat.regression.tree.TreeSplitResult
 import com.eignex.kumulant.stat.summary.VarianceStat
 import com.eignex.kumulant.stat.summary.WeightedVarianceResult
+import com.eignex.util.linalg.Vector
 import kotlin.math.sqrt
 import kotlin.random.Random
 

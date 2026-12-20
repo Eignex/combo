@@ -18,8 +18,8 @@ import com.eignex.klause.propagation.bake
 import com.eignex.klause.schema.eq
 import com.eignex.klause.schema.plus
 import com.eignex.klause.solver.Sample
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.util.numbers.BigFraction
 import kotlin.random.Random
 import kotlin.test.Test

@@ -1,7 +1,7 @@
 package com.eignex.combo.bo.model
 
-import com.eignex.koblas.DenseVector
 import com.eignex.kumulant.stat.regression.tree.predictDistribution
+import com.eignex.util.linalg.DenseVector
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

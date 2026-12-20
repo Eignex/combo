@@ -5,8 +5,8 @@ import com.eignex.combo.bo.model.GaussianMeanEstimation
 import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.combo.bo.model.GaussianProcessFitting
 import com.eignex.combo.bo.model.GaussianProcessRegularization
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

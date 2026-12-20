@@ -1,8 +1,8 @@
 package com.eignex.combo.bo
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
 /** A fixed acquisition objective; its values are always maximized. */

@@ -2,11 +2,11 @@ package com.eignex.combo.shared
 
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.RegressionStat
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.util.linalg.Vector
 
 internal class RegressionLearning<R : Result>(
     private val regression: RegressionStat<R>,

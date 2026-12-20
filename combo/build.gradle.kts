@@ -26,11 +26,11 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector")
 }
 
-val klausePin = "0.0.1-20261215.113444-1458"
-val kumulantPin = "0.3.4-20261215.110238-156"
-val koblasPin = "0.1.1-20261215.104547-366"
+val klausePin = "0.0.1-ci.50661096406.1-20261220.180952-1"
+val kumulantPin = "0.3.4-ci.50669543317.1-20261220.192743-1"
+val koblasPin = "0.1.1-ci.50547083846.1-20261219.222040-1"
 val skemaPin = "0.4.1-20261215.102552-4"
-val utilPin = "0.0.1-ci.49519077438.1-20261215.103019-1"
+val utilPin = "0.0.1-ci.50544410255.1-20261219.215402-1"
 val kpermutePin = "1.3.1-20261215.102541-9"
 
 // Match Klause's default test targets; releases include both ARM64 compute hosts.
@@ -87,51 +87,16 @@ kotlin {
 // downstream consumers use the same numerical binaries as this build.
 dependencies {
     constraints {
-        for ((library, platforms) in mapOf(
-            "klause" to mapOf(
-                "" to klausePin,
-                "jvm" to "0.0.1-20261215.113444-1454",
-                "linuxx64" to "0.0.1-20261215.113444-1450",
-                "linuxarm64" to "0.0.1-20261215.113444-109",
-                "macosarm64" to "0.0.1-20261215.113444-108",
-            ),
-            "kumulant" to mapOf(
-                "" to kumulantPin,
-                "jvm" to kumulantPin,
-                "linuxx64" to kumulantPin,
-                "linuxarm64" to kumulantPin,
-                "macosarm64" to "0.3.4-20261215.110238-155",
-            ),
-            "koblas" to mapOf(
-                "" to koblasPin,
-                "jvm" to "0.1.1-20261215.104547-369",
-                "linuxx64" to "0.1.1-20261215.104547-364",
-                "linuxarm64" to koblasPin,
-                "macosarm64" to "0.1.1-20261215.104547-388",
-            ),
-            "skema" to mapOf(
-                "" to skemaPin,
-                "jvm" to skemaPin,
-                "linuxx64" to skemaPin,
-                "linuxarm64" to skemaPin,
-                "macosarm64" to skemaPin,
-            ),
-            "util" to mapOf(
-                "" to utilPin,
-                "jvm" to utilPin,
-                "linuxx64" to utilPin,
-                "linuxarm64" to utilPin,
-                "macosarm64" to utilPin,
-            ),
-            "kpermute" to mapOf(
-                "" to kpermutePin,
-                "jvm" to kpermutePin,
-                "linuxx64" to kpermutePin,
-                "linuxarm64" to kpermutePin,
-                "macosarm64" to kpermutePin,
-            ),
-        )) {
-            for ((platform, pinned) in platforms) {
+        val pins = mapOf(
+            "klause" to klausePin,
+            "kumulant" to kumulantPin,
+            "koblas" to koblasPin,
+            "skema" to skemaPin,
+            "util" to utilPin,
+            "kpermute" to kpermutePin,
+        )
+        for ((library, pinned) in pins) {
+            for (platform in listOf("", "jvm", "linuxx64", "linuxarm64", "macosarm64")) {
                 val module = if (platform.isEmpty()) library else "$library-$platform"
                 add("commonMainApi", "com.eignex:$module:$pinned") {
                     version { strictly(pinned) }

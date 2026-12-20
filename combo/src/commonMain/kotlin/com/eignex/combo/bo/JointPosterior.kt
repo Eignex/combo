@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 
 /** Candidate latent moments and their covariance with a previously bound baseline. */
 class JointPosteriorPrediction(
@@ -74,7 +74,7 @@ internal fun bindJointPosterior(
     features: DenseMatrix,
     predict: (DenseMatrix) -> JointPredictiveMoments?,
 ): JointPosterior? {
-    val fixed = DenseMatrix.wrap(features.rows, features.cols, features.values.copyOf())
+    val fixed = features.copy()
     val moments = predict(fixed) ?: return null
     return object : JointPosterior {
         override val baseline = moments

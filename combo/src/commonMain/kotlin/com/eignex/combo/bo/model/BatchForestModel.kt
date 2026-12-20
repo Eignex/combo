@@ -1,7 +1,5 @@
 package com.eignex.combo.bo.model
 
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.math.nextNormal
 import com.eignex.kumulant.stat.regression.tree.ForestRegressionResult
 import com.eignex.kumulant.stat.regression.tree.SerializableSplit
@@ -11,6 +9,8 @@ import com.eignex.kumulant.stat.regression.tree.TreeSplitResult
 import com.eignex.kumulant.stat.regression.tree.predictDistribution
 import com.eignex.kumulant.stat.summary.MeanEstimate
 import com.eignex.kumulant.stat.summary.estimateMean
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import kotlin.math.sqrt
 import kotlin.random.Random
 

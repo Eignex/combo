@@ -2,12 +2,13 @@ package com.eignex.combo.bench.diagnostics
 
 import com.eignex.combo.bo.*
 import com.eignex.combo.bo.model.*
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.math.factorCholesky
 import com.eignex.kumulant.math.nextNormal
 import com.eignex.kumulant.stat.summary.VarianceStat
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.forEachStored
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -27,7 +28,7 @@ internal class IntegratedMeanGp(
     val meanVariance: Double = 1.0,
 ) : ConditionableSurrogate, JointPosteriorSurrogate {
     val scales = scales.toList()
-    private val data = training(DenseMatrix.wrap(input.features.rows, input.features.cols, input.features.values.copyOf()),
+    private val data = training(input.features.copy(),
         input.responses.toDoubleArray(), input.noiseVariances?.toDoubleArray() ?: DoubleArray(input.responses.size) { Double.NaN })
     override val uncertaintyKind = UncertaintyKind.LatentPosterior
     private fun kernel(a: DenseMatrix, b: DenseMatrix): DenseMatrix {
@@ -60,18 +61,22 @@ internal class IntegratedMeanGp(
     }
     override fun predictJoint(features: DenseMatrix): JointPredictiveMoments = jointFeatures(features).first
     private fun jointFeatures(features: DenseMatrix): Pair<JointPredictiveMoments, DenseMatrix> {
-        require(features.cols == scales.size && features.values.all { it.isFinite() })
+        require(features.cols == scales.size)
+        features.forEachStored { _, _, value -> require(value.isFinite()) }
         val cross = kernel(data.features, features)
         val mean = DoubleArray(features.rows)
-        koblas.gemv(1.0, cross, DenseVector.wrap(alpha), 0.0, DenseVector.wrap(mean), transpose = true)
+        koblas.gemv(cross.rows, cross.cols, 1.0, cross.values, alpha, 0.0, mean, transpose = true)
         val solved = factor.solveLower(cross)
         val covariance = kernel(features, features)
-        koblas.gemm(-1.0, solved, true, solved, false, 1.0, covariance)
+        koblas.gemm(
+            covariance.rows, covariance.cols, solved.rows,
+            -1.0, solved.values, true, solved.values, false, 1.0, covariance.values,
+        )
         for (i in 0 until covariance.rows) covariance[i, i] = maxOf(0.0, covariance[i, i])
         return JointPredictiveMoments(DenseVector.of(mean), covariance) to solved
     }
     override fun jointPosterior(baseline: DenseMatrix): JointPosterior {
-        val fixed = DenseMatrix.wrap(baseline.rows, baseline.cols, baseline.values.copyOf())
+        val fixed = baseline.copy()
         val (moments, baselineSolved) = jointFeatures(fixed)
         return object : JointPosteriorNumerics {
             override val baseline = moments
@@ -79,17 +84,21 @@ internal class IntegratedMeanGp(
             override fun predict(features: DenseMatrix): JointPosteriorPrediction {
                 val (candidate, solved) = jointFeatures(features)
                 val cross = kernel(fixed, features)
-                koblas.gemm(-1.0, baselineSolved, true, solved, false, 1.0, cross)
+                koblas.gemm(
+                    cross.rows, cross.cols, baselineSolved.rows,
+                    -1.0, baselineSolved.values, true, solved.values, false, 1.0, cross.values,
+                )
                 return JointPosteriorPrediction(candidate, cross)
             }
         }
     }
     override fun predict(features: DenseMatrix): PredictiveMoments {
-        require(features.cols == scales.size && features.values.all { it.isFinite() })
+        require(features.cols == scales.size)
+        features.forEachStored { _, _, value -> require(value.isFinite()) }
         // Marginals avoid an O(probes^2) joint covariance in calibration captures.
         val cross = kernel(data.features, features)
         val mean = DoubleArray(features.rows)
-        koblas.gemv(1.0, cross, DenseVector.wrap(alpha), 0.0, DenseVector.wrap(mean), transpose = true)
+        koblas.gemv(cross.rows, cross.cols, 1.0, cross.values, alpha, 0.0, mean, transpose = true)
         val solved = factor.solveLower(cross)
         return PredictiveMoments(DenseVector.of(mean), DenseVector.of(DoubleArray(features.rows) { j ->
             maxOf(0.0, signal + meanVariance - (0 until solved.rows).sumOf { solved[it, j] * solved[it, j] })
@@ -115,12 +124,12 @@ internal class IntegratedMeanGp(
             if (missing.isNotEmpty()) {
                 val x = matrix(missing.map { it.toDoubleArray() }, features.cols)
                 val moments = current.predictJoint(x)
-                val covariance = DenseMatrix.wrap(x.rows, x.rows, moments.covariance.values.copyOf())
+                val covariance = moments.covariance.copy()
                 for (i in 0 until x.rows) covariance[i, i] += 1e-10 * (signal + meanVariance)
                 val lower = covariance.factorCholesky().lowerFactor()
                 val normals = DoubleArray(x.rows) { stream.nextNormal() }
                 val draw = DoubleArray(x.rows)
-                koblas.gemv(1.0, lower, DenseVector.wrap(normals), 0.0, DenseVector.wrap(draw))
+                koblas.gemv(lower.rows, lower.cols, 1.0, lower.values, normals, 0.0, draw)
                 val y = DoubleArray(x.rows) { moments.means[it] + draw[it] }
                 missing.forEachIndexed { i, key -> cache[key] = y[i] }
                 current = current.condition(training(x, y, DoubleArray(y.size)))
@@ -208,6 +217,9 @@ internal fun parameterGrid(data: TrainingData, nodes: Int, selectMap: Boolean = 
 }
 
 internal class AffinePosterior(val base: FittedSurrogate, val center: Double, val scale: Double) : ConditionableSurrogate, JointPosteriorSurrogate {
+    private fun decodeCovariance(matrix: DenseMatrix) = matrix.copy().also {
+        koblas.scale(it.values.size, scale * scale, it.values)
+    }
     override val uncertaintyKind get() = base.uncertaintyKind
     override fun predict(features: DenseMatrix): PredictiveMoments = base.predict(features).let { p ->
         PredictiveMoments(DenseVector.of(DoubleArray(p.means.size) { center + scale * p.means[it] }),
@@ -215,20 +227,19 @@ internal class AffinePosterior(val base: FittedSurrogate, val center: Double, va
     }
     override fun predictJoint(features: DenseMatrix): JointPredictiveMoments? = base.predictJoint(features)?.let { p ->
         JointPredictiveMoments(DenseVector.of(DoubleArray(p.means.size) { center + scale * p.means[it] }),
-            DenseMatrix.wrap(p.means.size, p.means.size, DoubleArray(p.covariance.values.size) { scale * scale * p.covariance.values[it] }))
+            decodeCovariance(p.covariance))
     }
     override fun jointPosterior(baseline: DenseMatrix): JointPosterior? {
         val posterior = base.jointPosterior(baseline) ?: return null
         fun decoded(p: JointPredictiveMoments) = JointPredictiveMoments(
             DenseVector.of(DoubleArray(p.means.size) { center + scale * p.means[it] }),
-            DenseMatrix.wrap(p.means.size, p.means.size, DoubleArray(p.covariance.values.size) { scale * scale * p.covariance.values[it] }))
+            decodeCovariance(p.covariance))
         return object : JointPosteriorNumerics {
             override val baseline = decoded(posterior.baseline)
             override val covarianceScale = (posterior as? JointPosteriorNumerics)?.covarianceScale?.let { it * scale * scale } ?: 0.0
             override fun predict(features: DenseMatrix): JointPosteriorPrediction {
                 val p = posterior.predict(features)
-                return JointPosteriorPrediction(decoded(p.candidates), DenseMatrix.wrap(p.crossCovariance.rows, p.crossCovariance.cols,
-                    DoubleArray(p.crossCovariance.values.size) { scale * scale * p.crossCovariance.values[it] }))
+                return JointPosteriorPrediction(decoded(p.candidates), decodeCovariance(p.crossCovariance))
             }
         }
     }

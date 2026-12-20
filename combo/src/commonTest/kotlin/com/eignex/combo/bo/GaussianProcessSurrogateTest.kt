@@ -3,8 +3,8 @@ package com.eignex.combo.bo
 import com.eignex.combo.bo.model.GaussianKernel
 import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.klause.schema.le
-import com.eignex.koblas.DenseMatrix
-import com.eignex.koblas.DenseVector
+import com.eignex.util.linalg.DenseMatrix
+import com.eignex.util.linalg.DenseVector
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
@@ -48,6 +48,19 @@ class GaussianProcessSurrogateTest {
             assertEquals(marginal.means[i], joint.means[i])
             assertEquals(marginal.variances[i], joint.covariance[i, i], 1e-12)
         }
+    }
+
+    @Test
+    fun `training and prediction read only the selected matrix rows`() {
+        val padded = rows(Double.NaN, 0.0, 1.0, Double.NaN)
+        val view = padded.view(rowOffset = 1, rows = 2)
+        val targets = doubleArrayOf(2.0, 3.0)
+        val expected = fit(data(rows(0.0, 1.0), targets)).predictJoint(rows(0.0, 1.0))
+
+        val actual = fit(data(view, targets)).predictJoint(view)
+
+        assertEquals(expected.means, actual.means)
+        assertEquals(expected.covariance, actual.covariance)
     }
 
     @Test

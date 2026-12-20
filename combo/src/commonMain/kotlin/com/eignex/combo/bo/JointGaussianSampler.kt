@@ -1,16 +1,16 @@
 package com.eignex.combo.bo
 
-import com.eignex.koblas.DenseMatrix
 import com.eignex.koblas.koblas
 import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.kumulant.math.NotPositiveDefinite
 import com.eignex.kumulant.math.SobolSequence
 import com.eignex.kumulant.math.factorCholesky
 import com.eignex.kumulant.math.nextNormal
+import com.eignex.util.linalg.DenseMatrix
 import kotlin.random.Random
 
 internal fun featureKeys(features: DenseMatrix): List<List<Double>> {
-    require(features.values.all { it.isFinite() })
+    require(features.allFinite())
     return List(features.rows) { i -> List(features.cols) { j -> features[i, j].let { if (it == 0.0) 0.0 else it } } }
 }
 internal val featureOrdering = Comparator<List<Double>> { a, b ->
@@ -63,7 +63,11 @@ internal class JointGaussianSampler(
         baselineDraws = DenseMatrix.zero(baseline.means.size, samples)
         val deviations = factor?.let {
             val result = DenseMatrix.zero(active.size, samples)
-            koblas.gemm(1.0, it.lowerFactor(), false, baselineNormals, false, 0.0, result)
+            val lower = it.lowerFactor()
+            koblas.gemm(
+                result.rows, result.cols, lower.cols,
+                1.0, lower.values, false, baselineNormals.values, false, 0.0, result.values,
+            )
             result
         }
         val positions = active.withIndex().associate { it.value to it.index }
@@ -108,7 +112,7 @@ internal class JointGaussianSampler(
         val moments = prediction.candidates
         validate(moments)
         require(moments.means.size == features.rows && prediction.crossCovariance.rows == baseline.means.size)
-        require(prediction.crossCovariance.values.all { it.isFinite() })
+        require(prediction.crossCovariance.allFinite())
         val cross = DenseMatrix.zero(active.size, features.rows)
         for (i in active.indices) {
             for (j in 0 until features.rows) {
@@ -117,8 +121,11 @@ internal class JointGaussianSampler(
             }
         }
         val solved = factor?.solveLower(cross) ?: cross
-        val conditional = DenseMatrix.wrap(features.rows, features.rows, moments.covariance.values.copyOf())
-        koblas.gemm(-1.0, solved, true, solved, false, 1.0, conditional)
+        val conditional = moments.covariance.copy()
+        koblas.gemm(
+            conditional.rows, conditional.cols, solved.rows,
+            -1.0, solved.values, true, solved.values, false, 1.0, conditional.values,
+        )
         // A Schur complement can be much smaller than the covariance terms that formed it.
         // Preserve the model's cancellation scale rather than scaling jitter by the tiny residual.
         val scale = maxOf(
@@ -146,11 +153,17 @@ internal class JointGaussianSampler(
             val lower = jointFactor(covariance, scale).lowerFactor()
             val normals = normalRows(active.size, stochastic.size)
             val result = DenseMatrix.zero(stochastic.size, samples)
-            koblas.gemm(1.0, lower, false, normals, false, 0.0, result)
+            koblas.gemm(
+                result.rows, result.cols, lower.cols,
+                1.0, lower.values, false, normals.values, false, 0.0, result.values,
+            )
             result
         }
         val shared = DenseMatrix.zero(features.rows, samples)
-        koblas.gemm(1.0, solved, true, baselineNormals, false, 0.0, shared)
+        koblas.gemm(
+            shared.rows, shared.cols, solved.rows,
+            1.0, solved.values, true, baselineNormals.values, false, 0.0, shared.values,
+        )
         val positions = stochastic.withIndex().associate { it.value to it.index }
         return DenseMatrix.zero(features.rows, samples).also { draws ->
             for (i in 0 until features.rows) {
@@ -164,7 +177,7 @@ internal class JointGaussianSampler(
 }
 
 private fun validate(moments: JointPredictiveMoments) {
-    require(moments.means.toDoubleArray().all { it.isFinite() } && moments.covariance.values.all { it.isFinite() })
+    require(moments.means.toDoubleArray().all { it.isFinite() } && moments.covariance.allFinite())
     require((0 until moments.means.size).all { moments.covariance[it, it] >= 0.0 })
 }
 
@@ -178,7 +191,7 @@ private fun jointFactor(covariance: DenseMatrix, referenceScale: Double): Choles
     var jitter = scale * 1e-12
     var failure: NotPositiveDefinite? = null
     repeat(5) {
-        val stabilized = DenseMatrix.wrap(covariance.rows, covariance.cols, covariance.values.copyOf())
+        val stabilized = covariance.copy()
         for (i in 0 until covariance.rows) stabilized[i, i] += jitter
         try {
             return stabilized.factorCholesky()

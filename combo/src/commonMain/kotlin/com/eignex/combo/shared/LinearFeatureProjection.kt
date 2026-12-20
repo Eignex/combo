@@ -17,9 +17,9 @@ import com.eignex.klause.schema.IntHandle
 import com.eignex.klause.schema.NominalHandle
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.objective.LinearObjective
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.koblas.koblas
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.util.numbers.toDouble
 
 /**
@@ -182,9 +182,9 @@ class LinearFeatureProjection(override val space: CompiledDecisionSpace) : Featu
         for (interaction in layout.interactions) {
             foldInteraction(interaction, weights, context, boolWeights, intCoefficients, realCoefficients)
         }
-        koblas.scale(DenseVector.wrap(boolWeights), sign)
-        koblas.scale(DenseVector.wrap(intCoefficients), sign)
-        koblas.scale(DenseVector.wrap(realCoefficients), sign)
+        koblas.scale(boolWeights.size, sign, boolWeights)
+        koblas.scale(intCoefficients.size, sign, intCoefficients)
+        koblas.scale(realCoefficients.size, sign, realCoefficients)
         return integerObjective(space.coordinates.problem, boolWeights, intCoefficients, realCoefficients)
     }
 

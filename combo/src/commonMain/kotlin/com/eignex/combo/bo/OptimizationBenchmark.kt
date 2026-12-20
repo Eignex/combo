@@ -2,8 +2,8 @@ package com.eignex.combo.bo
 
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 
 /** One objective evaluation, optionally with a known noiseless reference for benchmark regret. */
 data class BenchmarkEvaluation(

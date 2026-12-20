@@ -13,12 +13,12 @@ import com.eignex.klause.propagation.bake
 import com.eignex.klause.schema.and
 import com.eignex.klause.schema.not
 import com.eignex.klause.solver.Sample
-import com.eignex.koblas.DenseVector
-import com.eignex.koblas.Vector
 import com.eignex.kumulant.schema.ops.maeLoss
 import com.eignex.kumulant.schema.ops.mseLoss
 import com.eignex.kumulant.schema.runtime.materialize
 import com.eignex.kumulant.stat.summary.SumStat
+import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.util.numbers.BigFraction
 import kotlin.test.Test
 import kotlin.test.assertEquals

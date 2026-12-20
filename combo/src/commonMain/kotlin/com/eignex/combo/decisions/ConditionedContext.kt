@@ -1,7 +1,6 @@
 package com.eignex.combo.decisions
 
 import com.eignex.klause.compile.CompiledSchema
-import com.eignex.klause.factor.arithmetic.ExactLinear
 import com.eignex.klause.factor.arithmetic.ExactRealEquality
 import com.eignex.klause.factor.arithmetic.Linear
 import com.eignex.klause.ir.LinearOp
@@ -37,7 +36,7 @@ fun CompiledDecisionSpace.conditionedProblem(context: Context): Problem {
     )
     val rows = context.exactInts.map { (id, value) ->
         require(id in 0 until problem.numIntVars) { "unknown integer $id" }
-        ExactLinear.of(
+        Linear.exact(
             intArrayOf(Term.ofIntVar(id)),
             listOf(BigFraction.ONE),
             LinearOp.EQ,
@@ -45,7 +44,7 @@ fun CompiledDecisionSpace.conditionedProblem(context: Context): Problem {
         )
     } + context.exactReals.map { (id, value) ->
         require(id in 0 until problem.numRealVars) { "unknown real $id" }
-        ExactLinear.of(intArrayOf(Term.ofRealVar(id)), listOf(BigFraction.ONE), LinearOp.EQ, value)
+        Linear.exact(intArrayOf(Term.ofRealVar(id)), listOf(BigFraction.ONE), LinearOp.EQ, value)
     } + context.exactRealValues.map { (id, value) ->
         require(id in 0 until problem.numRealVars) { "unknown real $id" }
         ExactRealEquality(SourceRealId(id), value)
