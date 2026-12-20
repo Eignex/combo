@@ -7,6 +7,7 @@ import com.eignex.combo.decisions.compileSpace
 import com.eignex.combo.decisions.context
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
+import com.eignex.combo.shared.WitnessSearch
 import com.eignex.klause.arithmetic.json.ExactRealJson
 import com.eignex.klause.arithmetic.real.compareExactly
 import com.eignex.klause.backtrack.BacktrackParams
@@ -157,10 +158,14 @@ class LinearTrialOptimizerTest {
         val problem = ProblemJson.default.decodeFromString("""{"bools":1,"reals":[{}]}""")
         val native = CompiledDecisionSpace.fromProblem(problem)
         val projection = LinearFeatureProjection(native)
+        val search = HybridDescentSession.klause(native, candidateBatchSize = 1)
         val optimizer = LinearTrialOptimizer(
             projection,
             LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
-            HybridDescentSession.klause(native),
+            WitnessSearch { request, random ->
+                // The pinned real leaves only two Boolean assignments, including any excluded proposal.
+                search.witnesses(request.copy(count = 2 - request.exclude.size), random)
+            },
             { _, _ -> error("native problems optimize through their source strategy") },
             seed = 42,
         )
