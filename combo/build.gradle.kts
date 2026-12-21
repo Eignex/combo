@@ -8,6 +8,7 @@ eignexBuild { jvmToolchain.set(25) }
 eignexPublish {
     description.set("Streaming bandits and history-based Bayesian optimization over constrained decision spaces.")
     githubRepo.set("Eignex/combo")
+    dokkaSourceLinkRef.set("main")
 }
 
 repositories {
@@ -102,18 +103,6 @@ dependencies {
                     version { strictly(pinned) }
                 }
             }
-        }
-    }
-}
-
-dokka {
-    dokkaSourceSets.configureEach {
-        sourceLink {
-            localDirectory.set(projectDir.resolve("src"))
-            val sub = projectDir.relativeTo(rootDir).invariantSeparatorsPath
-            val prefix = if (sub.isEmpty()) "src" else "$sub/src"
-            remoteUrl("https://github.com/Eignex/${rootProject.name}/blob/main/$prefix")
-            remoteLineSuffix.set("#L")
         }
     }
 }
