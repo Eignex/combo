@@ -8,10 +8,12 @@ fun assertEquals(expected: Float, actual: Float, epsilon: Float, message: String
     val abs = abs(expected - actual)
     assertTrue(
         abs <= epsilon,
-        (message ?: "") + "\n" +
-            "Expected :$expected\n" +
-            "Actual   :$actual\n" +
+        listOf(
+            message.orEmpty(),
+            "Expected :$expected",
+            "Actual   :$actual",
             "Err      :$abs > $epsilon",
+        ).joinToString("\n"),
     )
 }
 

@@ -137,7 +137,7 @@ class HybridDescentSession(
         val excluded = request.exclude.map { it.assignmentKey() }.toSet()
         fun capture(sample: Sample) {
             if (space.matches(sample, request.assumptions) && sample.assignmentKey() !in excluded) {
-                found.getOrPut(sample.assignmentKey()) { sample }
+                val _ = found.getOrPut(sample.assignmentKey()) { sample }
             }
         }
         for (anchor in request.anchors) {
