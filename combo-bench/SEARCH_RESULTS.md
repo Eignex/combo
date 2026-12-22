@@ -248,3 +248,73 @@ scoring. Keep the matrix callback optional. The replay has no pending
 points, exclusions, constraints or model updates. It measures acquisition
 maximization on a single history per dimension and cannot qualify a change
 to the production default.
+
+## Seeded four-axis BO studies
+
+Keep seeded search opt-in. The [four-axis recipe](SEARCH.md#seeded-four-axis-study)
+met the held-out regret criterion on one of seven screened families. It showed
+no clear improvement in regret over dense multistart in the held-out comparison.
+The stronger frozen GP-UCB scores above did not predict better GP/EI studies.
+
+Both jobs used [1220521](https://github.com/Eignex/combo/commit/12205216b916a145f07fe1840f5127c416be1e7a)
+and ordinary Klause sample batches. General, dense multistart and seeded CBLS
+ran in rotating order in each paired row. The three arms shared eight starting
+observations in eight dimensions. Seeded and dense each scored exactly 448
+distinct points per suggestion. Seeded used fresh starts and selected from
+all validated proposals, including the last partial scan. Dense also used
+history guides. General used its production schedule.
+
+### Screening
+
+Job 20374 ran 10 histories per family with 25 additional evaluations.
+The table reports mean normalized regret area and the paired change from
+general search. Smaller is better. All seven passed the p95 latency check.
+Only boundary and multimodal met the area limit of +0.02.
+
+| Family | General | Dense | Seeded | Seeded minus general |
+| --- | ---: | ---: | ---: | ---: |
+| Boundary | 0.1894 | 0.1948 | 0.1740 | −0.0155 |
+| Multimodal | 0.6131 | 0.5036 | 0.5501 | −0.0630 |
+| Noisy | 0.5213 | 0.4588 | 0.5531 | +0.0318 |
+| Plateau | 0.3442 | 0.3217 | 0.3706 | +0.0264 |
+| Rotated | 0.3169 | 0.2897 | 0.3465 | +0.0296 |
+| Smooth | 0.3082 | 0.2627 | 0.3376 | +0.0293 |
+| Sparse | 0.1941 | 0.3199 | 0.2634 | +0.0693 |
+
+Across these families, seeded search returned exact corners in 10.8% of its
+suggestions, versus 4.8% for dense and 5.3% for general. This suggests testing
+the contribution of corner proposals separately. The current comparison also
+changes initialization, move generation and the number of walks.
+
+### Held-out confirmation
+
+Job 20377 ran 30 new histories per qualifying family with 100 additional
+evaluations. Differences are seeded minus the listed reference. The intervals
+use 5,000 paired bootstrap resamples per family. Final regret is the best
+evaluated latent loss in original units. The gate uses the upper area bound
+against general, which must be below +0.02.
+
+| Family | Reference | Area change | Paired 95% interval | Final regret change | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Boundary | General | +0.0037 | [−0.0014, +0.0091] | +0.00038 | 10.65× |
+| Multimodal | General | +0.0191 | [−0.0090, +0.0464] | +0.00135 | 11.87× |
+| Boundary | Dense | −0.0023 | [−0.0094, +0.0041] | +0.00036 | 0.68× |
+| Multimodal | Dense | +0.0009 | [−0.0308, +0.0321] | +0.00018 | 0.74× |
+
+Boundary cleared the margin even though its mean final regret was higher.
+The multimodal interval allows a larger regression than the margin.
+Neither comparison with dense establishes a quality advantage.
+
+Speedup is the reciprocal of the median paired ratio of median suggestion
+latencies. Seeded p95 latency was 7.9% and 6.8% of general on boundary and
+multimodal respectively. It allocated about 93–94% fewer bytes than general
+and about 6% more than dense. JVM execution order affected these timings.
+Across the two confirmation families, the median general-to-seeded latency
+ratio ranged from 4.8× when seeded ran first to 19.8× when general ran first.
+Treat the ratios as end-to-end results for this rotating-order design.
+
+Both jobs ran on Linux ARM64 with JDK 25. An independent trace audit
+recomputed latent losses, incumbent updates, normalized areas, checkpoint
+regret and work totals for 5,250 screening and 18,000 confirmation suggestions.
+Every coordinate was within bounds. No arm repeated a decoded point in the
+same study, including the eight initial observations.
