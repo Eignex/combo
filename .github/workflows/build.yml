@@ -70,7 +70,7 @@ jobs:
 
       # One task graph shares compilation and analysis between checks and documentation lint.
       - name: Run checks and documentation lint with coverage
-        run: ./gradlew check lintDocs koverXmlReport :combo-bench:installDist
+        run: ./gradlew check lintDocs koverXmlReport :combo-bench:smoke
 
       - name: Verify Kotlin sources are unchanged
         run: git diff --exit-code -- '*.kt' '*.kts'

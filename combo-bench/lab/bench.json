@@ -1,22 +1,8 @@
 {
   "main": "com.eignex.combo.bench.LabAdapterKt",
-  "classpath": [
-    "combo-bench/build/install/combo-bench/lib/*"
-  ],
-  "buildTasks": [
-    ":combo-bench:installDist",
-    ":combo-bench:prepareDiagnosticFixtures"
-  ],
-  "jvmArgs": [
-    "-Xmx1g",
-    "--enable-native-access=ALL-UNNAMED",
-    "--add-modules=jdk.incubator.vector"
-  ],
-  "runtime": {
-    "java": 25
-  },
-  "planInputs": [
-    "combo-bench/build/install/combo-bench/lib",
-    "combo-bench/build/fixtures/gp-fitting-validation.csv.gz"
-  ]
+  "classpath": ["combo-bench/build/install/combo-bench/lib/*"],
+  "buildTasks": [":combo-bench:installDist"],
+  "jvmArgs": ["-Xmx1g", "--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector"],
+  "runtime": {"java": 25},
+  "planInputs": ["combo-bench/build/install/combo-bench/lib"]
 }

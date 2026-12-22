@@ -6,7 +6,7 @@
   },
   "vcpus": 8,
   "bench": {
-    "manifest": "combo-bench/lab/bench.json",
+    "manifest": "combo-bench/lab/historical.json",
     "request": {
       "parameters": {
         "study": "fitting",

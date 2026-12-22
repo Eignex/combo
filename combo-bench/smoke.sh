@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Run via :combo-bench:smoke with the installed adapter and Gradle's JDK.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+pair=combo-bench/lab/pair.sh
+bench=combo-bench/build/install/combo-bench/bin/combo-bench
+
+"$pair" quadratic,noisy main feature gp |
+  jq -e '.repeats == 3 and .repeatOrder == "pass" and
+    [.configs[].ref] == ["main","feature"] and [.configs[]."param.algorithms"] == ["gp","gp"] and
+    .bench.request.parameters == {workloads:"quadratic,noisy"} and (has("tags") | not)' >/dev/null
+"$pair" all main feature |
+  jq -e '.bench.request.parameters == {} and
+    all(.configs[]; ."param.algorithms" == "gp,forest,random")' >/dev/null
+if "$pair" noisy,noisy main feature >/dev/null 2>&1; then exit 1; fi
+if "$pair" all main feature typo >/dev/null 2>&1; then exit 1; fi
+
+# Only the historical campaigns need the archived input.
+jq -se '.[0].buildTasks == [":combo-bench:installDist"] and
+  (.[0] | .buildTasks += [":combo-bench:prepareDiagnosticFixtures"] |
+    .planInputs += ["combo-bench/build/fixtures/gp-fitting-validation.csv.gz"]) == .[1]' \
+  combo-bench/lab/bench.json combo-bench/lab/historical.json >/dev/null
+jq -se 'all(.[]; .bench.manifest == (if .bench.request.parameters.phase == "historical"
+  then "combo-bench/lab/historical.json" else "combo-bench/lab/bench.json" end))' \
+  combo-bench/lab/campaigns/*.json >/dev/null
+
+out=$(mktemp -d combo-bench/build/smoke.XXXXXX)
+"$pair" smoke main main gp forest > "$out/pair.json"
+jq -e '.repeats == 1 and .bench.manifest == "combo-bench/lab/bench.json" and
+  [.configs[]."param.algorithms"] == ["gp","forest"]' "$out/pair.json" >/dev/null
+"$bench" describe | jq -e '.id == "combo-bench"' >/dev/null
+for arm in baseline candidate; do
+  jq --arg arm "$arm" '.bench.request.parameters as $shared | .configs[] | select(.label == $arm) |
+    {parameters: ($shared + {algorithms: ."param.algorithms"})}' "$out/pair.json" > "$out/$arm.json"
+  "$bench" plan "$out/$arm.json" | jq -e '.cases | select(length == 1) | .[0]' > "$out/$arm-case.json"
+  "$bench" run "$out/$arm-case.json" "$out/$arm"
+  jq -e --slurpfile request "$out/$arm.json" '
+    .status == "success" and .caseId == "quadratic/3/1" and
+    any(.metrics[]; .name == ($request[0].parameters.algorithms + ".evaluations") and .value == 4)
+  ' "$out/$arm/result.json" >/dev/null
+done
+echo "Local smoke results in $out"
