@@ -49,6 +49,15 @@ tasks.test {
     jvmArgs(numericalJvmArgs)
 }
 
+tasks.register<Exec>("smoke") {
+    val benchJava = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) }
+    group = "verification"
+    description = "Check paired requests and run a small case through the installed Lab adapter."
+    dependsOn("installDist")
+    commandLine("bash", "smoke.sh")
+    doFirst { environment("JAVA_HOME", benchJava.get().metadata.installationPath.asFile) }
+}
+
 // Historical measurements are inputs to a frozen-history audit, never checked-in result archives.
 tasks.register("prepareDiagnosticFixtures") {
     val destination = layout.buildDirectory.file("fixtures/gp-fitting-validation.csv.gz")

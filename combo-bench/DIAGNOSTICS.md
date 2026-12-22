@@ -51,8 +51,9 @@ never adds mutable files to the prepared source archive: accepted build/archive
 reuse must not depend on which study happened to plan first. The historical gzip
 is created by the build task and declared as a SHA-pinned `BenchInput`; workers
 verify that existing prepared input after relocation.
-The manifest keys planner reuse on the installed jars and pinned history archive, so changing snapshot bytes cannot silently reuse a stale plan. The case also freezes every selection parameter and a digest of the installed JVM
-classpath jars. Runtime captures retain individual jar hashes, JVM identity and
+Both manifests key plan reuse on the installed jars. The historical manifest
+also includes the pinned archive. Each case freezes its selection parameters
+and a digest of the installed JVM classpath jars. Runtime captures retain individual jar hashes, JVM identity and
 Koblas kernel identity. The lab's accepted preparation and execution receipts
 supply source/build and physical-worker identities. A mutable Maven snapshot name
 alone is not sufficient evidence: preserve the actual prepared bytes and hashes.
@@ -223,14 +224,27 @@ prepared inputs and actual runtime identities in the lab and linked issue receip
 
 ## Running
 
-Build the launcher, then use `describe`, `plan` and `run` as in the module README.
-For historical plans first run `./gradlew :combo-bench:prepareDiagnosticFixtures`.
-Committed recipes under `lab/campaigns/` are requests, not result archives. Replace
-their `base.ref` with the tested full commit SHA and submit through the maintained
-HTTP client's `lab run REQUEST.json`. Keep fetched evidence under ignored build
-output. Run fitting/noise development diagnostics before untouched fresh seeds;
-evaluate uncertainty after those findings. No throughput claim follows from a
-single cold JVM or a small synthetic suite.
+Choose a [campaign](lab/campaigns/) and a pushed commit. The two historical fitting
+recipes use [historical.json](lab/historical.json) to prepare the checksum-pinned
+archive. All other studies use [bench.json](lab/bench.json).
+
+```sh
+mkdir -p combo-bench/build
+jq --arg ref "$(git rev-parse HEAD)" '.base.ref = $ref' \
+  combo-bench/lab/campaigns/noise-validation.json > combo-bench/build/study.json
+lab run combo-bench/build/study.json
+```
+
+For local planning on JDK 25, build the adapter and extract the request from the
+recipe. Add `:combo-bench:prepareDiagnosticFixtures` to the Gradle invocation for
+`phase=historical` only.
+
+```sh
+./gradlew :combo-bench:installDist
+BENCH=combo-bench/build/install/combo-bench/bin/combo-bench
+jq '.bench.request' combo-bench/build/study.json > combo-bench/build/request.json
+"$BENCH" plan combo-bench/build/request.json > combo-bench/build/plan.json
+```
 
 Analyze the coordinator's accepted-case snapshot reproducibly:
 
