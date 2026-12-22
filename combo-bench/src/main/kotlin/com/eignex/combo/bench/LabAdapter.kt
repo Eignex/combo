@@ -36,21 +36,25 @@ internal object ComboLabSuite : BenchSuite {
     private val algorithms = setOf("gp", "forest", "random")
     private val options = setOf("workloads", "algorithms", "seeds", "repetitions", "budget", "smoke", "memory-mib", "timeout-seconds")
 
-    override fun describe() = BenchDescriptor("combo-bench", "Paired synthetic Bayesian optimization with evaluation traces")
+    override fun describe() = BenchDescriptor("combo-bench", "Paired Bayesian optimization and contextual bandits with evaluation traces")
 
     override fun plan(request: BenchRequest): List<BenchCase> {
         if ("study" in request.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.plan(request)
         val p = request.parameters
         require(p.keys.all { it in options }) { "Unknown Combo bench parameters: ${p.keys - options}" }
         val smoke = p["smoke"]?.toBooleanStrict() ?: false
-        val selected = selection(p["workloads"] ?: if (smoke) "quadratic" else workloads.joinToString(","), workloads)
-        val arms = selection(p["algorithms"] ?: "gp,forest,random", algorithms)
+        val requested = p["workloads"] ?: if (smoke) "quadratic" else workloads.joinToString(",")
+        val bandit = requested == "bandit" || requested.substringBefore(',') in BanditBench.workloads
+        val selected = if (requested == "bandit") BanditBench.workloads.toList()
+            else selection(requested, if (bandit) BanditBench.workloads else workloads)
+        val arms = if (bandit) selection(p["algorithms"] ?: "linear,online-forest,random", BanditBench.algorithms)
+            else selection(p["algorithms"] ?: "gp,forest,random", algorithms)
         val seeds = (p["seeds"] ?: if (smoke) "3" else "3,11,19,29,43,61").split(',').map {
             requireNotNull(it.toIntOrNull()) { "seeds must contain integers" }
         }
         require(seeds.distinct().size == seeds.size) { "Duplicate seed" }
         val repetitions = positive(p, "repetitions", 1)
-        val budget = positive(p, "budget", if (smoke) 4 else 32)
+        val budget = positive(p, "budget", if (smoke) 4 else if (bandit) 256 else 32)
         val memory = positive(p, "memory-mib", 2048)
         require(memory >= 2048) { "memory-mib must be at least 2048 for the 1 GiB JVM heap" }
         val resources = BenchResources(1, memory.toLong(), positive(p, "timeout-seconds", 600).toLong())
@@ -93,6 +97,11 @@ internal object ComboLabSuite : BenchSuite {
         val arms = p.getValue("algorithms").split(',')
         val offset = (repetition - 1) % arms.size
         for (algorithm in arms.drop(offset) + arms.take(offset)) {
+            if (p.getValue("workload") in BanditBench.workloads) {
+                metrics += BanditBench.run(p.getValue("workload"), algorithm, p.getValue("seed").toInt(),
+                    p.getValue("budget").toInt(), report)
+                continue
+            }
             val problem = workload(p.getValue("workload"))
             val projection = SearchTransform(problem.space)
             val seed = p.getValue("seed").toInt()
