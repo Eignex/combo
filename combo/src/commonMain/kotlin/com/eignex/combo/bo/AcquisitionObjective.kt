@@ -18,8 +18,9 @@ import kotlin.random.Random
 // A box has no discrete columns or constraints and all coordinates are binary64.
 private class BoxKey(sample: Sample) {
     val values = sample.reals.also { x -> for (i in x.indices) if (x[i] == 0.0) x[i] = 0.0 }
+    private val hash = values.contentHashCode()
     override fun equals(other: Any?) = other is BoxKey && values.contentEquals(other.values)
-    override fun hashCode() = values.contentHashCode()
+    override fun hashCode() = hash
 }
 
 // One memo per frozen acquisition. In particular, Klause's scalar confirmation of a batch
@@ -34,7 +35,8 @@ internal class AcquisitionObjective(
     var limit: Int,
 ) : BatchObjective, SelectiveObjective {
     private val excluded = request.excluded.mapTo(mutableSetOf(), ::key)
-    private val costs = mutableMapOf<Any, Double>()
+    private val costs = HashMap<Any, Double>(minOf(limit, 1024))
+    private val unitBox = box?.all { it.min == 0.0 && it.max == 1.0 } == true
     val evaluations get() = costs.size
     var attempts = 0
         private set
@@ -61,7 +63,7 @@ internal class AcquisitionObjective(
 
     private fun valid(sample: Sample) = validator.valid(sample) && projection.space.matches(sample, request.context)
 
-    override fun admits(sample: Sample) = key(sample) !in excluded
+    override fun admits(sample: Sample) = excluded.isEmpty() || key(sample) !in excluded
 
     override fun evaluate(sample: Sample): Double =
         costs[key(sample)] ?: DoubleArray(1).also { evaluateBatch(listOf(sample), it) }[0]
@@ -69,14 +71,17 @@ internal class AcquisitionObjective(
     override fun evaluateBatch(samples: List<Sample>, scores: DoubleArray) {
         attempts += samples.size
         val keys = samples.map(::key)
-        val fresh = linkedMapOf<Any, DoubleArray>()
+        val fresh = LinkedHashMap<Any, DoubleArray>(samples.size)
         for (i in samples.indices) {
             if (costs.size + fresh.size >= limit) break
             val key = keys[i]
             if (key in costs || key in fresh) continue
             if (box != null) {
                 val x = (key as BoxKey).values
-                fresh[key] = DoubleArray(box.size) { j -> (x[j] - box[j].min) / (box[j].max - box[j].min) }
+                // ofRows copies the coordinates into its own matrix storage.
+                fresh[key] = if (unitBox) x else DoubleArray(box.size) { j ->
+                    (x[j] - box[j].min) / (box[j].max - box[j].min)
+                }
             } else {
                 // Engines may probe infeasible states. Never feed one to a user encoder.
                 val sample = source(samples[i])

@@ -32,7 +32,7 @@ internal fun boxDomains(projection: FeatureEncoder<Vector>): List<NumericDomain>
 }
 
 internal fun Sample.representable(box: List<NumericDomain>): Boolean {
-    if (numRealVars != box.size || bools.isNotEmpty() || numIntVars != 0 ||
+    if (numRealVars != box.size || numBoolVars != 0 || numIntVars != 0 ||
         algebraicReals != null || symbolicReals != null
     ) return false
     val exact = exactReals

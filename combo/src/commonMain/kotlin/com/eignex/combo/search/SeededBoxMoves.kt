@@ -12,13 +12,14 @@ import com.eignex.klause.localsearch.movesource.Phase
 import com.eignex.klause.localsearch.movesource.Pool
 import com.eignex.klause.localsearch.strategy.Cbls
 import com.eignex.klause.propagation.BakedProblem
+import com.eignex.klause.solver.Sample
 
 // Keep the scoring, feasible acceptance and schedule axes of CBLS. A short scan lets the
 // walk commit improvements even when a full coordinate ladder would consume the budget.
 internal fun seededBoxSolver(
     problem: BakedProblem,
     box: List<NumericDomain>,
-    seeds: List<DoubleArray>,
+    seeds: List<Sample>,
     neighbors: Int,
 ): LocalSearchSolver {
     val source = ConfiguredSource(SeededBoxMoves(box, seeds, neighbors))
@@ -27,45 +28,73 @@ internal fun seededBoxSolver(
 
 private class SeededBoxMoves(
     private val box: List<NumericDomain>,
-    private val seeds: List<DoubleArray>,
+    seeds: List<Sample>,
     private val neighbors: Int,
 ) : MoveSource {
     override val id = MoveSourceId("seeded-box")
     override val phase = Phase.Feasible
     override val pool = Pool.ScoreOnly
 
+    private val unitBox = box.all { it.min == 0.0 && it.max == 1.0 }
+    private val current = DoubleArray(box.size)
+    private val peers = seeds.map { seed ->
+        // Sample exports a copy. Normalize that copy once for all scans and starts.
+        val values = seed.reals
+        if (!unitBox) {
+            for (j in values.indices) values[j] = unit(j, values[j])
+        }
+        values
+    }
+
+    private fun unit(j: Int, x: Double): Double {
+        val domain = box[j]
+        return (x - domain.min) / (domain.max - domain.min)
+    }
+
+    private fun decode(j: Int, x: Double): Double = when {
+        x <= 0.0 -> box[j].min
+        x >= 1.0 -> box[j].max
+        unitBox -> x
+        else -> box[j].fromUnit(x)
+    }
+
     override fun generate(state: LocalSearchState, sink: MoveSink) {
         val rng = state.rng
-        fun unit(j: Int, x: Double) = (x - box[j].min) / (box[j].max - box[j].min)
+        // Every move in this scan reads the same assignment.
+        for (j in current.indices) {
+            val x = state.assignment.realValue(j)
+            current[j] = if (unitBox) x else unit(j, x)
+        }
         // Probe both faces at the start and every four accepted moves. Probing at every
         // step crowds out interior refinement. Skip any endpoint we're already on.
         var remaining = neighbors
         if (neighbors >= 4 && state.step % 4L == 0L) {
             val j = rng.nextInt(box.size)
-            val current = state.assignment.realValue(j)
-            if (current != box[j].min) {
+            val value = state.assignment.realValue(j)
+            if (value != box[j].min) {
                 sink.addRealSet(j, box[j].min)
                 remaining--
             }
-            if (current != box[j].max) {
+            if (value != box[j].max) {
                 sink.addRealSet(j, box[j].max)
                 remaining--
             }
         }
         repeat(remaining) { index ->
-            if (index % 2 == 0 && seeds.isNotEmpty()) {
-                val peer = seeds[rng.nextInt(seeds.size)]
+            if (index % 2 == 0 && peers.isNotEmpty()) {
+                val peer = peers[rng.nextInt(peers.size)]
                 val weight = if (index == 0) 0.5 else rng.nextDouble()
-                sink.addCompound(List(box.size) { j ->
-                    val x = unit(j, state.assignment.realValue(j))
-                    val next = x + weight * (unit(j, peer[j]) - x)
-                    Move.RealSet(j, box[j].fromUnit(next.coerceIn(0.0, 1.0)))
-                })
+                fun interpolate(j: Int) = decode(j, current[j] + weight * (peer[j] - current[j]))
+                if (box.size == 1) {
+                    sink.addRealSet(0, interpolate(0))
+                } else {
+                    sink.addCompound(List(box.size) { j -> Move.RealSet(j, interpolate(j)) })
+                }
             } else {
                 val j = rng.nextInt(box.size)
                 val radius = if (index % 4 == 1) 0.25 else 0.05
-                val next = unit(j, state.assignment.realValue(j)) + rng.nextDouble(-radius, radius)
-                sink.addRealSet(j, box[j].fromUnit(next.coerceIn(0.0, 1.0)))
+                val next = current[j] + rng.nextDouble(-radius, radius)
+                sink.addRealSet(j, decode(j, next))
             }
         }
     }

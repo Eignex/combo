@@ -82,7 +82,7 @@ class KlauseAcquisitionOptimizer(
         val candidates = mutableListOf<Sample>()
         ranked.firstOrNull(objective::admits)?.let(candidates::add)
         if (localSteps > 0 && objective.evaluations < evaluations) {
-            val geometry = domains?.takeIf { bounds ->
+            val geometry = box ?: domains?.takeIf { bounds ->
                 request.context === Context.Empty && ranked.all { it.representable(bounds) }
             }
             candidates += refine(objective, request.context, ranked, geometry, random)
@@ -128,7 +128,7 @@ class KlauseAcquisitionOptimizer(
             ).assignment?.let(candidates::add)
         } else {
             val solver = if (box == null) LocalSearchSolver(problem) else {
-                seededBoxSolver(problem, box, ranked.map { it.reals }, neighbors)
+                seededBoxSolver(problem, box, ranked, neighbors)
             }
             val initial = ranked.take(starts).ifEmpty { listOf(null) }
             for ((i, start) in initial.withIndex()) {
