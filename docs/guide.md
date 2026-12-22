@@ -775,6 +775,40 @@ val optimizer = BayesianOptimizer(
   `SuggestionPolicy` can bypass modeling entirely; `StudyRunner` and
   `RandomSuggestionPolicy` provide a feasible random-search baseline.
 
+For independent real variables on finite linear intervals, try the experimental
+batched search by passing it explicitly. Both the GP and forest surrogates work
+with this constructor.
+
+```kotlin
+val projection = SearchTransform(space)
+val search = BoxAcquisitionOptimizer(
+    projection,
+    strategy = BoxSearchStrategy.Multistart,
+    evaluations = 448,
+    batchSize = 64,
+)
+val optimizer = BayesianOptimizer(
+    projection,
+    GaussianProcessSurrogate(),
+    acquisitionOptimizer = search,
+)
+```
+
+The score limit includes historical guides. A guide can seed a walk even when
+the repeat policy excludes it. The optimizer deduplicates decoded assignments
+and checks the finalist against the original Klause problem. A miss means the
+search exhausted its budget. It says nothing about infeasibility.
+
+The alternatives are `BoxSearchStrategy.Uniform` and `BoxSearchStrategy.Population`.
+`search.lastFallbackReason` is null after a dense search. A context, constraint,
+custom encoder, unsupported coordinate or unknown acquisition delegates to
+general search before drawing random numbers. Expected improvement and posterior
+mean implement `PointwiseAcquisition`. Only opt a custom scorer into this interface
+if scores are independent of evaluation order and batch composition. Joint
+acquisition search has its own optimizer. The default constructors and custom
+witness providers retain their existing behavior. To force general search,
+pass `LocalAndRandomSearch` directly or omit the experimental optimizer.
+
 `SearchTransform` normalizes numeric base coordinates into [0, 1] using declared
 scale geometry. Presence and nominal indicators retain their Boolean slots, and
 inactive values are masked. It has no interaction columns or linear-model dependency.

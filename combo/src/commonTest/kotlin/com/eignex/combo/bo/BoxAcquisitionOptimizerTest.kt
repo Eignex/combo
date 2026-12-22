@@ -5,6 +5,7 @@ import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.DecisionSpace
 import com.eignex.combo.decisions.DecisionSpaceDef
+import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.Scale
 import com.eignex.combo.decisions.compileSpace
 import com.eignex.combo.decisions.context
@@ -14,6 +15,7 @@ import com.eignex.klause.schema.eq
 import com.eignex.klause.schema.plus
 import com.eignex.klause.solver.Sample
 import com.eignex.util.linalg.DenseVector
+import com.eignex.util.linalg.Vector
 import com.eignex.util.numbers.BigFraction
 import kotlin.random.Random
 import kotlin.test.Test
@@ -85,9 +87,18 @@ class BoxAcquisitionOptimizerTest {
         verify(given.compileSpace(), request, linear)
         verify(box(), request, linear)
         verify(box(), empty, Acquisition { error("unknown acquisition must not be evaluated") })
-        val third = BigFraction.ONE / BigFraction.ofDouble(3.0)!!
+        val third = BigFraction.ofDouble(3.0)!!.reciprocal()
         val exact = Sample(booleanArrayOf(), longArrayOf(), doubleArrayOf(third.toDouble()), exactReals = listOf(third))
         verify(box(), AcquisitionRequest(Context.Empty, listOf(exact), emptyList()), linear)
+    }
+
+    @Test
+    fun `custom projection retains its supplied general optimizer`() {
+        val projection = object : FeatureEncoder<Vector> by SearchTransform(box()) {}
+        val sentinel = CandidateSelection(null, WitnessTermination.BudgetExhausted, 33)
+        val search = BoxAcquisitionOptimizer(projection, fallback = AcquisitionOptimizer { _, _, _ -> sentinel })
+        assertTrue(search.maximize(linear, empty, Random(5)) === sentinel)
+        assertNotNull(search.lastFallbackReason)
     }
 
     @Test

@@ -24,6 +24,30 @@ class HybridDescentSessionTest {
     private fun point(a: Boolean, b: Boolean, count: Long = 0L) = Sample(booleanArrayOf(a, b), longArrayOf(count))
 
     @Test
+    fun `refresh moves a duplicate to the back before bounded eviction`() {
+        val session = HybridDescentSession(
+            Space().compileSpace(),
+            propose = { _, _, _ -> error("anchors only") },
+            backtrack = { _, _ -> error("no escalation") },
+            candidateBatchSize = 1,
+            poolCapacity = 2,
+        )
+        val old = point(false, false)
+        val refreshed = point(false, false)
+        val evicted = point(true, false)
+        val newest = point(true, true)
+        val batch = session.witnesses(
+            WitnessRequest(2, anchors = listOf(old, evicted, refreshed, newest), maxAttempts = 0),
+            Random(8),
+        )
+        assertEquals(setOf(refreshed, newest), batch.witnesses.toSet())
+        assertSame(refreshed, batch.witnesses.single { it == old })
+        val eligible = session.witnesses(WitnessRequest(2, exclude = listOf(old), maxAttempts = 0), Random(8))
+        assertEquals(listOf(newest), eligible.witnesses)
+        assertEquals(WitnessTermination.BudgetExhausted, eligible.termination)
+    }
+
+    @Test
     fun `compatible branches reuse witnesses without solving again`() {
         val space = Space().compileSpace()
         var calls = 0

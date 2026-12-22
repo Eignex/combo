@@ -663,6 +663,23 @@ public final class com/eignex/combo/bo/BenchmarkResult {
 	public final fun getSimpleRegret ()Lcom/eignex/util/linalg/Vector;
 }
 
+public final class com/eignex/combo/bo/BoxAcquisitionOptimizer : com/eignex/combo/bo/AcquisitionOptimizer {
+	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/bo/BoxSearchStrategy;IIILcom/eignex/combo/bo/AcquisitionOptimizer;)V
+	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/bo/BoxSearchStrategy;IIILcom/eignex/combo/bo/AcquisitionOptimizer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLastAttempts ()I
+	public final fun getLastFallbackReason ()Ljava/lang/String;
+	public fun maximize (Lcom/eignex/combo/bo/Acquisition;Lcom/eignex/combo/bo/AcquisitionRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
+}
+
+public final class com/eignex/combo/bo/BoxSearchStrategy : java/lang/Enum {
+	public static final field Multistart Lcom/eignex/combo/bo/BoxSearchStrategy;
+	public static final field Population Lcom/eignex/combo/bo/BoxSearchStrategy;
+	public static final field Uniform Lcom/eignex/combo/bo/BoxSearchStrategy;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/eignex/combo/bo/BoxSearchStrategy;
+	public static fun values ()[Lcom/eignex/combo/bo/BoxSearchStrategy;
+}
+
 public final class com/eignex/combo/bo/CandidateSelection {
 	public fun <init> (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/shared/WitnessTermination;I)V
 	public final fun getEvaluations ()I
@@ -1359,6 +1376,9 @@ public final synthetic class com/eignex/combo/bo/PendingTrialState$$serializer :
 
 public final class com/eignex/combo/bo/PendingTrialState$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public abstract interface class com/eignex/combo/bo/PointwiseAcquisition : com/eignex/combo/bo/Acquisition {
 }
 
 public final class com/eignex/combo/bo/PosteriorMean : com/eignex/combo/bo/AcquisitionFactory {
