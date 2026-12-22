@@ -64,6 +64,19 @@ class NativeProblemTest {
     }
 
     @Test
+    fun `native witness search keeps symbolic pins when sampling free decisions`() {
+        val problem = ProblemJson.default.decodeFromString("""{"bools":1,"reals":[{}]}""")
+        val space = CompiledDecisionSpace.fromProblem(problem)
+        val search = HybridDescentSession.klause(space, candidateBatchSize = 1)
+        for (text in listOf("""{"exp":"1"}""", """{"pi":{}}""")) {
+            val value = ExactRealJson.decodeFromString(text)
+            val given = context { set(SourceRealId(0), value) }
+            val batch = search.witnesses(WitnessRequest(1, maxAttempts = 1, context = given), Random(42))
+            assertEquals(0, batch.witnesses.single().exactRealValue(0).compareExactly(value))
+        }
+    }
+
+    @Test
     fun `exact context matching distinguishes equal Double approximations and setter replacement`() {
         val space = CompiledDecisionSpace.fromProblem(ProblemJson.default.decodeFromString("""{"reals":[{}]}"""))
         val value = ExactRealJson.decodeFromString("""{"exp":"1"}""")
