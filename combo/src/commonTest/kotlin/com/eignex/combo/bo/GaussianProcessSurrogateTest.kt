@@ -7,6 +7,7 @@ import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.DenseVector
 import kotlin.math.exp
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -61,6 +62,61 @@ class GaussianProcessSurrogateTest {
 
         assertEquals(expected.means, actual.means)
         assertEquals(expected.covariance, actual.covariance)
+    }
+
+    @Test
+    fun `anisotropic kernel matches scalar distances on a strided query view`() {
+        val padded = DenseMatrix.ofRows(
+            arrayOf(
+                doubleArrayOf(Double.NaN, Double.NaN, Double.NaN),
+                doubleArrayOf(Double.NaN, -0.5, 1.0),
+                doubleArrayOf(Double.NaN, 0.25, 0.0),
+                doubleArrayOf(Double.NaN, 0.5, 2.0),
+                doubleArrayOf(Double.NaN, Double.NaN, Double.NaN),
+            ),
+        )
+        val query = padded.view(rowOffset = 1, columnOffset = 1, rows = 3, cols = 2)
+        val original = query.copy()
+        for (kernel in GaussianKernel.entries) {
+            val config = fixed.copy(kernel = kernel, signalVariance = 1.5, lengthScales = listOf(0.5, 2.0))
+            val prior = fit(data(DenseMatrix.zero(0, 2), doubleArrayOf()), config)
+            val joint = prior.predictJoint(query)
+            val cross = prior.jointPosterior(query.view(rows = 2)).predict(query).crossCovariance
+            for (i in 0 until query.rows) {
+                for (j in 0 until query.rows) {
+                    val x = (query[i, 0] - query[j, 0]) / 0.5
+                    val y = (query[i, 1] - query[j, 1]) / 2.0
+                    val square = x * x + y * y
+                    val r = sqrt(5.0 * square)
+                    val expected = when (kernel) {
+                        GaussianKernel.Rbf -> 1.5 * exp(-0.5 * square)
+                        GaussianKernel.Matern52 -> 1.5 * (1.0 + r + r * r / 3.0) * exp(-r)
+                    }
+                    assertEquals(expected, joint.covariance[i, j], 1e-14)
+                    if (i < 2) assertEquals(expected, cross[i, j], 1e-14)
+                }
+            }
+        }
+        assertEquals(original, query)
+    }
+
+    @Test
+    fun `prediction leaves fitted factors and borrowed feature storage unchanged`() {
+        val query = rows(Double.NaN, 0.9, 0.3, 0.1, Double.NaN).view(rowOffset = 1, rows = 3)
+        val original = query.copy()
+        val fitted = fit(data(rows(0.0, 0.25, 1.0), doubleArrayOf(-0.5, 1.0, 0.5)))
+        val baseline = fitted.jointPosterior(query.view(rows = 1))
+        val before = baseline.predict(query).crossCovariance.copy()
+        val batch = fitted.predict(query)
+        val joint = fitted.predictJoint(query)
+        for (i in 0 until query.rows) {
+            val scalar = fitted.predict(rows(query[i, 0]))
+            assertEquals(scalar.means[0], batch.means[i], 1e-12)
+            assertEquals(scalar.variances[0], batch.variances[i], 1e-12)
+            assertEquals(joint.covariance[i, i], batch.variances[i], 1e-12)
+        }
+        assertEquals(before, baseline.predict(query).crossCovariance)
+        assertEquals(original, query)
     }
 
     @Test

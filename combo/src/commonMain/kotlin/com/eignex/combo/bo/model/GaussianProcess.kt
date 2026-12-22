@@ -369,32 +369,39 @@ private fun covariance(
     parameters: GaussianProcessParameters,
 ): DenseMatrix {
     val result = DenseMatrix.zero(left.rows, right.rows)
-    for (i in 0 until left.rows) {
-        for (j in 0 until right.rows) {
-            var square = 0.0
-            for (column in 0 until left.cols) {
-                val distance = (left[i, column] - right[j, column]) / parameters.lengthScales[column]
-                square += distance * distance
+    if (left.rows == 0 || right.rows == 0) return result
+    val symmetric = left === right
+    // Accumulate in feature order, traversing each column contiguously. The
+    // result owns its storage, so it can also hold the squared distances.
+    val values = result.values
+    for (j in 0 until right.rows) {
+        val start = j * left.rows
+        val first = if (symmetric) j + 1 else 0
+        for (column in 0 until left.cols) {
+            val scale = parameters.lengthScales[column]
+            val x = right[j, column]
+            val offset = left.offset + column * left.leadingDimension
+            for (i in first until left.rows) {
+                val distance = (left.values[offset + i] - x) / scale
+                values[start + i] += distance * distance
             }
-            result[i, j] = when {
-                !square.isFinite() -> 0.0
-
-                kernel == GaussianKernel.Rbf -> parameters.signalVariance * exp(-0.5 * square)
-
-                else -> {
-                    val radius = sqrt(5.0) * sqrt(square)
-                    if (radius > 745.0) {
-                        0.0
-                    } else {
-                        parameters.signalVariance * (1.0 + radius + radius * radius / 3.0) * exp(
-                            -radius,
-                        )
-                    }
-                }
-            }
+        }
+        if (symmetric) values[start + j] = parameters.signalVariance
+        for (i in first until left.rows) {
+            val value = kernelValue(values[start + i], kernel, parameters.signalVariance)
+            values[start + i] = value
+            if (symmetric) values[i * left.rows + j] = value
         }
     }
     return result
+}
+
+private fun kernelValue(square: Double, kernel: GaussianKernel, variance: Double): Double {
+    if (!square.isFinite()) return 0.0
+    if (kernel == GaussianKernel.Rbf) return variance * exp(-0.5 * square)
+    val radius = sqrt(5.0) * sqrt(square)
+    if (radius > 745.0) return 0.0
+    return variance * (1.0 + radius + radius * radius / 3.0) * exp(-radius)
 }
 
 private fun stabilized(
