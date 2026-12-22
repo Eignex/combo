@@ -7,10 +7,8 @@ import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.DecisionSpace
 import com.eignex.combo.decisions.context
 import com.eignex.combo.shared.ContextualLearner
+import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
-import com.eignex.klause.backtrack.BacktrackParams
-import com.eignex.klause.backtrack.BacktrackSolver
-import com.eignex.klause.propagation.bake
 import com.eignex.klause.schema.ge
 import com.eignex.kumulant.schema.spec.BayesianRegression
 import com.eignex.kumulant.stat.regression.glm.MultivariateGaussian
@@ -45,7 +43,6 @@ internal object BanditBench {
             "forest-conservative" -> RandomForestBandit.build(space, randomSeed = seed, config = RegressionTreeConfig(tau = 0.05))
             "linear-low", "linear-tight", "linear-shrink" -> {
                 val projection = LinearFeatureProjection(space)
-                val solver = BacktrackSolver(space.problem.bake())
                 val variance = when (algorithm) {
                     "linear-tight" -> 0.1
                     "linear-shrink" -> 0.01
@@ -55,9 +52,7 @@ internal object BanditBench {
                     BayesianRegression(projection.featureSize, priorVariance = variance),
                     MultivariateGaussian, exploration = if (algorithm == "linear-low") 0.25 else 1.0,
                 )
-                learning.materialize(projection, { objective, pins ->
-                    solver.minimize(objective, BacktrackParams(maxDecisions = 100_000, assumptions = pins)).assignment
-                }, seed, maximize = true)
+                StreamingLinearOptimizer.build(space, HybridDescentSession.klause(space), learning, seed = seed)
             }
             else -> error("Unknown policy: $algorithm")
         }

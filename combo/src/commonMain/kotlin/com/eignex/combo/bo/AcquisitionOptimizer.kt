@@ -1,18 +1,19 @@
 package com.eignex.combo.bo
 
+import com.eignex.combo.decisions.AssignmentKey
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
+import com.eignex.combo.decisions.SolverCoordinateLayout
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.unframed
-import com.eignex.combo.shared.SolverCoordinateLayout
+import com.eignex.combo.search.WitnessValidator
+import com.eignex.combo.search.interpolateWitness
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.shared.assignmentKey
-import com.eignex.combo.shared.interpolateWitness
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions
@@ -127,8 +128,8 @@ class LocalAndRandomSearch(
             ),
             random,
         )
-        val explored = linkedMapOf<com.eignex.combo.shared.AssignmentKey, Sample>()
-        val scored = linkedMapOf<com.eignex.combo.shared.AssignmentKey, ScoredPoint>()
+        val explored = linkedMapOf<AssignmentKey, Sample>()
+        val scored = linkedMapOf<AssignmentKey, ScoredPoint>()
         var evaluations = 0
         var best: Sample? = null
         var bestScore = Double.NEGATIVE_INFINITY

@@ -4,8 +4,8 @@ import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
-import com.eignex.combo.shared.SolverCoordinateLayout
-import com.eignex.combo.shared.WitnessValidator
+import com.eignex.combo.decisions.SolverCoordinateLayout
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.klause.solver.Sample
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector

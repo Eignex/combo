@@ -1,4 +1,4 @@
-package com.eignex.combo.shared
+package com.eignex.combo.search
 
 import com.eignex.klause.solver.Sample
 import com.eignex.util.numbers.BigFraction

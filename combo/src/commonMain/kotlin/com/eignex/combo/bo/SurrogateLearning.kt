@@ -3,7 +3,7 @@ package com.eignex.combo.bo
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
-import com.eignex.combo.shared.LearningFeedback
+import com.eignex.combo.learning.LearningFeedback
 import com.eignex.klause.solver.Sample
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.SeriesStat

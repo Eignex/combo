@@ -3,9 +3,9 @@ package com.eignex.combo.bo
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
+import com.eignex.combo.decisions.assignmentKey
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.skema.SchemaJson
 
 /** Frozen study input for one suggestion round. Pending outcomes are not training observations. */

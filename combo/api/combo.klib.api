@@ -326,6 +326,17 @@ abstract interface <#A: com.eignex.combo.shared/LearnerData> com.eignex.combo.sh
     open fun trainAll(kotlin.collections/List<com.eignex.combo.decisions/BanditSample>, kotlin/DoubleArray, kotlin/DoubleArray? = ...) // com.eignex.combo.shared/PredictionLearner.trainAll|trainAll(kotlin.collections.List<com.eignex.combo.decisions.BanditSample>;kotlin.DoubleArray;kotlin.DoubleArray?){}[0]
 }
 
+abstract interface <#A: kotlin/Any?> com.eignex.combo.learning/Checkpointable { // com.eignex.combo.learning/Checkpointable|null[0]
+    abstract fun exportState(): #A // com.eignex.combo.learning/Checkpointable.exportState|exportState(){}[0]
+    abstract fun restoreState(#A) // com.eignex.combo.learning/Checkpointable.restoreState|restoreState(1:0){}[0]
+    abstract fun validateState(#A) // com.eignex.combo.learning/Checkpointable.validateState|validateState(1:0){}[0]
+}
+
+abstract interface <#A: kotlin/Any?> com.eignex.combo.learning/MergeableEvidence { // com.eignex.combo.learning/MergeableEvidence|null[0]
+    abstract fun exportData(): #A // com.eignex.combo.learning/MergeableEvidence.exportData|exportData(){}[0]
+    abstract fun mergeData(#A) // com.eignex.combo.learning/MergeableEvidence.mergeData|mergeData(1:0){}[0]
+}
+
 abstract interface <#A: out kotlin/Any?> com.eignex.combo.decisions/FeatureEncoder { // com.eignex.combo.decisions/FeatureEncoder|null[0]
     abstract val featureSize // com.eignex.combo.decisions/FeatureEncoder.featureSize|{}featureSize[0]
         abstract fun <get-featureSize>(): kotlin/Int // com.eignex.combo.decisions/FeatureEncoder.featureSize.<get-featureSize>|<get-featureSize>(){}[0]
@@ -553,7 +564,7 @@ final class <#A: com.eignex.klause.solver/SolverParams> com.eignex.combo.shared/
     final fun sample(kotlin.random/Random): com.eignex.klause.solver/Sample? // com.eignex.combo.shared/KlauseDescentSession.sample|sample(kotlin.random.Random){}[0]
 }
 
-final class <#A: com.eignex.kumulant.core/Result> com.eignex.combo.bandit/ListBandit : com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/Learner<com.eignex.combo.bandit/ListBanditData> { // com.eignex.combo.bandit/ListBandit|null[0]
+final class <#A: com.eignex.kumulant.core/Result> com.eignex.combo.bandit/ListBandit : com.eignex.combo.learning/Checkpointable<com.eignex.combo.bandit/ListBanditState>, com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/Learner<com.eignex.combo.bandit/ListBanditData> { // com.eignex.combo.bandit/ListBandit|null[0]
     constructor <init>(kotlin.collections/List<com.eignex.klause.solver/Sample>, com.eignex.kumulant.bandit.univariate/BanditPolicy<#A>, com.eignex.combo.decisions/CompiledDecisionSpace, kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ...) // com.eignex.combo.bandit/ListBandit.<init>|<init>(kotlin.collections.List<com.eignex.klause.solver.Sample>;com.eignex.kumulant.bandit.univariate.BanditPolicy<1:0>;com.eignex.combo.decisions.CompiledDecisionSpace;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?){}[0]
 
     final val maximize // com.eignex.combo.bandit/ListBandit.maximize|{}maximize[0]
@@ -572,16 +583,19 @@ final class <#A: com.eignex.kumulant.core/Result> com.eignex.combo.bandit/ListBa
     final fun chooseOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit/ListBandit.chooseOrThrow|chooseOrThrow(){}[0]
     final fun chooseOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit/ListBandit.chooseOrThrow|chooseOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun exportData(): com.eignex.combo.bandit/ListBanditData // com.eignex.combo.bandit/ListBandit.exportData|exportData(){}[0]
+    final fun exportState(): com.eignex.combo.bandit/ListBanditState // com.eignex.combo.bandit/ListBandit.exportState|exportState(){}[0]
     final fun importData(com.eignex.combo.bandit/ListBanditData) // com.eignex.combo.bandit/ListBandit.importData|importData(com.eignex.combo.bandit.ListBanditData){}[0]
     final fun optimalOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit/ListBandit.optimalOrThrow|optimalOrThrow(){}[0]
     final fun optimalOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit/ListBandit.optimalOrThrow|optimalOrThrow(com.eignex.combo.decisions.Context){}[0]
+    final fun restoreState(com.eignex.combo.bandit/ListBanditState) // com.eignex.combo.bandit/ListBandit.restoreState|restoreState(com.eignex.combo.bandit.ListBanditState){}[0]
     final fun snapshot(): kotlin.collections/List<#A> // com.eignex.combo.bandit/ListBandit.snapshot|snapshot(){}[0]
     final fun update(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context, kotlin/Double) // com.eignex.combo.bandit/ListBandit.update|update(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context;kotlin.Double){}[0]
     final fun update(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context, kotlin/Double, kotlin/Double = ...) // com.eignex.combo.bandit/ListBandit.update|update(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context;kotlin.Double;kotlin.Double){}[0]
     final fun update(com.eignex.combo.decisions/BanditSample, kotlin/Double, kotlin/Double) // com.eignex.combo.bandit/ListBandit.update|update(com.eignex.combo.decisions.BanditSample;kotlin.Double;kotlin.Double){}[0]
+    final fun validateState(com.eignex.combo.bandit/ListBanditState) // com.eignex.combo.bandit/ListBandit.validateState|validateState(com.eignex.combo.bandit.ListBanditState){}[0]
 }
 
-final class <#A: com.eignex.kumulant.stat.regression.glm/LinearRegressionResult> com.eignex.combo.bandit.glm/LinearBandit : com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bandit.glm/LinearLearnerData> { // com.eignex.combo.bandit.glm/LinearBandit|null[0]
+final class <#A: com.eignex.kumulant.stat.regression.glm/LinearRegressionResult> com.eignex.combo.bandit.glm/LinearBandit : com.eignex.combo.learning/MergeableEvidence<com.eignex.combo.bandit.glm/LinearLearnerData>, com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bandit.glm/LinearLearnerData> { // com.eignex.combo.bandit.glm/LinearBandit|null[0]
     constructor <init>(com.eignex.combo.shared/LinearFeatureProjection, com.eignex.kumulant.core/RegressionStat<#A>, com.eignex.kumulant.stat.regression.glm/LinearPosterior<#A>, kotlin/Double = ..., kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...) // com.eignex.combo.bandit.glm/LinearBandit.<init>|<init>(com.eignex.combo.shared.LinearFeatureProjection;com.eignex.kumulant.core.RegressionStat<1:0>;com.eignex.kumulant.stat.regression.glm.LinearPosterior<1:0>;kotlin.Double;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
 
     final val contextOptimizer // com.eignex.combo.bandit.glm/LinearBandit.contextOptimizer|{}contextOptimizer[0]
@@ -613,6 +627,7 @@ final class <#A: com.eignex.kumulant.stat.regression.glm/LinearRegressionResult>
     final fun chooseOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.glm/LinearBandit.chooseOrThrow|chooseOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun exportData(): com.eignex.combo.bandit.glm/LinearLearnerData // com.eignex.combo.bandit.glm/LinearBandit.exportData|exportData(){}[0]
     final fun importData(com.eignex.combo.bandit.glm/LinearLearnerData) // com.eignex.combo.bandit.glm/LinearBandit.importData|importData(com.eignex.combo.bandit.glm.LinearLearnerData){}[0]
+    final fun mergeData(com.eignex.combo.bandit.glm/LinearLearnerData) // com.eignex.combo.bandit.glm/LinearBandit.mergeData|mergeData(com.eignex.combo.bandit.glm.LinearLearnerData){}[0]
     final fun optimalOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.glm/LinearBandit.optimalOrThrow|optimalOrThrow(){}[0]
     final fun optimalOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.glm/LinearBandit.optimalOrThrow|optimalOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun predict(com.eignex.combo.decisions/BanditSample): kotlin/Double // com.eignex.combo.bandit.glm/LinearBandit.predict|predict(com.eignex.combo.decisions.BanditSample){}[0]
@@ -640,7 +655,7 @@ final class com.eignex.combo.bandit.dt/BoolSplit : com.eignex.combo.bandit.dt/Sp
     final fun toString(): kotlin/String // com.eignex.combo.bandit.dt/BoolSplit.toString|toString(){}[0]
 }
 
-final class com.eignex.combo.bandit.dt/DecisionTreeBandit : com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bandit.dt/DecisionTreeData> { // com.eignex.combo.bandit.dt/DecisionTreeBandit|null[0]
+final class com.eignex.combo.bandit.dt/DecisionTreeBandit : com.eignex.combo.learning/MergeableEvidence<com.eignex.combo.bandit.dt/DecisionTreeData>, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bandit.dt/DecisionTreeData> { // com.eignex.combo.bandit.dt/DecisionTreeBandit|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace, com.eignex.kumulant.bandit.univariate/BanditPolicy<com.eignex.kumulant.stat.summary/WeightedVarianceResult>, kotlin/Function2<kotlin.random/Random, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, com.eignex.combo.bandit.dt/Tree = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ...) // com.eignex.combo.bandit.dt/DecisionTreeBandit.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace;com.eignex.kumulant.bandit.univariate.BanditPolicy<com.eignex.kumulant.stat.summary.WeightedVarianceResult>;kotlin.Function2<kotlin.random.Random,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;com.eignex.combo.bandit.dt.Tree;kotlin.Int;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?){}[0]
 
     final val maximize // com.eignex.combo.bandit.dt/DecisionTreeBandit.maximize|{}maximize[0]
@@ -667,6 +682,7 @@ final class com.eignex.combo.bandit.dt/DecisionTreeBandit : com.eignex.combo.sha
     final fun chooseOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.dt/DecisionTreeBandit.chooseOrThrow|chooseOrThrow(){}[0]
     final fun exportData(): com.eignex.combo.bandit.dt/DecisionTreeData // com.eignex.combo.bandit.dt/DecisionTreeBandit.exportData|exportData(){}[0]
     final fun importData(com.eignex.combo.bandit.dt/DecisionTreeData) // com.eignex.combo.bandit.dt/DecisionTreeBandit.importData|importData(com.eignex.combo.bandit.dt.DecisionTreeData){}[0]
+    final fun mergeData(com.eignex.combo.bandit.dt/DecisionTreeData) // com.eignex.combo.bandit.dt/DecisionTreeBandit.mergeData|mergeData(com.eignex.combo.bandit.dt.DecisionTreeData){}[0]
     final fun optimalOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.dt/DecisionTreeBandit.optimalOrThrow|optimalOrThrow(){}[0]
     final fun predict(com.eignex.combo.decisions/BanditSample): kotlin/Double // com.eignex.combo.bandit.dt/DecisionTreeBandit.predict|predict(com.eignex.combo.decisions.BanditSample){}[0]
     final fun train(com.eignex.combo.decisions/BanditSample, kotlin/Double, kotlin/Double) // com.eignex.combo.bandit.dt/DecisionTreeBandit.train|train(com.eignex.combo.decisions.BanditSample;kotlin.Double;kotlin.Double){}[0]
@@ -789,7 +805,7 @@ final class com.eignex.combo.bandit.dt/PathStep { // com.eignex.combo.bandit.dt/
     final fun toString(): kotlin/String // com.eignex.combo.bandit.dt/PathStep.toString|toString(){}[0]
 }
 
-final class com.eignex.combo.bandit.dt/RandomForestBandit : com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bandit.dt/ForestData> { // com.eignex.combo.bandit.dt/RandomForestBandit|null[0]
+final class com.eignex.combo.bandit.dt/RandomForestBandit : com.eignex.combo.learning/MergeableEvidence<com.eignex.combo.bandit.dt/ForestData>, com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bandit.dt/ForestData> { // com.eignex.combo.bandit.dt/RandomForestBandit|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace, com.eignex.kumulant.bandit.univariate/BanditPolicy<com.eignex.kumulant.stat.summary/WeightedVarianceResult>, kotlin/Function2<kotlin.random/Random, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, com.eignex.kumulant.stat.regression.tree/RandomForestRegressionStat, com.eignex.combo.bandit.dt/TreeVectorLayout, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>? = ..., com.eignex.combo.shared/DescentSession? = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ...) // com.eignex.combo.bandit.dt/RandomForestBandit.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace;com.eignex.kumulant.bandit.univariate.BanditPolicy<com.eignex.kumulant.stat.summary.WeightedVarianceResult>;kotlin.Function2<kotlin.random.Random,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;com.eignex.kumulant.stat.regression.tree.RandomForestRegressionStat;com.eignex.combo.bandit.dt.TreeVectorLayout;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>?;com.eignex.combo.shared.DescentSession?;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?){}[0]
 
     final val bagging // com.eignex.combo.bandit.dt/RandomForestBandit.bagging|{}bagging[0]
@@ -825,6 +841,7 @@ final class com.eignex.combo.bandit.dt/RandomForestBandit : com.eignex.combo.sha
     final fun chooseOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.dt/RandomForestBandit.chooseOrThrow|chooseOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun exportData(): com.eignex.combo.bandit.dt/ForestData // com.eignex.combo.bandit.dt/RandomForestBandit.exportData|exportData(){}[0]
     final fun importData(com.eignex.combo.bandit.dt/ForestData) // com.eignex.combo.bandit.dt/RandomForestBandit.importData|importData(com.eignex.combo.bandit.dt.ForestData){}[0]
+    final fun mergeData(com.eignex.combo.bandit.dt/ForestData) // com.eignex.combo.bandit.dt/RandomForestBandit.mergeData|mergeData(com.eignex.combo.bandit.dt.ForestData){}[0]
     final fun optimalOrThrow(): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.dt/RandomForestBandit.optimalOrThrow|optimalOrThrow(){}[0]
     final fun optimalOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.dt/RandomForestBandit.optimalOrThrow|optimalOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun predict(com.eignex.combo.decisions/BanditSample): kotlin/Double // com.eignex.combo.bandit.dt/RandomForestBandit.predict|predict(com.eignex.combo.decisions.BanditSample){}[0]
@@ -945,7 +962,7 @@ final class com.eignex.combo.bandit.glm/LinearLearning { // com.eignex.combo.ban
     }
 }
 
-final class com.eignex.combo.bandit.glm/LinearTrialOptimizer : com.eignex.combo.shared/ContextualLearner { // com.eignex.combo.bandit.glm/LinearTrialOptimizer|null[0]
+final class com.eignex.combo.bandit.glm/LinearTrialOptimizer : com.eignex.combo.learning/Checkpointable<com.eignex.combo.bandit.glm/LinearTrialOptimizerState>, com.eignex.combo.shared/ContextualLearner { // com.eignex.combo.bandit.glm/LinearTrialOptimizer|null[0]
     constructor <init>(com.eignex.combo.shared/LinearFeatureProjection, com.eignex.combo.bandit.glm/LinearLearning, com.eignex.combo.shared/WitnessSearch, kotlin/Function2<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.klause.solver/Sample?>, kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., kotlin/Function3<com.eignex.klause.solver.objective/LinearObjective, com.eignex.klause.propagation/Assumptions, com.eignex.combo.decisions/Context, com.eignex.klause.solver/Sample?>? = ...) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.<init>|<init>(com.eignex.combo.shared.LinearFeatureProjection;com.eignex.combo.bandit.glm.LinearLearning;com.eignex.combo.shared.WitnessSearch;kotlin.Function2<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.klause.solver.Sample?>;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;kotlin.Function3<com.eignex.klause.solver.objective.LinearObjective,com.eignex.klause.propagation.Assumptions,com.eignex.combo.decisions.Context,com.eignex.klause.solver.Sample?>?){}[0]
 
     final val observationCount // com.eignex.combo.bandit.glm/LinearTrialOptimizer.observationCount|{}observationCount[0]
@@ -965,6 +982,7 @@ final class com.eignex.combo.bandit.glm/LinearTrialOptimizer : com.eignex.combo.
     final fun validateState(com.eignex.combo.bandit.glm/LinearTrialOptimizerState) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.validateState|validateState(com.eignex.combo.bandit.glm.LinearTrialOptimizerState){}[0]
 
     final object Companion { // com.eignex.combo.bandit.glm/LinearTrialOptimizer.Companion|null[0]
+        final fun build(com.eignex.combo.decisions/CompiledDecisionSpace, com.eignex.combo.shared/WitnessSearch, com.eignex.combo.bandit.glm/LinearLearning? = ..., com.eignex.klause.backtrack/BacktrackParams = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ...): com.eignex.combo.bandit.glm/LinearTrialOptimizer // com.eignex.combo.bandit.glm/LinearTrialOptimizer.Companion.build|build(com.eignex.combo.decisions.CompiledDecisionSpace;com.eignex.combo.shared.WitnessSearch;com.eignex.combo.bandit.glm.LinearLearning?;com.eignex.klause.backtrack.BacktrackParams;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?){}[0]
         final fun build(com.eignex.combo.decisions/CompiledDecisionSpace, kotlin/Int = ..., kotlin/Boolean = ...): com.eignex.combo.bandit.glm/LinearTrialOptimizer // com.eignex.combo.bandit.glm/LinearTrialOptimizer.Companion.build|build(com.eignex.combo.decisions.CompiledDecisionSpace;kotlin.Int;kotlin.Boolean){}[0]
     }
 }
@@ -1000,6 +1018,23 @@ final class com.eignex.combo.bandit.glm/LinearTrialOptimizerState { // com.eigne
         final val $childSerializers // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.Companion.$childSerializers|{}$childSerializers[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bandit.glm/LinearTrialOptimizerState> // com.eignex.combo.bandit.glm/LinearTrialOptimizerState.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.eignex.combo.bandit/ListBanditState { // com.eignex.combo.bandit/ListBanditState|null[0]
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.eignex.combo.bandit/ListBanditState> { // com.eignex.combo.bandit/ListBanditState.$serializer|null[0]
+        final val descriptor // com.eignex.combo.bandit/ListBanditState.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.eignex.combo.bandit/ListBanditState.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.eignex.combo.bandit/ListBanditState.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.eignex.combo.bandit/ListBanditState // com.eignex.combo.bandit/ListBanditState.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.eignex.combo.bandit/ListBanditState) // com.eignex.combo.bandit/ListBanditState.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.eignex.combo.bandit.ListBanditState){}[0]
+    }
+
+    final object Companion { // com.eignex.combo.bandit/ListBanditState.Companion|null[0]
+        final val $childSerializers // com.eignex.combo.bandit/ListBanditState.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<com.eignex.combo.bandit/ListBanditState> // com.eignex.combo.bandit/ListBanditState.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -2857,7 +2892,7 @@ final class com.eignex.combo.util/RandomSequence { // com.eignex.combo.util/Rand
     final fun next(): kotlin.random/Random // com.eignex.combo.util/RandomSequence.next|next(){}[0]
 }
 
-open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOptimizer, com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bo/HistoryData> { // com.eignex.combo.bo/BayesianOptimizer|null[0]
+open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOptimizer, com.eignex.combo.learning/Checkpointable<com.eignex.combo.bo/BayesianOptimizerState>, com.eignex.combo.learning/MergeableEvidence<com.eignex.combo.bo/HistoryData>, com.eignex.combo.shared/ContextualLearner, com.eignex.combo.shared/PredictionLearner<com.eignex.combo.bo/HistoryData> { // com.eignex.combo.bo/BayesianOptimizer|null[0]
     constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/Surrogate, com.eignex.combo.bo/Study = ..., com.eignex.combo.bo/AcquisitionFactory = ..., com.eignex.combo.bo/AcquisitionOptimizer = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ..., kotlin/Boolean = ..., kotlin/Int = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.shared/WitnessSearch = ...) // com.eignex.combo.bo/BayesianOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.Surrogate;com.eignex.combo.bo.Study;com.eignex.combo.bo.AcquisitionFactory;com.eignex.combo.bo.AcquisitionOptimizer;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign;kotlin.Boolean;kotlin.Int;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.shared.WitnessSearch){}[0]
 
     final val acquisitionFactory // com.eignex.combo.bo/BayesianOptimizer.acquisitionFactory|{}acquisitionFactory[0]
@@ -2909,6 +2944,7 @@ open class com.eignex.combo.bo/BayesianOptimizer : com.eignex.combo.bo/TrialOpti
     final fun bestObserved(com.eignex.combo.decisions/Context = ...): com.eignex.combo.bo/ObservedBest? // com.eignex.combo.bo/BayesianOptimizer.bestObserved|bestObserved(com.eignex.combo.decisions.Context){}[0]
     final fun chooseOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.chooseOrThrow|chooseOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun exportState(): com.eignex.combo.bo/BayesianOptimizerState // com.eignex.combo.bo/BayesianOptimizer.exportState|exportState(){}[0]
+    final fun mergeData(com.eignex.combo.bo/HistoryData) // com.eignex.combo.bo/BayesianOptimizer.mergeData|mergeData(com.eignex.combo.bo.HistoryData){}[0]
     final fun optimalOrThrow(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.optimalOrThrow|optimalOrThrow(com.eignex.combo.decisions.Context){}[0]
     final fun predict(com.eignex.combo.decisions/BanditSample, com.eignex.combo.decisions/Context): kotlin/Double // com.eignex.combo.bo/BayesianOptimizer.predict|predict(com.eignex.combo.decisions.BanditSample;com.eignex.combo.decisions.Context){}[0]
     final fun recommendOrThrow(com.eignex.combo.bo/AcquisitionOptimizer, com.eignex.combo.decisions/Context = ...): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bo/BayesianOptimizer.recommendOrThrow|recommendOrThrow(com.eignex.combo.bo.AcquisitionOptimizer;com.eignex.combo.decisions.Context){}[0]

@@ -1,4 +1,4 @@
-package com.eignex.combo.shared
+package com.eignex.combo.decisions
 
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver

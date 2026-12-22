@@ -2,8 +2,8 @@ package com.eignex.combo.bo
 
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.DecisionSpace
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.klause.solver.Sample
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.schema.ops.maeLoss

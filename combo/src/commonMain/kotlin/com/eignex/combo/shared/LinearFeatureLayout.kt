@@ -2,6 +2,7 @@ package com.eignex.combo.shared
 
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.InteractionHandle
+import com.eignex.combo.decisions.SolverCoordinateLayout
 import com.eignex.klause.schema.FloatHandle
 import com.eignex.klause.schema.NominalHandle
 

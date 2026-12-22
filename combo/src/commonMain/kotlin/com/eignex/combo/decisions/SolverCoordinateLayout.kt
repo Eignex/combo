@@ -1,6 +1,4 @@
-package com.eignex.combo.shared
-
-import com.eignex.combo.decisions.CompiledDecisionSpace
+package com.eignex.combo.decisions
 
 /** Source-coordinate metadata shared by geometry and model encoders; contains no feature expansion. */
 internal class SolverCoordinateLayout(space: CompiledDecisionSpace) {

@@ -1,16 +1,20 @@
 package com.eignex.combo.bandit
 
+import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.DecisionSpace
 import com.eignex.combo.decisions.context
+import com.eignex.combo.learning.Checkpointable
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.Learner
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.klause.solver.Sample
 import com.eignex.kumulant.bandit.univariate.BetaBernoulliTS
 import com.eignex.kumulant.bandit.univariate.EpsilonGreedy
+import com.eignex.kumulant.schema.statStateModule
 import com.eignex.kumulant.stat.summary.BernoulliSumResult
 import com.eignex.kumulant.stat.summary.MeanStat
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -47,6 +51,43 @@ class ListBanditSuiteTest : BanditTestSuite<ListBanditData>() {
 }
 
 class ListBanditTest {
+    @Test
+    fun `list checkpoint replaces arm and reward statistics and preserves subsequent learning`() {
+        val space = TinyBoolSpace().compileSpace()
+        val samples = listOf(false, true).map { Sample(booleanArrayOf(it, false), longArrayOf()) }
+        fun learner() = ListBandit(samples, BetaBernoulliTS(), space, randomSeed = 7, rewards = MeanStat())
+        val source = learner()
+        source.chooseOrThrow()
+        source.update(BanditSample(samples.first()), 1.0, 3.0)
+        val codec = Json { serializersModule = statStateModule }
+        val state = codec.decodeFromString(
+            ListBanditState.serializer(),
+            codec.encodeToString(ListBanditState.serializer(), source.exportState()),
+        )
+        val target = learner()
+        target.update(BanditSample(samples.last()), 0.0, 8.0)
+        val checkpointable: Checkpointable<ListBanditState> = target
+        checkpointable.restoreState(state)
+        assertEquals(1L, target.exportState().step)
+        for (learner in listOf(source, target)) learner.update(BanditSample(samples.last()), 1.0)
+        assertEquals(source.snapshot(), target.snapshot())
+        assertEquals(source.rewards?.read(), target.rewards?.read())
+    }
+
+    @Test
+    fun `invalid list checkpoint leaves all arms unchanged`() {
+        val space = TinyBoolSpace().compileSpace()
+        val samples = listOf(false, true).map { Sample(booleanArrayOf(it, false), longArrayOf()) }
+        val target = ListBandit(samples, BetaBernoulliTS(), space)
+        target.update(BanditSample(samples.first()), 1.0)
+        val before = target.snapshot()
+        val wrongOrder = ListBandit(samples.reversed(), BetaBernoulliTS(), space).exportState()
+        val wrongRewards = ListBandit(samples, BetaBernoulliTS(), space, rewards = MeanStat()).exportState()
+        for (state in listOf(wrongOrder, wrongRewards)) {
+            assertFailsWith<IllegalArgumentException> { target.restoreState(state) }
+            assertEquals(before, target.snapshot())
+        }
+    }
 
     @Test
     fun `recorded rewards select the better arm without a convergence run`() {

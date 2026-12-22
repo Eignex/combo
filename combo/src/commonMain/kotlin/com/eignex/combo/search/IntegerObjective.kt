@@ -1,4 +1,4 @@
-package com.eignex.combo.shared
+package com.eignex.combo.search
 
 import com.eignex.klause.ir.Problem
 import com.eignex.klause.solver.objective.LinearObjective

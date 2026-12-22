@@ -2,9 +2,13 @@
 
 package com.eignex.combo.bandit
 
+import com.eignex.combo.decisions.AssignmentKey
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.assignmentKey
+import com.eignex.combo.learning.Checkpointable
+import com.eignex.combo.learning.validateOptional
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.Learner
 import com.eignex.combo.shared.LearnerData
@@ -15,6 +19,7 @@ import com.eignex.klause.solver.Sample
 import com.eignex.kumulant.bandit.univariate.BanditPolicy
 import com.eignex.kumulant.core.Result
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 import kotlinx.serialization.Serializable
 import kotlin.concurrent.atomics.AtomicLong
 
@@ -28,19 +33,22 @@ import kotlin.concurrent.atomics.AtomicLong
  * a [com.eignex.combo.decisions.DecisionSpace] when you don't want to hand-curate them.
  *
  * @param R Kumulant result type held by each arm.
- * @property samples the arms; should be feasible against the [space]'s constraints.
+ * @param samples the arms, each feasible against the [space]'s constraints.
  * @property policy decides which arm to play and owns each arm's [SeriesStat].
  * @property space resolves [Context] to klause [com.eignex.klause.propagation.Assumptions]
  *              and matches them against each sample.
  */
 class ListBandit<R : Result>(
-    val samples: List<Sample>,
+    samples: List<Sample>,
     val policy: BanditPolicy<R>,
     val space: CompiledDecisionSpace,
     override val randomSeed: Int = kotlin.time.Clock.System.now().toEpochMilliseconds().toInt(),
     override val maximize: Boolean = true,
     override val rewards: SeriesStat<*>? = null,
-) : Learner<ListBanditData>, ContextualLearner {
+) : Learner<ListBanditData>, ContextualLearner, Checkpointable<ListBanditState> {
+
+    /** Fixed assignment order shared by the arm statistics and checkpoints. */
+    val samples: List<Sample> = samples.toList()
 
     init {
         require(samples.isNotEmpty()) { "ListBandit needs at least one sample arm" }
@@ -101,10 +109,53 @@ class ListBandit<R : Result>(
     /** Snapshot the current per-arm stats. */
     fun snapshot(): List<R> = arms.map { it.read(0L) }
 
-    override fun importData(data: ListBanditData) { /* no-op for now */ }
-    override fun exportData(): ListBanditData = ListBanditData
+    override fun exportState(): ListBanditState = ListBanditState(
+        samples.map { it.assignmentKey() },
+        arms.map { it.exportState() },
+        step.load(),
+        rewards?.exportState(),
+    )
+
+    override fun validateState(state: ListBanditState) {
+        require(state.step >= 0L) { "step must be nonnegative" }
+        require(state.arms.size == arms.size && state.samples == samples.map { it.assignmentKey() }) {
+            "checkpoint requires the same samples in the same order"
+        }
+        for (i in arms.indices) arms[i].validateState(state.arms[i])
+        rewards.validateOptional(state.rewards, "rewards")
+    }
+
+    override fun restoreState(state: ListBanditState) {
+        validateState(state)
+        // Population counters in policies such as UCB are derived from the arm statistics.
+        for (i in arms.indices) {
+            policy.removeArm(arms[i].read(0L))
+            arms[i].restoreState(state.arms[i])
+            policy.addArm(arms[i].read(0L))
+        }
+        step.store(state.step)
+        state.rewards?.let { requireNotNull(rewards).restoreState(it) }
+    }
+
+    @Deprecated("ListBanditData has no arm statistics. Use restoreState with a ListBanditState.")
+    override fun importData(data: ListBanditData): Unit =
+        throw UnsupportedOperationException("ListBanditData contains no evidence. Use restoreState.")
+
+    @Deprecated("Use exportState to save the arm statistics.", ReplaceWith("exportState()"))
+    override fun exportData(): ListBanditData =
+        throw UnsupportedOperationException("ListBanditData cannot store evidence. Use exportState.")
 }
 
+/** Checkpoint of a list bandit with the same ordered assignments and policy configuration. */
+@Serializable
+class ListBanditState internal constructor(
+    internal val samples: List<AssignmentKey>,
+    internal val arms: List<StatState>,
+    internal val step: Long,
+    internal val rewards: StatState?,
+)
+
+/** Legacy marker without arm statistics. Use [ListBanditState] for persistence. */
 @Serializable
 data object ListBanditData : LearnerData {
     @Deprecated("This learner has no state to remap.")

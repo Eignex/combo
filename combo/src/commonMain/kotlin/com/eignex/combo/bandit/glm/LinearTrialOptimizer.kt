@@ -3,12 +3,14 @@ package com.eignex.combo.bandit.glm
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
+import com.eignex.combo.learning.Checkpointable
+import com.eignex.combo.learning.validateOptional
+import com.eignex.combo.search.minimizeLinear
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
-import com.eignex.combo.shared.validateOptional
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions
@@ -42,7 +44,7 @@ class LinearTrialOptimizer(
     maximize: Boolean = true,
     private val rewards: SeriesStat<*>? = null,
     contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
-) : ContextualLearner {
+) : ContextualLearner, Checkpointable<StreamingLinearOptimizerState> {
     init {
         require(!projection.hasNonlinearScales) { "streaming linear proposals require linear scales" }
     }
@@ -121,7 +123,7 @@ class LinearTrialOptimizer(
      * Observations are not retained; the posterior summarizes them. Random streams are not part of
      * the state.
      */
-    fun exportState(): StreamingLinearOptimizerState = StreamingLinearOptimizerState(
+    override fun exportState(): StreamingLinearOptimizerState = StreamingLinearOptimizerState(
         learner.regression.exportState(),
         observationCount,
         rewards?.exportState(),
@@ -131,7 +133,7 @@ class LinearTrialOptimizer(
      * Check that [state] fits this optimizer's regression and reward statistic without changing
      * anything. Throws [IllegalArgumentException] on a mismatch.
      */
-    fun validateState(state: StreamingLinearOptimizerState) {
+    override fun validateState(state: StreamingLinearOptimizerState) {
         require(state.observations >= 0L) { "observation count must be nonnegative" }
         learner.regression.validateState(state.regression)
         rewards.validateOptional(state.rewards, "rewards")
@@ -142,7 +144,7 @@ class LinearTrialOptimizer(
      * validated first, so a mismatched state throws [IllegalArgumentException] and leaves this
      * optimizer unchanged.
      */
-    fun restoreState(state: StreamingLinearOptimizerState) {
+    override fun restoreState(state: StreamingLinearOptimizerState) {
         validateState(state)
         learner.regression.restoreState(state.regression)
         state.rewards?.let { requireNotNull(rewards).restoreState(it) }
@@ -153,24 +155,49 @@ class LinearTrialOptimizer(
     companion object {
         /**
          * Build a streaming optimizer with Bayesian regression and Gaussian posterior sampling.
-         * Set [maximize] to false for costs. Use the constructor to supply a custom search or prior.
+         * Set [maximize] to false for costs. Supply a witness search to customize the solver or prior.
          */
         fun build(
             space: CompiledDecisionSpace,
             seed: Int = 0,
             maximize: Boolean = true,
+        ): StreamingLinearOptimizer = build(space, HybridDescentSession.klause(space), seed = seed, maximize = maximize)
+
+        /**
+         * Build a streaming learner with caller-configured search and posterior sampling.
+         * [backtrack] controls objective minimization for discrete, real and native contexts.
+         * [search] supplies distinct batch candidates and fallback witnesses on native problems.
+         * Configure cancellation on both if they share a deadline. The context supplies all pins.
+         * Omit [learning] to use the default Bayesian regression. [rewards] receives each observation once.
+         */
+        fun build(
+            space: CompiledDecisionSpace,
+            search: WitnessSearch,
+            learning: LinearLearning? = null,
+            backtrack: BacktrackParams = BacktrackParams(maxDecisions = 100_000),
+            seed: Int = 0,
+            maximize: Boolean = true,
+            rewards: SeriesStat<*>? = null,
         ): StreamingLinearOptimizer {
+            require(backtrack.assumptions.isEmpty && backtrack.assumptions.deductions.isEmpty) {
+                "supply pins through the decision context"
+            }
             val projection = LinearFeatureProjection(space)
             val solver by lazy { BacktrackSolver(space.problem.bake()) }
+            fun minimize(objective: LinearObjective, pins: Assumptions): Sample? =
+                solver.minimize(objective, backtrack.copy(assumptions = pins)).assignment
+
             return LinearTrialOptimizer(
                 projection,
-                LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
-                HybridDescentSession.klause(space),
-                { objective, pins ->
-                    solver.minimize(objective, BacktrackParams(maxDecisions = 100_000, assumptions = pins)).assignment
-                },
+                learning ?: LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
+                search,
+                ::minimize,
                 seed,
                 maximize,
+                rewards,
+                contextOptimizer = { objective, pins, context ->
+                    space.minimizeLinear(objective, pins, context, ::minimize, backtrack)
+                },
             )
         }
     }
