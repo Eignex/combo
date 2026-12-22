@@ -43,7 +43,7 @@ class HybridDescentSession(
     WitnessSearch {
     private val validator = WitnessValidator(space)
     private val scopes = mutableListOf<Assumptions>()
-    private val pool = ArrayDeque<Sample>()
+    private val pool = linkedMapOf<AssignmentKey, Sample>()
     private var score: (Sample) -> Double = { 0.0 }
     private var refresh = false
 
@@ -102,7 +102,7 @@ class HybridDescentSession(
             poolHits++
             return SampleResult.Found(it).also { result -> lastResult = result }
         }
-        val anchor = pool.minByOrNull { witness ->
+        val anchor = pool.values.minByOrNull { witness ->
             var differences = 0
             assumptions.forEachBool { id, value -> if (witness.boolValue(id) != value) differences++ }
             assumptions.forEachInt { id, value -> if (witness.exactIntValue(id) != bigIntOf(value)) differences++ }
@@ -135,9 +135,9 @@ class HybridDescentSession(
         }
         val found = linkedMapOf<AssignmentKey, Sample>()
         val excluded = request.exclude.map { it.assignmentKey() }.toSet()
-        fun capture(sample: Sample) {
-            if (space.matches(sample, request.assumptions) && sample.assignmentKey() !in excluded) {
-                val _ = found.getOrPut(sample.assignmentKey()) { sample }
+        fun capture(sample: Sample, key: AssignmentKey) {
+            if (space.matches(sample, request.assumptions) && key !in excluded) {
+                val _ = found.getOrPut(key) { sample }
             }
         }
         for (anchor in request.anchors) {
@@ -145,7 +145,7 @@ class HybridDescentSession(
                 remember(anchor, request.assumptions)
             }
         }
-        for (sample in pool) capture(sample)
+        for ((key, sample) in pool) capture(sample, key)
         var attempts = 0
         var missed = false
         while ((found.size < request.count || attempts < candidateBatchSize) && attempts < request.maxAttempts) {
@@ -153,13 +153,13 @@ class HybridDescentSession(
             // A stalled coordinate proposal may lie on an affine equality. Spend a bounded
             // attempt on joint geometry before asking the solver for the same endpoints again.
             if (space.coordinates.schema != null && missed && attempts % 2 == 0 && space.problem.numRealVars > 0) {
-                val candidates = pool.filter { space.matches(it, request.assumptions) }
+                val candidates = pool.values.filter { space.matches(it, request.assumptions) }
                 val left = candidates.randomOrNull(random)
                 val peers = if (left == null) {
                     emptyList()
                 } else {
                     candidates.filter {
-                        it.assignmentKey() != left.assignmentKey() && it.bools.contentEquals(left.bools) &&
+                        it !== left && it.bools.contentEquals(left.bools) &&
                             it.ints.contentEquals(left.ints)
                     }
                 }
@@ -170,8 +170,7 @@ class HybridDescentSession(
                     interpolateWitness(left, right, random.nextDouble())
                 }
                 if (point != null && space.matches(point, request.assumptions) && validator.valid(point)) {
-                    remember(point, request.assumptions)
-                    capture(point)
+                    capture(point, remember(point, request.assumptions))
                     lastResult = SampleResult.Found(point)
                 }
                 if (right != null) continue
@@ -186,9 +185,9 @@ class HybridDescentSession(
             lastResult = result
             when (result) {
                 is SampleResult.Found -> {
-                    remember(result.sample, request.assumptions)
+                    val key = remember(result.sample, request.assumptions)
                     val before = found.size
-                    capture(result.sample)
+                    capture(result.sample, key)
                     missed = found.size == before
                 }
 
@@ -208,14 +207,16 @@ class HybridDescentSession(
     }
 
     internal fun bestWitness(assumptions: Assumptions, rng: Random): Sample? =
-        pool.filter { space.matches(it, assumptions) }.shuffled(rng).maxByOrNull(score)
+        pool.values.filter { space.matches(it, assumptions) }.shuffled(rng).maxByOrNull(score)
 
-    private fun remember(sample: Sample, assumptions: Assumptions) {
+    private fun remember(sample: Sample, assumptions: Assumptions): AssignmentKey {
         check(space.matches(sample, assumptions)) { "solver returned a witness outside the requested scope" }
         val key = sample.assignmentKey()
-        pool.removeAll { it.assignmentKey() == key }
-        pool.addLast(sample)
-        if (pool.size > poolCapacity) pool.removeFirst()
+        // Removal before insertion preserves the original refresh and eviction order.
+        pool.remove(key)
+        pool[key] = sample
+        if (pool.size > poolCapacity) pool.remove(pool.keys.first())
+        return key
     }
 
     /** Factories connecting witness reuse to Klause's search engines. */

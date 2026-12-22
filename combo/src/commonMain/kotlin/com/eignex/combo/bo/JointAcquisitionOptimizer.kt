@@ -173,7 +173,7 @@ private class JointSearch(
             )
                 .also { require(!it.isNaN() && it != Double.POSITIVE_INFINITY) { "invalid joint acquisition score" } }
         }
-        val neighborhood = FeasibleNeighborhood(space)
+        val neighborhood = FeasibleNeighborhood(space, validator)
         var best = emptyList<Int>()
         var bestScore = Double.NEGATIVE_INFINITY
         repeat(starts) {
@@ -199,13 +199,23 @@ private class JointSearch(
             for (step in 0 until localSteps) {
                 val previous = current
                 for (slot in 0 until size) {
+                    val anchor = pool[selected[slot]].sample
+                    val peers = if (space.coordinates.realHandles.isEmpty()) {
+                        emptyList()
+                    } else {
+                        val key = anchor.assignmentKey()
+                        (anchors + pool.map { it.sample }).filter {
+                            it.bools.contentEquals(anchor.bools) && it.ints.contentEquals(anchor.ints) &&
+                                it.assignmentKey() != key
+                        }
+                    }
                     val candidates = neighborhood.around(
-                        pool[selected[slot]].sample,
+                        anchor,
                         assumptions,
                         random,
                         radius,
                         neighbors,
-                        anchors + pool.map { it.sample },
+                        peers,
                         request.context,
                     )
                     for (sample in candidates) {

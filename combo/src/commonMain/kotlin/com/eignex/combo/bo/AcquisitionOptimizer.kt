@@ -6,6 +6,7 @@ import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.unframed
+import com.eignex.combo.shared.AssignmentKey
 import com.eignex.combo.shared.SolverCoordinateLayout
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
@@ -79,7 +80,29 @@ data class LocalSearchPolicy(
     }
 }
 
-private data class ScoredPoint(val sample: Sample, val score: Double)
+private class ScoredPoint(val sample: Sample, val key: AssignmentKey, val score: Double)
+
+// Retain insertion order within each discrete assignment. Selecting an index in the
+// view consumes exactly the same random draw as filtering all explored points.
+private class InterpolationIndex {
+    private val groups = mutableMapOf<Pair<List<Boolean>, List<String>>, MutableList<Sample>>()
+    private val positions = mutableMapOf<AssignmentKey, Int>()
+
+    fun add(key: AssignmentKey, sample: Sample) {
+        val group = groups.getOrPut(key.bools to key.ints) { mutableListOf() }
+        positions[key] = group.size
+        group.add(sample)
+    }
+
+    fun peers(key: AssignmentKey): List<Sample> {
+        val group = groups[key.bools to key.ints] ?: return emptyList()
+        val skip = positions.getValue(key)
+        return object : AbstractList<Sample>() {
+            override val size get() = group.size - 1
+            override fun get(index: Int): Sample = group[if (index < skip) index else index + 1]
+        }
+    }
+}
 
 /**
  * Random initialization followed by score-guided feasible neighborhood search.
@@ -107,7 +130,7 @@ class LocalAndRandomSearch(
 ) : AcquisitionOptimizer {
     private val space = projection.space
     private val validator = WitnessValidator(space)
-    private val neighborhood = FeasibleNeighborhood(space)
+    private val neighborhood = FeasibleNeighborhood(space, validator)
     init {
         require(candidateCount > 0 && maxAttempts >= 0 && localSteps >= 0 && neighbors > 0)
     }
@@ -127,8 +150,8 @@ class LocalAndRandomSearch(
             ),
             random,
         )
-        val explored = linkedMapOf<com.eignex.combo.shared.AssignmentKey, Sample>()
-        val scored = linkedMapOf<com.eignex.combo.shared.AssignmentKey, ScoredPoint>()
+        val peers = if (space.coordinates.realHandles.isEmpty()) null else InterpolationIndex()
+        val scored = linkedMapOf<AssignmentKey, ScoredPoint>()
         var evaluations = 0
         var best: Sample? = null
         var bestScore = Double.NEGATIVE_INFINITY
@@ -136,21 +159,27 @@ class LocalAndRandomSearch(
         var guide: Sample? = null
         var guideScore = Double.NEGATIVE_INFINITY
         var guideTies = 0
-        fun evaluate(points: List<Sample>) {
-            val valid = points.distinctBy { it.assignmentKey() }.filter {
-                it.assignmentKey() !in explored && space.matches(it, request.context) && validator.valid(it)
+        fun evaluate(points: List<Sample>): List<ScoredPoint> {
+            val keys = points.map { it.assignmentKey() }
+            val distinct = mutableSetOf<AssignmentKey>()
+            val valid = points.indices.filter { i ->
+                val key = keys[i]
+                distinct.add(key) && key !in scored && space.matches(points[i], request.context) &&
+                    validator.valid(points[i])
             }
-            if (valid.isEmpty()) return
-            for (point in valid) explored[point.assignmentKey()] = point
-            val rows = valid.map {
-                DenseVector.of(projection.encode(DecisionSample(it), request.context).toDoubleArray())
+            if (valid.isEmpty()) return keys.mapNotNull { scored[it] }
+            val rows = valid.map { i ->
+                DenseVector.of(projection.encode(DecisionSample(points[i]), request.context).toDoubleArray())
             }
             val scores = acquisition.evaluate(featureRows(rows, projection.featureSize))
             require(scores.size == valid.size)
             evaluations += valid.size
-            valid.forEachIndexed { i, point ->
+            valid.forEachIndexed { i, index ->
+                val point = points[index]
+                val key = keys[index]
                 require(scores[i].isFinite()) { "acquisition returned a nonfinite score" }
-                scored[point.assignmentKey()] = ScoredPoint(point, scores[i])
+                scored[key] = ScoredPoint(point, key, scores[i])
+                peers?.add(key, point)
                 if (guide == null || scores[i] > guideScore) {
                     guide = point
                     guideScore = scores[i]
@@ -159,7 +188,7 @@ class LocalAndRandomSearch(
                     guideTies++
                     if (random.nextInt(guideTies) == 0) guide = point
                 }
-                if (point.assignmentKey() in excluded) return@forEachIndexed
+                if (key in excluded) return@forEachIndexed
                 if (best == null || scores[i] > bestScore) {
                     best = point
                     bestScore = scores[i]
@@ -169,6 +198,7 @@ class LocalAndRandomSearch(
                     if (random.nextInt(bestTies) == 0) best = point
                 }
             }
+            return keys.mapNotNull { scored[it] }
         }
         evaluate(anchors + generated.witnesses)
         if (!localPolicy.adaptive && localPolicy.starts == 1) {
@@ -186,7 +216,7 @@ class LocalAndRandomSearch(
                         random,
                         0.25 / (1.0 + step),
                         neighbors,
-                        explored.values.toList(),
+                        peers?.peers(anchor.assignmentKey()).orEmpty(),
                         request.context,
                     ),
                 )
@@ -205,7 +235,7 @@ class LocalAndRandomSearch(
                 var radius = localPolicy.initialRadius
                 var plateau = 0
                 var improvements = 0
-                val visited = mutableSetOf(current.sample.assignmentKey())
+                val visited = mutableSetOf(current.key)
                 for (step in 0 until localSteps) {
                     val proposals = neighborhood.around(
                         current.sample,
@@ -213,12 +243,10 @@ class LocalAndRandomSearch(
                         random,
                         radius,
                         neighbors,
-                        explored.values.toList(),
+                        peers?.peers(current.key).orEmpty(),
                         request.context,
                     )
-                    evaluate(proposals)
-                    val available = proposals.mapNotNull { scored[it.assignmentKey()] }
-                        .filter { it.sample.assignmentKey() !in visited }
+                    val available = evaluate(proposals).filter { it.key !in visited }
                     val ordered = if (tieBreak == AcquisitionTieBreak.Random) available.shuffled(random) else available
                     val next = ordered.maxByOrNull { it.score }
                     if (next != null && next.score > current.score) {
@@ -252,8 +280,10 @@ class LocalAndRandomSearch(
     }
 }
 
-internal class FeasibleNeighborhood(private val space: CompiledDecisionSpace) {
-    private val validator = WitnessValidator(space)
+internal class FeasibleNeighborhood(
+    private val space: CompiledDecisionSpace,
+    private val validator: WitnessValidator = WitnessValidator(space),
+) {
     private val solver by lazy { BacktrackSolver(space.coordinates.problem.bake()) }
     private val coordinates = SolverCoordinateLayout(space)
     private val realIds = coordinates.realHandles
@@ -265,7 +295,7 @@ internal class FeasibleNeighborhood(private val space: CompiledDecisionSpace) {
         random: Random,
         radius: Double,
         count: Int,
-        seeds: List<Sample>,
+        peers: List<Sample>,
         context: Context = Context.Empty,
     ): List<Sample> {
         if (space.coordinates.schema == null || names.isEmpty()) return emptyList()
@@ -273,15 +303,6 @@ internal class FeasibleNeighborhood(private val space: CompiledDecisionSpace) {
             solver
         } else {
             BacktrackSolver(space.conditionedProblem(context).bake())
-        }
-        val peers = if (realIds.isEmpty()) {
-            emptyList()
-        } else {
-            seeds.filter {
-                it.bools.contentEquals(
-                    anchor.bools,
-                ) && it.ints.contentEquals(anchor.ints) && it.assignmentKey() != anchor.assignmentKey()
-            }
         }
         return List(count) { index ->
             if (peers.isNotEmpty() && index % 2 == 0) {
