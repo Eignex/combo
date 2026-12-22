@@ -1,10 +1,5 @@
 package com.eignex.combo.search
 
-import com.eignex.klause.localsearch.LocalSearchParams
-import com.eignex.klause.localsearch.LocalSearchSolver
-import com.eignex.klause.solver.Sample
-import com.eignex.klause.solver.objective.BatchObjective
-import com.eignex.klause.util.ExecutionControl
 import kotlin.random.Random
 
 // Identity is the decoded binary64 assignment. Canonicalize signed zero before hashing.
@@ -27,7 +22,7 @@ private class Member(val point: BoxPoint, val units: DoubleArray) {
  * Decoded coordinates define identity, including on narrow floating-point intervals.
  * No feasibility proofs or objective bounds are inferred from the scores.
  */
-internal class BatchedBoxSearch(
+class BatchedBoxSearch(
     private val dimensions: Int,
     private val decode: AxisMap,
     private val encode: AxisMap,
@@ -92,40 +87,6 @@ internal class BatchedBoxSearch(
             propose(units)
         }
         score()
-    }
-
-    // The acquisition is frozen for this call. Reuse its first score for every repeated
-    // assignment, including Klause's scalar confirmations. Only fresh rows spend budget.
-    fun searchSeeded(solver: LocalSearchSolver) {
-        initialize(64, corners = true)
-        if (remaining == 0) return
-        val start = history.shuffled(random).maxBy { it.score }
-        val objective = object : BatchObjective {
-            override val batchLimit = batchSize
-
-            override fun evaluate(sample: Sample): Double {
-                val member = offer(sample.reals) ?: return Double.POSITIVE_INFINITY
-                if (pending.isNotEmpty()) score()
-                return -member.score
-            }
-
-            override fun evaluateBatch(samples: List<Sample>, scores: DoubleArray) {
-                val members = samples.map { offer(it.reals) }
-                if (pending.isNotEmpty()) score()
-                for (i in members.indices) scores[i] = members[i]?.score?.unaryMinus() ?: Double.POSITIVE_INFINITY
-            }
-        }
-        // The last scan can be interrupted. select() considers all scored rows, including
-        // uncommitted neighbors, and independently validates the best non-excluded point.
-        solver.minimize(
-            objective,
-            LocalSearchParams(
-                randomSeed = random.nextLong(),
-                initialAssignment = Sample(booleanArrayOf(), longArrayOf(), start.point.source),
-                maxFlips = budget.toLong(),
-                cancellation = ExecutionControl { remaining == 0 || attempts >= budget * 4 },
-            ),
-        )
     }
 
     fun search(strategy: Method, populationSize: Int, anchors: Sequence<DoubleArray>) {

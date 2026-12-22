@@ -29,6 +29,7 @@ kotlin { jvmToolchain(25) }
 
 dependencies {
     implementation(project(":combo"))
+    implementation(project(path = ":combo", configuration = "searchReferenceElements"))
     // Combo exports the platform pins for its numerical dependencies.
     implementation("com.eignex:koblas")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")

@@ -13,12 +13,12 @@
         "phase": "loop",
         "workloads": "smooth,rotated,multimodal,boundary,sparse,noisy,plateau",
         "dimensions": "8",
-        "seeds": "5101,5102,5103,5104,5105,5106,5107,5108,5109,5110",
+        "seeds": "7101,7102,7103,7104,7105,7106,7107,7108,7109,7110",
         "budget": "25",
         "model": "gp-ei",
         "arms": "general,multistart,seeded"
       }
     }
   },
-  "description": "Screen seeded Klause CBLS against general search with dense multistart as a paired reference."
+  "description": "Screen the default four-start Klause recipe against general search with dense multistart as a paired reference."
 }

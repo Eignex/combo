@@ -59,16 +59,16 @@ For the preselected Klause recipe use `search-seeded-screen.json` in the
 commands above. Keep all three arms together in both stages. The analyzer
 uses seeded versus general for the same qualification and confirmation
 thresholds. It reports seeded versus dense multistart separately under
-`vs_multistart`. Screening uses seeds 5101–5110 and the generated subset of
-`search-seeded-confirm.json` uses 6101–6130. Both stages start with eight
+`vs_multistart`. Screening uses seeds 7101–7110 and the generated subset of
+`search-seeded-confirm.json` uses 8101–8130. Both stages start with eight
 common observations in eight dimensions and use GP expected improvement.
 
-The opt-in `BoxSearchStrategy.Seeded` starts with up to 64 fresh proposals
-and skips historical guides. The same decoded point always reads its cached
-score within a search. All 448 distinct evaluations, including neighbors
-scored in the last partial batch, are eligible subject to exclusions and
-source validation. This differs from the original mechanism replay below,
-which charged scalar confirmations and used the solver's committed incumbent.
+The `seeded` arm uses the production `KlauseAcquisitionOptimizer` with four
+starts, up to 64 fresh draws, checked historical guides and a limit of 448
+distinct scores. Only validated seeds and Klause incumbents can win. The
+`general`, `multistart`, `population` and `uniform` arms are historical controls
+compiled from `combo-bench/src/reference` into a separate benchmark jar.
+Replaying the earlier single-start experiment requires its recorded revision.
 
 ## Local probes
 

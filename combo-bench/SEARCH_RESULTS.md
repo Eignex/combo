@@ -1,6 +1,6 @@
 # Classic BO search results
 
-Keep general search as the default. Dense multistart met the held-out quality
+The original study retained general search. Dense multistart met the held-out quality
 criterion on six eight-dimensional GP/EI workloads. Smooth quadratics missed
 screening, and acquisition search missed two performance targets. A study does
 not know which synthetic objective family it resembles.
@@ -251,7 +251,7 @@ to the production default.
 
 ## Seeded four-axis BO studies
 
-Keep seeded search opt-in. The [four-axis recipe](SEARCH.md#seeded-four-axis-study)
+The first seeded recipe remained opt-in. The [four-axis recipe](SEARCH.md#seeded-four-axis-study)
 met the held-out regret criterion on one of seven screened families. It showed
 no clear improvement in regret over dense multistart in the held-out comparison.
 The stronger frozen GP-UCB scores above did not predict better GP/EI studies.

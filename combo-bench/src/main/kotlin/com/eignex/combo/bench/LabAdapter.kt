@@ -4,8 +4,7 @@ import com.eignex.combo.bo.BayesianOptimizer
 import com.eignex.combo.bo.ForestSurrogate
 import com.eignex.combo.bo.GaussianProcessSurrogate
 import com.eignex.combo.bo.LatinHypercubeInitialDesign
-import com.eignex.combo.bo.LocalAndRandomSearch
-import com.eignex.combo.bo.LocalSearchPolicy
+import com.eignex.combo.bo.KlauseAcquisitionOptimizer
 import com.eignex.combo.bo.ObservationNoise
 import com.eignex.combo.bo.OutcomeSpec
 import com.eignex.combo.bo.RepeatPolicy
@@ -122,9 +121,9 @@ internal object ComboLabSuite : BenchSuite {
                 randomSeed = seed,
                 initialDesign = LatinHypercubeInitialDesign(problem.space, budget, seed = seed,
                     probability = if (algorithm == "random") 1.0 else 0.2),
-                acquisitionOptimizer = LocalAndRandomSearch(projection,
+                acquisitionOptimizer = KlauseAcquisitionOptimizer(projection,
                     HybridDescentSession.klause(problem.space, candidateBatchSize = 64, poolCapacity = 256),
-                    candidateCount = 64, localSteps = 4, neighbors = 8, localPolicy = LocalSearchPolicy(starts = 4)),
+                    candidateCount = 64, localSteps = 4, neighbors = 8, starts = 4),
                 repeatPolicy = RepeatPolicy.Never,
             )
             var best = Double.POSITIVE_INFINITY

@@ -60,7 +60,7 @@ internal object SearchBench {
         require(deadline == 0 || phase != "loop" && !anchors) { "Deadline probes require unanchored boxes" }
         val budget = int("budget", 25, 1..512)
         val scores = int("scores", 448, 1..75000)
-        if ("general" in arms) require(scores == 448) { "General uses the production 64 + 4 x 8 x 12 schedule" }
+        if ("general" in arms) require(scores == 448) { "General uses the historical 64 + 4 x 8 x 12 schedule" }
         if ("pilot" in names) require(phase == "frozen" && n == 32 && dims.all { it <= 32 } && model == "gp-ucb")
         if (phase == "loop") require(samples == 1 && warmup == 0 && !anchors)
         else require(batch == 1)
@@ -264,7 +264,8 @@ private class SearchMeter(
         val start = System.nanoTime()
         session.witnesses(request, rng).also { witnessNs += System.nanoTime() - start }
     })
-    private val dense = if (arm == "general") null else BoxAcquisitionOptimizer(projection,
+    private val seeded = if (arm == "seeded") KlauseAcquisitionOptimizer(projection, evaluations = budget, batchSize = width) else null
+    private val dense = if (arm == "general" || seeded != null) null else BoxAcquisitionOptimizer(projection,
         BoxSearchStrategy.entries.single { it.name.equals(arm, ignoreCase = true) }, budget, width, population, general)
     private val bean = (ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean)
         ?.takeIf { it.isThreadAllocatedMemorySupported && it.isThreadAllocatedMemoryEnabled }
@@ -343,7 +344,7 @@ private class SearchMeter(
             values
         }
         val selection = try {
-            (dense ?: general).maximize(tracked, request, random)
+            (seeded ?: dense ?: general).maximize(tracked, request, random)
         } catch (_: DeadlineReached) {
             val result = point(requireNotNull(incumbent))
             check(projection.space.problem.checkExactRealSample(result.sample, ExecutionControl { false }) == true)
@@ -351,7 +352,7 @@ private class SearchMeter(
         }
         check(dense?.lastFallbackReason == null) { "Unexpected fallback: ${dense?.lastFallbackReason}" }
         check(evaluations - before == selection.evaluations.toLong())
-        attempts += dense?.lastAttempts ?: 0
+        attempts += seeded?.lastAttempts ?: dense?.lastAttempts ?: 0
         return selection
     }
 

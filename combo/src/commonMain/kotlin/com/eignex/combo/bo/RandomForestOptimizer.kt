@@ -5,7 +5,6 @@ import com.eignex.combo.bo.model.BatchSplitStrategy
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.DecisionSpaceDef
 import com.eignex.combo.decisions.FeatureEncoder
-import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LearnerData
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.kumulant.core.PairedStat
@@ -45,14 +44,14 @@ data class ForestOptimizerConfig(
     val repeatPolicy: RepeatPolicy = RepeatPolicy.NoisyOnly,
     /** Exactly equal forest acquisition values use seeded random tie-breaking. */
     val tieBreak: AcquisitionTieBreak = AcquisitionTieBreak.Random,
-    /** Multi-start acquisition search and adaptive radius policy. */
-    val localSearch: LocalSearchPolicy = LocalSearchPolicy(),
+    /** Number of ranked seeds to refine with Klause. */
+    val starts: Int = 4,
     /** Forest function-variance approximation. */
     val uncertainty: ForestUncertainty = ForestUncertainty.Disagreement,
 ) {
     init {
         require(
-            candidateCount > 0 && maxWitnessAttempts >= 0 && localSteps >= 0 && neighbors > 0,
+            candidateCount > 0 && maxWitnessAttempts >= 0 && localSteps >= 0 && neighbors > 0 && starts > 0,
         ) { "invalid witness search limits" }
         require(initialRandomObservations >= 0) { "initialRandomObservations must be nonnegative" }
         require(randomExploration in 0.0..1.0) { "randomExploration must be a probability" }
@@ -81,11 +80,7 @@ class RandomForestOptimizer(
     projection: FeatureEncoder<Vector>,
     store: ObservationStore = InMemoryObservationStore(),
     val config: ForestOptimizerConfig = ForestOptimizerConfig(),
-    val search: WitnessSearch = HybridDescentSession.klause(
-        projection.space,
-        candidateBatchSize = 64,
-        poolCapacity = 256,
-    ),
+    val search: WitnessSearch? = null,
     randomSeed: Int = 0,
     maximize: Boolean = true,
     rewards: SeriesStat<*>? = null,
@@ -99,7 +94,7 @@ class RandomForestOptimizer(
     surrogate = ForestSurrogate(config.forest, config.uncertainty),
     study = Study(projection.space, store),
     acquisitionFactory = ExpectedImprovement(config.improvementMargin),
-    acquisitionOptimizer = LocalAndRandomSearch(
+    acquisitionOptimizer = KlauseAcquisitionOptimizer(
         projection,
         search,
         config.candidateCount,
@@ -107,7 +102,7 @@ class RandomForestOptimizer(
         config.localSteps,
         config.neighbors,
         config.tieBreak,
-        config.localSearch,
+        config.starts,
     ),
     batchPolicy = batchPolicy,
     outcome = outcome,
@@ -171,7 +166,7 @@ class RandomForestOptimizer(
                     repeatPolicy = repeatPolicy,
                     uncertainty = uncertainty,
                     maxWitnessAttempts = maxOf(128, candidateCount * 2),
-                    localSearch = LocalSearchPolicy(starts = 10),
+                    starts = 10,
                 ),
                 randomSeed = randomSeed,
                 maximize = maximize,

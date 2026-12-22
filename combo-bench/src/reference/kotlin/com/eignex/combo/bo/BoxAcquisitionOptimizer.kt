@@ -3,11 +3,8 @@ package com.eignex.combo.bo
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
-import com.eignex.combo.decisions.NumericDomain
-import com.eignex.combo.decisions.Scale
 import com.eignex.combo.search.BatchedBoxSearch
 import com.eignex.combo.search.WitnessValidator
-import com.eignex.combo.search.seededBoxSolver
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.klause.solver.Sample
@@ -26,9 +23,6 @@ enum class BoxSearchStrategy {
 
     /** Perturb a population using attraction, repulsion and random restarts. */
     Population,
-
-    /** Run Klause CBLS from the best of up to 64 fresh proposals, with a short real neighborhood. */
-    Seeded,
 }
 
 /**
@@ -57,10 +51,6 @@ class BoxAcquisitionOptimizer(
 ) : AcquisitionOptimizer {
     private val domains = boxDomains(projection)
     private val validator = WitnessValidator(projection.space)
-    private val seeded by lazy(LazyThreadSafetyMode.NONE) {
-        seededBoxSolver(projection.space.problem, checkNotNull(domains))
-    }
-
     /** First reason for general search in the latest call, or null for a dense search. */
     var lastFallbackReason: String? = null
         private set
@@ -99,7 +89,6 @@ class BoxAcquisitionOptimizer(
             BoxSearchStrategy.Uniform -> run.search(BatchedBoxSearch.Method.Uniform, populationSize, anchors)
             BoxSearchStrategy.Multistart -> run.search(BatchedBoxSearch.Method.Multistart, populationSize, anchors)
             BoxSearchStrategy.Population -> run.search(BatchedBoxSearch.Method.Population, populationSize, anchors)
-            BoxSearchStrategy.Seeded -> run.searchSeeded(seeded)
         }
         lastAttempts = run.attempts
         val winner = run.select(request.excluded.asSequence().map { it.reals }) { source, units ->
@@ -117,40 +106,5 @@ class BoxAcquisitionOptimizer(
         }
         val termination = if (winner == null) WitnessTermination.BudgetExhausted else WitnessTermination.CountReached
         return CandidateSelection(winner, termination, run.evaluations)
-    }
-}
-
-// Native problems have an empty definition even when constrained. Only accept a
-// complete schema mapping whose source problem is exactly the declared box.
-private fun boxDomains(projection: FeatureEncoder<Vector>): List<NumericDomain>? {
-    if (projection !is SearchTransform) return null
-    val space = projection.space
-    val problem = space.problem
-    val handles = space.coordinates.realHandles
-    val d = problem.numRealVars
-    if (space.coordinates.schema == null || d == 0 || d != projection.featureSize ||
-        problem.numFactors != 0 || handles.size != d || space.numericDomains.size != d ||
-        space.contextFloats.isNotEmpty() || space.activeConditions.isNotEmpty() ||
-        space.definition.variables.size != d || space.definition.constraints.isNotEmpty() ||
-        space.definition.spaces.isNotEmpty() || space.definition.optionalSpaces.isNotEmpty()
-    ) return null
-    return List(d) { id ->
-        val domain = space.numericDomains[handles[id]?.name] ?: return null
-        if (domain.scale != Scale.Linear || domain.min >= domain.max ||
-            !(domain.max - domain.min).isFinite() ||
-            domain.min != problem.realLower[id] || domain.max != problem.realUpper[id]
-        ) return null
-        domain
-    }
-}
-
-private fun Sample.representable(box: List<NumericDomain>): Boolean {
-    if (numRealVars != box.size || bools.isNotEmpty() || numIntVars != 0 ||
-        algebraicReals != null || symbolicReals != null
-    ) return false
-    val exact = exactReals
-    return box.indices.all { id ->
-        val x = approximateRealValue(id)
-        x in box[id].min..box[id].max && (exact == null || exact[id] == BigFraction.ofDouble(x))
     }
 }

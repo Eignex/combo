@@ -784,36 +784,28 @@ val optimizer = BayesianOptimizer(
   EI, posterior mean, and coherent posterior Thompson acquisitions use the same
   batch scoring interface. A context with no evaluated baseline uses model-mean
   search rather than inventing an observed reward.
-- `AcquisitionOptimizer` controls search independently of scoring. The default
-  `LocalAndRandomSearch` starts from feasible candidates and observations, then
-  searches neighborhoods of promising points. Klause checks or repairs each move
-  under the caller's hard context. Joint real moves interpolate verified seeds with
-  identical discrete coordinates, retaining exact rational authority for affine
-  equalities. Shared random witness sampling also tries checked joint interpolation
-  when coordinate proposals stall, without fitting or scoring a model. Search limits
-  bound initial attempts, local
-  iterations per start, and neighbors. `LocalSearchPolicy` controls multi-start walks,
-  bounded plateau exploration, and shrinking/expanding radii in normalized geometry.
-  With `adaptive = false`, each walk uses `initialRadius / step` with steps numbered
-  from one. Single-point and joint search apply the same schedule and plateau limit.
-  Exact acquisition ties use seeded random ordering to explore tree-model plateaus;
-  `AcquisitionTieBreak.First` prefers the first candidate in evaluation order.
-  Verified excluded anchors still seed local geometry, but cannot be selected for
-  evaluation. Each distinct source assignment is scored at most once per search.
+- `KlauseAcquisitionOptimizer` is the default for single-point GP and forest search.
+  It passes negative acquisition values to Klause. Discrete problems use bounded
+  backtracking. Real and mixed problems use constraint-based local search (CBLS)
+  from up to four ranked seeds. A verified historical point can guide a walk even
+  when pending reservations or the repeat policy prevent it from being returned.
+  The optimizer caches scores by source assignment for one maximization and
+  checks the returned point against the original problem and context.
+  Ties among initial seeds use seeded random ordering by default.
+  `AcquisitionTieBreak.First` preserves their input order. Klause handles move
+  acceptance, restarts, and incumbent updates during refinement.
 - `BatchPolicy` selects all proposals against a frozen study snapshot. `InitialDesign`
   independently controls initial and interleaved random exploration. A custom
   `SuggestionPolicy` can bypass modeling entirely; `StudyRunner` and
   `RandomSuggestionPolicy` provide a feasible random-search baseline.
 
-For independent real variables on finite linear intervals, try the experimental
-batched search by passing it explicitly. Both the GP and forest surrogates work
-with this constructor.
+To customize the default search budget, pass the optimizer explicitly.
 
 ```kotlin
 val projection = SearchTransform(space)
-val search = BoxAcquisitionOptimizer(
+val search = KlauseAcquisitionOptimizer(
     projection,
-    strategy = BoxSearchStrategy.Multistart,
+    starts = 4,
     evaluations = 448,
     batchSize = 64,
 )
@@ -824,27 +816,23 @@ val optimizer = BayesianOptimizer(
 )
 ```
 
-The score limit includes historical guides. A guide can seed a walk even when
-the repeat policy excludes it. The optimizer deduplicates decoded assignments
-and checks the finalist against the original Klause problem. A miss means the
-search exhausted its budget. It says nothing about infeasibility.
+The score limit includes historical guides and fresh seeds. By default the
+allowance is `candidateCount + starts * localSteps * neighbors`. Set
+`localSteps = 0` for seed selection alone. An exhausted budget with no
+eligible point does not prove infeasibility.
 
-Use `BoxSearchStrategy.Seeded` for one Klause CBLS walk from the best of up
-to 64 fresh proposals. It skips historical guides and keeps the same exclusions.
-Each pick proposes 12 coordinate moves and four interpolations in normalized
-coordinates. Klause handles scoring order, acceptance and restarts. Combo caches
-each distinct score, including scalar rechecks, and can return a validated
-neighbor from the last partial batch. The remaining strategies are
-`BoxSearchStrategy.Uniform` and `BoxSearchStrategy.Population`.
-
-`search.lastFallbackReason` is null after a dense search. A context, constraint,
-custom encoder, unsupported coordinate or unknown acquisition delegates to
-general search before drawing random numbers. Expected improvement and posterior
-mean implement `PointwiseAcquisition`. Only opt a custom scorer into this interface
-if scores are independent of evaluation order and batch composition. Joint
-acquisition search has its own optimizer. The default constructors and custom
-witness providers retain their existing behavior. To force general search,
-pass `LocalAndRandomSearch` directly or omit the experimental optimizer.
+On independent real variables with finite linear bounds, the standard transform,
+empty context and a pointwise acquisition, Combo configures the move-source axis
+of Klause CBLS. Each scan mixes single-coordinate changes with interpolation
+toward other seeds. Initial draws include one random corner per 16 proposals.
+Expected improvement and posterior mean implement `PointwiseAcquisition`.
+Implement it only for scores independent of evaluation order and batch composition.
+Supplying a witness provider overrides the initial draws. Custom providers
+and acquisitions still use the short box moves when the checked seeds fit
+that geometry. Constraints and contexts use general Klause search. If an
+exact relation lacks a finite propagation or scoring implementation, Combo
+ranks the checked source witnesses without local refinement. Joint whole-batch
+acquisitions use their own optimizer and `LocalSearchPolicy`.
 
 `SearchTransform` normalizes numeric base coordinates into [0, 1] using declared
 scale geometry. Presence and nominal indicators retain their Boolean slots, and
@@ -894,7 +882,7 @@ increase computational effort without increasing the external evaluation budget:
 
 ```kotlin
 val point = optimizer.recommendOrThrow(
-    LocalAndRandomSearch(projection, witnesses, candidateCount = 1024, maxAttempts = 2048),
+    KlauseAcquisitionOptimizer(projection, witnesses, candidateCount = 1024, maxAttempts = 2048),
 )
 ```
 

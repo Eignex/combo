@@ -27,16 +27,16 @@ class AcquisitionSearchTest {
     private val zero = Acquisition { rows -> DenseVector.zero(rows.rows) }
 
     @Test
-    fun `one fixed schedule respects the requested radius and stops on a plateau`() {
+    fun `an excluded plateau seed guides Klause without becoming an incumbent`() {
         val projection = SearchTransform(Rate().compileSpace())
         val anchor = point(0.5)
         val backend = WitnessSearch { _, _ -> WitnessBatch(listOf(anchor), WitnessTermination.CountReached) }
-        val search = LocalAndRandomSearch(
+        val search = KlauseAcquisitionOptimizer(
             projection,
             backend,
             localSteps = 8,
             neighbors = 4,
-            localPolicy = LocalSearchPolicy(starts = 1, initialRadius = 0.01, adaptive = false, plateauSteps = 1),
+            starts = 1,
         )
         val batches = mutableListOf<List<Double>>()
         val result = search.maximize(
@@ -47,9 +47,9 @@ class AcquisitionSearchTest {
             AcquisitionRequest(Context.Empty, listOf(anchor), listOf(anchor)),
             Random(7),
         )
-        assertEquals(2, batches.size)
-        assertTrue(batches.last().all { it in 0.49..0.51 })
-        assertTrue(result.sample!!.sample.reals[0] in batches.last())
+        assertEquals(listOf(0.5), batches.first())
+        assertTrue(result.sample!!.sample.reals[0] in batches.drop(1).flatten())
+        assertEquals(batches.flatten().distinct().size, result.evaluations)
         assertEquals(batches.sumOf { it.size }, result.evaluations)
     }
 
@@ -71,7 +71,7 @@ class AcquisitionSearchTest {
         val backend = WitnessSearch { _, _ ->
             WitnessBatch(List(20) { point(0.5) } + listOf(point(0.0), point(1.0)), WitnessTermination.CountReached)
         }
-        val search = LocalAndRandomSearch(projection, backend, localSteps = 0)
+        val search = KlauseAcquisitionOptimizer(projection, backend, localSteps = 0)
         val request = AcquisitionRequest(Context.Empty, emptyList(), listOf(point(0.5)))
         val selections = (0 until 30).map { search.maximize(zero, request, Random(it)).sample!!.sample.reals[0] }
         assertEquals(setOf(0.0, 0.5, 1.0), selections.toSet())
@@ -79,7 +79,12 @@ class AcquisitionSearchTest {
             selections,
             (0 until 30).map { search.maximize(zero, request, Random(it)).sample!!.sample.reals[0] },
         )
-        val first = LocalAndRandomSearch(projection, backend, localSteps = 0, tieBreak = AcquisitionTieBreak.First)
+        val first = KlauseAcquisitionOptimizer(
+            projection,
+            backend,
+            localSteps = 0,
+            tieBreak = AcquisitionTieBreak.First,
+        )
         assertEquals(0.5, first.maximize(zero, request, Random(1)).sample!!.sample.reals[0])
     }
 
@@ -89,7 +94,7 @@ class AcquisitionSearchTest {
         val backend = WitnessSearch { _, _ ->
             WitnessBatch(listOf(point(0.0), point(0.5), point(1.0)), WitnessTermination.CountReached)
         }
-        val search = LocalAndRandomSearch(projection, backend, localSteps = 0)
+        val search = KlauseAcquisitionOptimizer(projection, backend, localSteps = 0)
         val request = AcquisitionRequest(Context.Empty, emptyList(), listOf(point(0.0)))
         repeat(10) {
             val selected = search.maximize(
@@ -108,7 +113,7 @@ class AcquisitionSearchTest {
         val seeds = listOf(point(0.0), point(1.0))
         val backend = WitnessSearch { _, _ -> WitnessBatch(seeds, WitnessTermination.CountReached) }
         val searched = mutableListOf<Double>()
-        val selected = LocalAndRandomSearch(projection, backend, localSteps = 1, neighbors = 2).maximize(
+        val selected = KlauseAcquisitionOptimizer(projection, backend, localSteps = 1, neighbors = 2).maximize(
             Acquisition { rows ->
                 searched += List(rows.rows) { rows[it, 0] }
                 DenseVector.of(DoubleArray(rows.rows) { -(rows[it, 0] - 0.5) * (rows[it, 0] - 0.5) })
@@ -135,12 +140,12 @@ class AcquisitionSearchTest {
                 },
             )
         }
-        fun select(starts: Int) = LocalAndRandomSearch(
+        fun select(starts: Int) = KlauseAcquisitionOptimizer(
             projection,
             backend,
             localSteps = 1,
             neighbors = 4,
-            localPolicy = LocalSearchPolicy(starts = starts, initialRadius = 0.12),
+            starts = starts,
         ).maximize(
             acquisition,
             AcquisitionRequest(Context.Empty, emptyList(), emptyList()),
@@ -176,7 +181,7 @@ class AcquisitionSearchTest {
                 Random(1),
             )
         }
-        val selected = LocalAndRandomSearch(projection, backend, localSteps = 3, neighbors = 4).maximize(
+        val selected = KlauseAcquisitionOptimizer(projection, backend, localSteps = 3, neighbors = 4).maximize(
             Acquisition { rows -> DenseVector.of(DoubleArray(rows.rows) { rows[it, 0] }) },
             AcquisitionRequest(Context.Empty, emptyList(), emptyList()),
             Random(5),

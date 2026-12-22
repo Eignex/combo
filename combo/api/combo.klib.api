@@ -61,19 +61,6 @@ final enum class com.eignex.combo.bo/AcquisitionTieBreak : kotlin/Enum<com.eigne
     final fun values(): kotlin/Array<com.eignex.combo.bo/AcquisitionTieBreak> // com.eignex.combo.bo/AcquisitionTieBreak.values|values#static(){}[0]
 }
 
-final enum class com.eignex.combo.bo/BoxSearchStrategy : kotlin/Enum<com.eignex.combo.bo/BoxSearchStrategy> { // com.eignex.combo.bo/BoxSearchStrategy|null[0]
-    enum entry Multistart // com.eignex.combo.bo/BoxSearchStrategy.Multistart|null[0]
-    enum entry Population // com.eignex.combo.bo/BoxSearchStrategy.Population|null[0]
-    enum entry Seeded // com.eignex.combo.bo/BoxSearchStrategy.Seeded|null[0]
-    enum entry Uniform // com.eignex.combo.bo/BoxSearchStrategy.Uniform|null[0]
-
-    final val entries // com.eignex.combo.bo/BoxSearchStrategy.entries|#static{}entries[0]
-        final fun <get-entries>(): kotlin.enums/EnumEntries<com.eignex.combo.bo/BoxSearchStrategy> // com.eignex.combo.bo/BoxSearchStrategy.entries.<get-entries>|<get-entries>#static(){}[0]
-
-    final fun valueOf(kotlin/String): com.eignex.combo.bo/BoxSearchStrategy // com.eignex.combo.bo/BoxSearchStrategy.valueOf|valueOf#static(kotlin.String){}[0]
-    final fun values(): kotlin/Array<com.eignex.combo.bo/BoxSearchStrategy> // com.eignex.combo.bo/BoxSearchStrategy.values|values#static(){}[0]
-}
-
 final enum class com.eignex.combo.bo/EvaluationBatchStatus : kotlin/Enum<com.eignex.combo.bo/EvaluationBatchStatus> { // com.eignex.combo.bo/EvaluationBatchStatus|null[0]
     enum entry BudgetExhausted // com.eignex.combo.bo/EvaluationBatchStatus.BudgetExhausted|null[0]
     enum entry ConfirmationComplete // com.eignex.combo.bo/EvaluationBatchStatus.ConfirmationComplete|null[0]
@@ -1364,17 +1351,6 @@ final class com.eignex.combo.bo/BenchmarkResult { // com.eignex.combo.bo/Benchma
         final fun <get-simpleRegret>(): com.eignex.util.linalg/Vector? // com.eignex.combo.bo/BenchmarkResult.simpleRegret.<get-simpleRegret>|<get-simpleRegret>(){}[0]
 }
 
-final class com.eignex.combo.bo/BoxAcquisitionOptimizer : com.eignex.combo.bo/AcquisitionOptimizer { // com.eignex.combo.bo/BoxAcquisitionOptimizer|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/BoxSearchStrategy = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/AcquisitionOptimizer = ...) // com.eignex.combo.bo/BoxAcquisitionOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.BoxSearchStrategy;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.AcquisitionOptimizer){}[0]
-
-    final var lastAttempts // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastAttempts|{}lastAttempts[0]
-        final fun <get-lastAttempts>(): kotlin/Int // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastAttempts.<get-lastAttempts>|<get-lastAttempts>(){}[0]
-    final var lastFallbackReason // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastFallbackReason|{}lastFallbackReason[0]
-        final fun <get-lastFallbackReason>(): kotlin/String? // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastFallbackReason.<get-lastFallbackReason>|<get-lastFallbackReason>(){}[0]
-
-    final fun maximize(com.eignex.combo.bo/Acquisition, com.eignex.combo.bo/AcquisitionRequest, kotlin.random/Random): com.eignex.combo.bo/CandidateSelection // com.eignex.combo.bo/BoxAcquisitionOptimizer.maximize|maximize(com.eignex.combo.bo.Acquisition;com.eignex.combo.bo.AcquisitionRequest;kotlin.random.Random){}[0]
-}
-
 final class com.eignex.combo.bo/CandidateSelection { // com.eignex.combo.bo/CandidateSelection|null[0]
     constructor <init>(com.eignex.combo.decisions/BanditSample?, com.eignex.combo.shared/WitnessTermination, kotlin/Int) // com.eignex.combo.bo/CandidateSelection.<init>|<init>(com.eignex.combo.decisions.BanditSample?;com.eignex.combo.shared.WitnessTermination;kotlin.Int){}[0]
 
@@ -1522,7 +1498,7 @@ final class com.eignex.combo.bo/FittedGaussianProcess : com.eignex.combo.bo/Cond
 }
 
 final class com.eignex.combo.bo/ForestOptimizerConfig { // com.eignex.combo.bo/ForestOptimizerConfig|null[0]
-    constructor <init>(com.eignex.combo.bo.model/BatchForestConfig = ..., com.eignex.combo.bo/ForestAcquisition = ..., kotlin/Int = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., com.eignex.combo.bo/LocalSearchPolicy = ..., com.eignex.combo.bo/ForestUncertainty = ...) // com.eignex.combo.bo/ForestOptimizerConfig.<init>|<init>(com.eignex.combo.bo.model.BatchForestConfig;com.eignex.combo.bo.ForestAcquisition;kotlin.Int;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.bo.AcquisitionTieBreak;com.eignex.combo.bo.LocalSearchPolicy;com.eignex.combo.bo.ForestUncertainty){}[0]
+    constructor <init>(com.eignex.combo.bo.model/BatchForestConfig = ..., com.eignex.combo.bo/ForestAcquisition = ..., kotlin/Int = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., kotlin/Int = ..., com.eignex.combo.bo/ForestUncertainty = ...) // com.eignex.combo.bo/ForestOptimizerConfig.<init>|<init>(com.eignex.combo.bo.model.BatchForestConfig;com.eignex.combo.bo.ForestAcquisition;kotlin.Int;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.bo.AcquisitionTieBreak;kotlin.Int;com.eignex.combo.bo.ForestUncertainty){}[0]
 
     final val acquisition // com.eignex.combo.bo/ForestOptimizerConfig.acquisition|{}acquisition[0]
         final fun <get-acquisition>(): com.eignex.combo.bo/ForestAcquisition // com.eignex.combo.bo/ForestOptimizerConfig.acquisition.<get-acquisition>|<get-acquisition>(){}[0]
@@ -1534,8 +1510,6 @@ final class com.eignex.combo.bo/ForestOptimizerConfig { // com.eignex.combo.bo/F
         final fun <get-improvementMargin>(): kotlin/Double // com.eignex.combo.bo/ForestOptimizerConfig.improvementMargin.<get-improvementMargin>|<get-improvementMargin>(){}[0]
     final val initialRandomObservations // com.eignex.combo.bo/ForestOptimizerConfig.initialRandomObservations|{}initialRandomObservations[0]
         final fun <get-initialRandomObservations>(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.initialRandomObservations.<get-initialRandomObservations>|<get-initialRandomObservations>(){}[0]
-    final val localSearch // com.eignex.combo.bo/ForestOptimizerConfig.localSearch|{}localSearch[0]
-        final fun <get-localSearch>(): com.eignex.combo.bo/LocalSearchPolicy // com.eignex.combo.bo/ForestOptimizerConfig.localSearch.<get-localSearch>|<get-localSearch>(){}[0]
     final val localSteps // com.eignex.combo.bo/ForestOptimizerConfig.localSteps|{}localSteps[0]
         final fun <get-localSteps>(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.localSteps.<get-localSteps>|<get-localSteps>(){}[0]
     final val maxWitnessAttempts // com.eignex.combo.bo/ForestOptimizerConfig.maxWitnessAttempts|{}maxWitnessAttempts[0]
@@ -1546,6 +1520,8 @@ final class com.eignex.combo.bo/ForestOptimizerConfig { // com.eignex.combo.bo/F
         final fun <get-randomExploration>(): kotlin/Double // com.eignex.combo.bo/ForestOptimizerConfig.randomExploration.<get-randomExploration>|<get-randomExploration>(){}[0]
     final val repeatPolicy // com.eignex.combo.bo/ForestOptimizerConfig.repeatPolicy|{}repeatPolicy[0]
         final fun <get-repeatPolicy>(): com.eignex.combo.bo/RepeatPolicy // com.eignex.combo.bo/ForestOptimizerConfig.repeatPolicy.<get-repeatPolicy>|<get-repeatPolicy>(){}[0]
+    final val starts // com.eignex.combo.bo/ForestOptimizerConfig.starts|{}starts[0]
+        final fun <get-starts>(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.starts.<get-starts>|<get-starts>(){}[0]
     final val tieBreak // com.eignex.combo.bo/ForestOptimizerConfig.tieBreak|{}tieBreak[0]
         final fun <get-tieBreak>(): com.eignex.combo.bo/AcquisitionTieBreak // com.eignex.combo.bo/ForestOptimizerConfig.tieBreak.<get-tieBreak>|<get-tieBreak>(){}[0]
     final val uncertainty // com.eignex.combo.bo/ForestOptimizerConfig.uncertainty|{}uncertainty[0]
@@ -1554,7 +1530,7 @@ final class com.eignex.combo.bo/ForestOptimizerConfig { // com.eignex.combo.bo/F
     final fun component1(): com.eignex.combo.bo.model/BatchForestConfig // com.eignex.combo.bo/ForestOptimizerConfig.component1|component1(){}[0]
     final fun component10(): com.eignex.combo.bo/RepeatPolicy // com.eignex.combo.bo/ForestOptimizerConfig.component10|component10(){}[0]
     final fun component11(): com.eignex.combo.bo/AcquisitionTieBreak // com.eignex.combo.bo/ForestOptimizerConfig.component11|component11(){}[0]
-    final fun component12(): com.eignex.combo.bo/LocalSearchPolicy // com.eignex.combo.bo/ForestOptimizerConfig.component12|component12(){}[0]
+    final fun component12(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.component12|component12(){}[0]
     final fun component13(): com.eignex.combo.bo/ForestUncertainty // com.eignex.combo.bo/ForestOptimizerConfig.component13|component13(){}[0]
     final fun component2(): com.eignex.combo.bo/ForestAcquisition // com.eignex.combo.bo/ForestOptimizerConfig.component2|component2(){}[0]
     final fun component3(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.component3|component3(){}[0]
@@ -1564,7 +1540,7 @@ final class com.eignex.combo.bo/ForestOptimizerConfig { // com.eignex.combo.bo/F
     final fun component7(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.component7|component7(){}[0]
     final fun component8(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.component8|component8(){}[0]
     final fun component9(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.component9|component9(){}[0]
-    final fun copy(com.eignex.combo.bo.model/BatchForestConfig = ..., com.eignex.combo.bo/ForestAcquisition = ..., kotlin/Int = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., com.eignex.combo.bo/LocalSearchPolicy = ..., com.eignex.combo.bo/ForestUncertainty = ...): com.eignex.combo.bo/ForestOptimizerConfig // com.eignex.combo.bo/ForestOptimizerConfig.copy|copy(com.eignex.combo.bo.model.BatchForestConfig;com.eignex.combo.bo.ForestAcquisition;kotlin.Int;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.bo.AcquisitionTieBreak;com.eignex.combo.bo.LocalSearchPolicy;com.eignex.combo.bo.ForestUncertainty){}[0]
+    final fun copy(com.eignex.combo.bo.model/BatchForestConfig = ..., com.eignex.combo.bo/ForestAcquisition = ..., kotlin/Int = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/RepeatPolicy = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., kotlin/Int = ..., com.eignex.combo.bo/ForestUncertainty = ...): com.eignex.combo.bo/ForestOptimizerConfig // com.eignex.combo.bo/ForestOptimizerConfig.copy|copy(com.eignex.combo.bo.model.BatchForestConfig;com.eignex.combo.bo.ForestAcquisition;kotlin.Int;kotlin.Double;kotlin.Double;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.RepeatPolicy;com.eignex.combo.bo.AcquisitionTieBreak;kotlin.Int;com.eignex.combo.bo.ForestUncertainty){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo/ForestOptimizerConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.combo.bo/ForestOptimizerConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.bo/ForestOptimizerConfig.toString|toString(){}[0]
@@ -1812,6 +1788,15 @@ final class com.eignex.combo.bo/JointPredictiveMoments { // com.eignex.combo.bo/
         final fun <get-means>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/JointPredictiveMoments.means.<get-means>|<get-means>(){}[0]
 }
 
+final class com.eignex.combo.bo/KlauseAcquisitionOptimizer : com.eignex.combo.bo/AcquisitionOptimizer { // com.eignex.combo.bo/KlauseAcquisitionOptimizer|null[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.shared/WitnessSearch? = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.eignex.combo.bo/KlauseAcquisitionOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.shared.WitnessSearch?;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.AcquisitionTieBreak;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final var lastAttempts // com.eignex.combo.bo/KlauseAcquisitionOptimizer.lastAttempts|{}lastAttempts[0]
+        final fun <get-lastAttempts>(): kotlin/Int // com.eignex.combo.bo/KlauseAcquisitionOptimizer.lastAttempts.<get-lastAttempts>|<get-lastAttempts>(){}[0]
+
+    final fun maximize(com.eignex.combo.bo/Acquisition, com.eignex.combo.bo/AcquisitionRequest, kotlin.random/Random): com.eignex.combo.bo/CandidateSelection // com.eignex.combo.bo/KlauseAcquisitionOptimizer.maximize|maximize(com.eignex.combo.bo.Acquisition;com.eignex.combo.bo.AcquisitionRequest;kotlin.random.Random){}[0]
+}
+
 final class com.eignex.combo.bo/LatinHypercubeInitialDesign : com.eignex.combo.bo/InitialDesign { // com.eignex.combo.bo/LatinHypercubeInitialDesign|null[0]
     constructor <init>(com.eignex.combo.decisions/CompiledDecisionSpace, kotlin/Int, kotlin/Int = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Int = ..., com.eignex.combo.shared/WitnessSearch = ..., kotlin/Double = ...) // com.eignex.combo.bo/LatinHypercubeInitialDesign.<init>|<init>(com.eignex.combo.decisions.CompiledDecisionSpace;kotlin.Int;kotlin.Int;kotlin.Double;kotlin.Double;kotlin.Int;com.eignex.combo.shared.WitnessSearch;kotlin.Double){}[0]
 
@@ -1836,29 +1821,6 @@ final class com.eignex.combo.bo/LatinHypercubeInitialDesign : com.eignex.combo.b
 
     final fun explore(com.eignex.combo.bo/StudySnapshot, kotlin.random/Random): kotlin/Boolean // com.eignex.combo.bo/LatinHypercubeInitialDesign.explore|explore(com.eignex.combo.bo.StudySnapshot;kotlin.random.Random){}[0]
     final fun sample(com.eignex.combo.bo/InitialDesignRequest, kotlin.random/Random): com.eignex.combo.bo/CandidateSelection? // com.eignex.combo.bo/LatinHypercubeInitialDesign.sample|sample(com.eignex.combo.bo.InitialDesignRequest;kotlin.random.Random){}[0]
-}
-
-final class com.eignex.combo.bo/LocalAndRandomSearch : com.eignex.combo.bo/AcquisitionOptimizer { // com.eignex.combo.bo/LocalAndRandomSearch|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.shared/WitnessSearch, kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/AcquisitionTieBreak = ..., com.eignex.combo.bo/LocalSearchPolicy = ...) // com.eignex.combo.bo/LocalAndRandomSearch.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.AcquisitionTieBreak;com.eignex.combo.bo.LocalSearchPolicy){}[0]
-
-    final val candidateCount // com.eignex.combo.bo/LocalAndRandomSearch.candidateCount|{}candidateCount[0]
-        final fun <get-candidateCount>(): kotlin/Int // com.eignex.combo.bo/LocalAndRandomSearch.candidateCount.<get-candidateCount>|<get-candidateCount>(){}[0]
-    final val localPolicy // com.eignex.combo.bo/LocalAndRandomSearch.localPolicy|{}localPolicy[0]
-        final fun <get-localPolicy>(): com.eignex.combo.bo/LocalSearchPolicy // com.eignex.combo.bo/LocalAndRandomSearch.localPolicy.<get-localPolicy>|<get-localPolicy>(){}[0]
-    final val localSteps // com.eignex.combo.bo/LocalAndRandomSearch.localSteps|{}localSteps[0]
-        final fun <get-localSteps>(): kotlin/Int // com.eignex.combo.bo/LocalAndRandomSearch.localSteps.<get-localSteps>|<get-localSteps>(){}[0]
-    final val maxAttempts // com.eignex.combo.bo/LocalAndRandomSearch.maxAttempts|{}maxAttempts[0]
-        final fun <get-maxAttempts>(): kotlin/Int // com.eignex.combo.bo/LocalAndRandomSearch.maxAttempts.<get-maxAttempts>|<get-maxAttempts>(){}[0]
-    final val neighbors // com.eignex.combo.bo/LocalAndRandomSearch.neighbors|{}neighbors[0]
-        final fun <get-neighbors>(): kotlin/Int // com.eignex.combo.bo/LocalAndRandomSearch.neighbors.<get-neighbors>|<get-neighbors>(){}[0]
-    final val projection // com.eignex.combo.bo/LocalAndRandomSearch.projection|{}projection[0]
-        final fun <get-projection>(): com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector> // com.eignex.combo.bo/LocalAndRandomSearch.projection.<get-projection>|<get-projection>(){}[0]
-    final val tieBreak // com.eignex.combo.bo/LocalAndRandomSearch.tieBreak|{}tieBreak[0]
-        final fun <get-tieBreak>(): com.eignex.combo.bo/AcquisitionTieBreak // com.eignex.combo.bo/LocalAndRandomSearch.tieBreak.<get-tieBreak>|<get-tieBreak>(){}[0]
-    final val witnesses // com.eignex.combo.bo/LocalAndRandomSearch.witnesses|{}witnesses[0]
-        final fun <get-witnesses>(): com.eignex.combo.shared/WitnessSearch // com.eignex.combo.bo/LocalAndRandomSearch.witnesses.<get-witnesses>|<get-witnesses>(){}[0]
-
-    final fun maximize(com.eignex.combo.bo/Acquisition, com.eignex.combo.bo/AcquisitionRequest, kotlin.random/Random): com.eignex.combo.bo/CandidateSelection // com.eignex.combo.bo/LocalAndRandomSearch.maximize|maximize(com.eignex.combo.bo.Acquisition;com.eignex.combo.bo.AcquisitionRequest;kotlin.random.Random){}[0]
 }
 
 final class com.eignex.combo.bo/LocalSearchPolicy { // com.eignex.combo.bo/LocalSearchPolicy|null[0]
@@ -2205,12 +2167,12 @@ final class com.eignex.combo.bo/RacingPolicy { // com.eignex.combo.bo/RacingPoli
 }
 
 final class com.eignex.combo.bo/RandomForestOptimizer : com.eignex.combo.bo/BayesianOptimizer { // com.eignex.combo.bo/RandomForestOptimizer|null[0]
-    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/ObservationStore = ..., com.eignex.combo.bo/ForestOptimizerConfig = ..., com.eignex.combo.shared/WitnessSearch = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ...) // com.eignex.combo.bo/RandomForestOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.ObservationStore;com.eignex.combo.bo.ForestOptimizerConfig;com.eignex.combo.shared.WitnessSearch;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign){}[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/ObservationStore = ..., com.eignex.combo.bo/ForestOptimizerConfig = ..., com.eignex.combo.shared/WitnessSearch? = ..., kotlin/Int = ..., kotlin/Boolean = ..., com.eignex.kumulant.core/SeriesStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.kumulant.core/PairedStat<*>? = ..., com.eignex.combo.bo/BatchPolicy = ..., com.eignex.combo.bo/OutcomeSpec = ..., com.eignex.combo.bo/InitialDesign = ...) // com.eignex.combo.bo/RandomForestOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.ObservationStore;com.eignex.combo.bo.ForestOptimizerConfig;com.eignex.combo.shared.WitnessSearch?;kotlin.Int;kotlin.Boolean;com.eignex.kumulant.core.SeriesStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.kumulant.core.PairedStat<*>?;com.eignex.combo.bo.BatchPolicy;com.eignex.combo.bo.OutcomeSpec;com.eignex.combo.bo.InitialDesign){}[0]
 
     final val config // com.eignex.combo.bo/RandomForestOptimizer.config|{}config[0]
         final fun <get-config>(): com.eignex.combo.bo/ForestOptimizerConfig // com.eignex.combo.bo/RandomForestOptimizer.config.<get-config>|<get-config>(){}[0]
     final val search // com.eignex.combo.bo/RandomForestOptimizer.search|{}search[0]
-        final fun <get-search>(): com.eignex.combo.shared/WitnessSearch // com.eignex.combo.bo/RandomForestOptimizer.search.<get-search>|<get-search>(){}[0]
+        final fun <get-search>(): com.eignex.combo.shared/WitnessSearch? // com.eignex.combo.bo/RandomForestOptimizer.search.<get-search>|<get-search>(){}[0]
 
     final object Companion { // com.eignex.combo.bo/RandomForestOptimizer.Companion|null[0]
         final fun bootstrapThompson(com.eignex.combo.decisions/CompiledDecisionSpace, com.eignex.combo.bo/ObservationStore = ..., com.eignex.combo.bo/ForestOptimizerConfig = ..., kotlin/Int = ..., kotlin/Boolean = ...): com.eignex.combo.bo/RandomForestOptimizer // com.eignex.combo.bo/RandomForestOptimizer.Companion.bootstrapThompson|bootstrapThompson(com.eignex.combo.decisions.CompiledDecisionSpace;com.eignex.combo.bo.ObservationStore;com.eignex.combo.bo.ForestOptimizerConfig;kotlin.Int;kotlin.Boolean){}[0]

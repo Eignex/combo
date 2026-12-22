@@ -164,7 +164,7 @@ class JointBatchTest {
             projection,
             ForestSurrogate(),
             initialDesign = RandomInitialDesign(0, 0.0),
-            acquisitionOptimizer = LocalAndRandomSearch(projection, backend, candidateCount = 2, localSteps = 0),
+            acquisitionOptimizer = KlauseAcquisitionOptimizer(projection, backend, candidateCount = 2, localSteps = 0),
             exploration = backend,
             batchPolicy = JointBatchPolicy(
                 JointAcquisitionFactory { input, _ ->

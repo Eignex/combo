@@ -103,12 +103,12 @@ internal fun noisyWitnesses(): WitnessSearch = WitnessSearch { request, random -
     )
 }
 
-internal fun noisySearch(problem: RefinementProblem, count: Int = 64): AcquisitionOptimizer = LocalAndRandomSearch(
+internal fun noisySearch(problem: RefinementProblem, count: Int = 64) = KlauseAcquisitionOptimizer(
     SearchTransform(problem.space),
     noisyWitnesses(),
     candidateCount = count,
     maxAttempts = count * 2,
     localSteps = 4,
     neighbors = 8,
-    localPolicy = LocalSearchPolicy(starts = 4),
+    starts = 4,
 )

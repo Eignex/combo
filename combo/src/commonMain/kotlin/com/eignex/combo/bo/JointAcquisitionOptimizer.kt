@@ -72,7 +72,7 @@ class JointPoolSearch(
 
 /**
  * Multi-start whole-set search, followed by feasible local moves outside the initial witness pool.
- * One member moves at a time, with the entire batch re-scored. Reuses single-point search's checked
+ * One member moves at a time, with the entire batch re-scored. Uses checked
  * normalized neighborhoods and bounded Klause repair; returned configurations stay in original coordinates.
  *
  * @property projection Numeric model feature encoder.

@@ -13,12 +13,12 @@
         "phase": "loop",
         "workloads": "smooth,rotated,multimodal,boundary,sparse,noisy,plateau",
         "dimensions": "8",
-        "seeds": "6101,6102,6103,6104,6105,6106,6107,6108,6109,6110,6111,6112,6113,6114,6115,6116,6117,6118,6119,6120,6121,6122,6123,6124,6125,6126,6127,6128,6129,6130",
+        "seeds": "8101,8102,8103,8104,8105,8106,8107,8108,8109,8110,8111,8112,8113,8114,8115,8116,8117,8118,8119,8120,8121,8122,8123,8124,8125,8126,8127,8128,8129,8130",
         "budget": "100",
         "model": "gp-ei",
         "arms": "general,multistart,seeded"
       }
     }
   },
-  "description": "Confirm seeded Klause CBLS on qualifying families with fresh histories and both paired references."
+  "description": "Confirm the default four-start Klause recipe on qualifying families with fresh histories and both paired references."
 }
