@@ -1,0 +1,158 @@
+# Classic BO search experiments
+
+See the [measured results and rollout decision](SEARCH_RESULTS.md).
+
+Use the Bench SDK adapter with `study=search`. The requests in [lab/campaigns](lab/campaigns)
+run all strategies for a row in one worker attempt, with order rotated across seeds and repeats.
+Use the maintained lab client and replace the base ref with the full pushed commit.
+Keep automatic placement and retain failed attempts. Only complete accepted rows enter analysis.
+
+## Decision rule
+
+Freeze the screening and confirmation seed sets separately. Start with ten independent
+eight-dimensional histories in each family, eight common initial points, then 25 GP/EI
+evaluations. Normalize each post-suggestion best latent loss by the initial minimum
+with a floor of 1e-9. All synthetic minima are zero. Area is the arithmetic mean of
+these normalized gaps. Lower is better.
+
+Select one candidate across families by the smallest mean paired area difference,
+weighting families equally. A family qualifies for confirmation when that candidate's
+mean paired difference from general is at most 0.02 and median paired p95 latency
+ratio is at most 1.10. Freeze the candidate and qualifying families before running
+30 disjoint confirmation seeds with 100 evaluations. Report paired 95% bootstrap
+intervals across seeds, averaging repetitions within seed. Require the upper area
+difference bound below 0.02, no regression in feasibility or exclusions, and review
+final regret and p95 latency. Require at least 20x speedup and 90% fewer allocated
+bytes at comparable work on the 8–32 dimensional box probes. An objective family
+is not visible to the router. A partial pass cannot justify switching all boxes.
+
+## Run a paired campaign
+
+From the repository root, set `LAB` to the maintained lab client and `REF` to
+a pushed full commit. Keep each request beside its case snapshot. The following
+example submits paid work. Inspect the screen summary before submitting confirmation.
+
+```bash
+mkdir -p build/search
+jq --arg ref "$REF" '.base.ref=$ref' combo-bench/lab/campaigns/search-screen.json > build/search/screen.json
+job=$("$LAB" run build/search/screen.json | jq -er .id)
+"$LAB" wait "$job"
+"$LAB" cases "$job" --json > build/search/screen.jsonl
+python3 combo-bench/search/analyze.py build/search/screen.json build/search/screen.jsonl \
+    --confirmation build/search/confirm.json
+```
+
+The analyzer rejects incomplete pairs and duplicate rows. It writes the proposed
+held-out request only when at least one family qualifies. It keeps the tested
+commit and uses fresh histories. Run the generated request by substituting
+`confirm` for `screen` in the last four commands and omitting `--confirmation`.
+The reported `confirmed` list covers area and latency screening only. Check
+actual points, feasibility, allocations, final regret and speed separately.
+The pilot and scale templates use the same commands without `--confirmation`.
+Their score deltas are candidate minus general, so higher is better. Each pilot
+dimension reuses a single posterior. Consecutive timing samples use consecutive
+search seeds and can overlap across pilot rows.
+
+## Local probes
+
+Use JDK 25, jq and the repository's standard Gradle environment. The pilot
+uses the first `32 * dimensions` entries of the shared row-major fixture
+generated with `numpy.random.default_rng(42).random(1024)`. It fits a zero-mean
+RBF GP to standardized negative mean squared distances from a linear ramp
+between 0.17 and 0.83. The length scale is `0.4 * sqrt(d)`. Both implementations
+maximize the posterior mean plus 1.8 latent standard deviations.
+
+```bash
+./gradlew :combo-bench:installDist
+cli=combo-bench/build/install/combo-bench/bin/combo-bench
+out=$(mktemp -d)
+jq '.bench.request | .parameters.dimensions="8" | .parameters.seeds="0"' \
+    combo-bench/lab/campaigns/search-pilot.json > "$out/request.json"
+"$cli" plan "$out/request.json" | jq -e '.cases[0]' > "$out/case.json"
+"$cli" run "$out/case.json" "$out/run"
+jq '.metrics' "$out/run/result.json"
+```
+
+To compare Google Vizier Eagle, use an isolated Python 3.11 CPU environment.
+The optional reference reads the installed GP-UCB-PE constants and uses the
+actual vectorized strategy. It verifies four probe scores and independently
+rescores each reported winner to absolute tolerance 1e-7. Timing synchronizes
+the JAX result. Seed -2 includes compilation and -1 warms up the compiled path.
+Exclude both from warm summaries. Use the same CPU allocation in each runtime
+and keep these local timings separate from lab timings.
+
+```bash
+python3.11 -m venv "$out/venv"
+"$out/venv/bin/pip" install -r combo-bench/search/requirements.txt
+"$out/venv/bin/python" combo-bench/search/eagle.py "$out/run/report" 8 --budgets 450 2000 10000
+```
+
+| Request parameter | Meaning |
+| --- | --- |
+| `phase` | `cheap` scores the analytic objective, `frozen` reuses a fitted model, `loop` calls the public study API. |
+| `model` | `gp-ucb`, `gp-ei` or `forest-ei`. The pilot requires GP UCB and 32 observations. |
+| `history`, `dimensions` | One history size from 2 to 512 and a comma-separated dimension list from 2 to 64. |
+| `anchors` | In a probe, score history points as guides and exclude them from selection. |
+| `warmup`, `samples` | Discarded and measured maximizations with a reused optimizer. Loop rows run one study. |
+| `scores` | Maximum dense scores per search, including guides. For exact counts of 450, 2000, 10000 or 75000, use dense arms alone and check actual evaluations. General uses its production schedule of up to 448 fresh attempts plus history. |
+| `width`, `population` | Maximum dense scoring batch and population size. Both are independent of external trial count. |
+| `deadline-ms` | Optional soft deadline, e.g. 10, 100 or 1000, on unanchored unit-box probes. Stop after the first scoring batch crossing the deadline or at the count limit. Include that full batch and validation, report overruns and first scored batch latency. |
+| `budget`, `batch` | External loop evaluations and sequential suggestion batch size, including a partial final batch. |
+| `recommend` | With `true`, measure a separate 448-score posterior mean recommendation on every arm and evaluate its latent loss. |
+
+Each report includes the runtime inventory, scores, coordinates and batch
+traces. Time in each batch trace starts at the beginning of its call. Row
+counts are cumulative across measured calls. A guide can win a batch and
+remain excluded from the final selection. JVM allocation is measured on the
+calling thread where supported. GC counters cover the whole process. Loop
+latency includes suggestion and reservation, with completion and the synthetic
+objective outside the timer. Single-call and small-sample p95s are descriptive.
+
+Run `python3 combo-bench/search/sweep.py counts "$out/counts"` to reproduce
+the equal-work comparison. Add `--eagle` in the reference environment to
+verify and compare each case. Other local suites are `deadlines`, `history`,
+`strategies` and `study`. Give each invocation a new directory. These are
+diagnostics on single histories. They do not qualify a default.
+
+Run `python3 combo-bench/search/audit.py build/search/screen.jsonl build/search/screen-out`
+after `"$LAB" fetch "$job" build/search/screen-out` for a loop campaign.
+This checks step counts, unit bounds, latent losses, incumbent consistency, final
+regret and work counts. It reports repeats of decoded coordinates within each
+arm. An exact rational assignment can share a binary64 projection with another
+one. The traces omit initial points, so this audit covers the suggested sequence
+only. Target-time ratios use only pairs where both arms reached the target.
+Read them together with the hit-rate difference.
+
+## Isolate acquisition scoring
+
+Run `"$cli" score-batches > "$out/scores.csv"` after installing the distribution.
+This local JVM probe replays the same 768 eight-dimensional queries through
+GP and forest expected improvement at 32 and 128 observations. Each pass
+shuffles the order of eight batch widths from 1 to 64. Discard negative
+rounds and summarize the remaining seven rounds separately per width and
+history. Calling-thread CPU nanoseconds and allocated bytes per row include
+matrix packing and score extraction. They exclude fitting and candidate
+generation. The probe checks every score against a single full-batch call
+to absolute tolerance 1e-8. Use the same JDK and CPU placement for each
+revision. The JVM must expose thread CPU and allocation counters.
+
+## Isolate GP covariance construction
+
+Run `./gradlew -q :combo:benchmarkCovariance > "$out/covariance.csv"` for each
+fresh JVM. The task runs in Combo's JVM test source set so it can exercise the
+production kernel without exposing benchmark methods in the library API.
+It uses the same feature rows, coordinate scales and kernel function for both
+methods. Zero queries denotes symmetric training covariance. A batch of 32
+queries measures rectangular cross-covariance.
+
+The Gram variant subtracts a shared origin, scales the rows, accumulates
+squared norms and calls Koblas SYRK or GEMM. This probe forces both methods
+at every size. In a study, `GaussianProcessConfig(useGramCovariance = true)`
+uses the Gram method only when both inputs have at least 32 points and there
+are at least 64 features. Near cancellation and nonfinite intermediate results trigger a
+direct coordinate calculation. Setup checks the maximum absolute difference
+against the direct implementation, including a near-duplicate pair, at 1e-12.
+Timing includes all per-call allocation, scaling and kernel evaluation.
+After six warmup pairs, ten measured pairs alternate execution order. Compare
+median calling-thread CPU nanoseconds and allocated bytes per matrix by shape
+and family. These measurements exclude Cholesky, prediction and search.

@@ -37,7 +37,8 @@ class GaussianProcessSurrogate(val config: GaussianProcessConfig = GaussianProce
 
 /**
  * GP posterior conditional on fitted parameters, with latent marginal and joint moments.
- * Conditioning freezes covariance parameters and the mean, and re-factorizes the augmented data.
+ * Conditioning freezes the covariance parameters and mean. It extends the existing Cholesky factor
+ * when the augmented history uses the same jitter, with a full factorization on numerical failure.
  * Function draws sample joint latent values lazily and retain them across repeated/reordered queries.
  * Sampling adds numerical stabilization only; first visits to new coordinates determine seeded random
  * assignment order. Each draw is single-threaded and retains sampled points, so its storage and solve cost

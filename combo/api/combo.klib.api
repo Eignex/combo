@@ -61,6 +61,18 @@ final enum class com.eignex.combo.bo/AcquisitionTieBreak : kotlin/Enum<com.eigne
     final fun values(): kotlin/Array<com.eignex.combo.bo/AcquisitionTieBreak> // com.eignex.combo.bo/AcquisitionTieBreak.values|values#static(){}[0]
 }
 
+final enum class com.eignex.combo.bo/BoxSearchStrategy : kotlin/Enum<com.eignex.combo.bo/BoxSearchStrategy> { // com.eignex.combo.bo/BoxSearchStrategy|null[0]
+    enum entry Multistart // com.eignex.combo.bo/BoxSearchStrategy.Multistart|null[0]
+    enum entry Population // com.eignex.combo.bo/BoxSearchStrategy.Population|null[0]
+    enum entry Uniform // com.eignex.combo.bo/BoxSearchStrategy.Uniform|null[0]
+
+    final val entries // com.eignex.combo.bo/BoxSearchStrategy.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.eignex.combo.bo/BoxSearchStrategy> // com.eignex.combo.bo/BoxSearchStrategy.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.eignex.combo.bo/BoxSearchStrategy // com.eignex.combo.bo/BoxSearchStrategy.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.eignex.combo.bo/BoxSearchStrategy> // com.eignex.combo.bo/BoxSearchStrategy.values|values#static(){}[0]
+}
+
 final enum class com.eignex.combo.bo/EvaluationBatchStatus : kotlin/Enum<com.eignex.combo.bo/EvaluationBatchStatus> { // com.eignex.combo.bo/EvaluationBatchStatus|null[0]
     enum entry BudgetExhausted // com.eignex.combo.bo/EvaluationBatchStatus.BudgetExhausted|null[0]
     enum entry ConfirmationComplete // com.eignex.combo.bo/EvaluationBatchStatus.ConfirmationComplete|null[0]
@@ -280,6 +292,8 @@ abstract fun interface com.eignex.combo.bo/JointAcquisitionFactory { // com.eign
 abstract fun interface com.eignex.combo.bo/JointAcquisitionOptimizer { // com.eignex.combo.bo/JointAcquisitionOptimizer|null[0]
     abstract fun maximize(com.eignex.combo.bo/JointAcquisition, com.eignex.combo.bo/AcquisitionRequest, kotlin/Int, kotlin.random/Random): com.eignex.combo.bo/JointCandidateSelection // com.eignex.combo.bo/JointAcquisitionOptimizer.maximize|maximize(com.eignex.combo.bo.JointAcquisition;com.eignex.combo.bo.AcquisitionRequest;kotlin.Int;kotlin.random.Random){}[0]
 }
+
+abstract fun interface com.eignex.combo.bo/PointwiseAcquisition : com.eignex.combo.bo/Acquisition // com.eignex.combo.bo/PointwiseAcquisition|null[0]
 
 abstract fun interface com.eignex.combo.bo/SampledFunction { // com.eignex.combo.bo/SampledFunction|null[0]
     abstract fun evaluate(com.eignex.util.linalg/DenseMatrix): com.eignex.util.linalg/Vector // com.eignex.combo.bo/SampledFunction.evaluate|evaluate(com.eignex.util.linalg.DenseMatrix){}[0]
@@ -1121,7 +1135,7 @@ final class com.eignex.combo.bo.model/ForestMoments { // com.eignex.combo.bo.mod
 }
 
 final class com.eignex.combo.bo.model/GaussianProcessConfig { // com.eignex.combo.bo.model/GaussianProcessConfig|null[0]
-    constructor <init>(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ...) // com.eignex.combo.bo.model/GaussianProcessConfig.<init>|<init>(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int){}[0]
+    constructor <init>(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Boolean = ...) // com.eignex.combo.bo.model/GaussianProcessConfig.<init>|<init>(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Boolean){}[0]
 
     final val factorizationAttempts // com.eignex.combo.bo.model/GaussianProcessConfig.factorizationAttempts|{}factorizationAttempts[0]
         final fun <get-factorizationAttempts>(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.factorizationAttempts.<get-factorizationAttempts>|<get-factorizationAttempts>(){}[0]
@@ -1143,9 +1157,12 @@ final class com.eignex.combo.bo.model/GaussianProcessConfig { // com.eignex.comb
         final fun <get-noiseVariance>(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.noiseVariance.<get-noiseVariance>|<get-noiseVariance>(){}[0]
     final val signalVariance // com.eignex.combo.bo.model/GaussianProcessConfig.signalVariance|{}signalVariance[0]
         final fun <get-signalVariance>(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.signalVariance.<get-signalVariance>|<get-signalVariance>(){}[0]
+    final val useGramCovariance // com.eignex.combo.bo.model/GaussianProcessConfig.useGramCovariance|{}useGramCovariance[0]
+        final fun <get-useGramCovariance>(): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.useGramCovariance.<get-useGramCovariance>|<get-useGramCovariance>(){}[0]
 
     final fun component1(): com.eignex.combo.bo.model/GaussianKernel // com.eignex.combo.bo.model/GaussianProcessConfig.component1|component1(){}[0]
     final fun component10(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.component11|component11(){}[0]
     final fun component2(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.component2|component2(){}[0]
     final fun component3(): kotlin.collections/List<kotlin/Double>? // com.eignex.combo.bo.model/GaussianProcessConfig.component3|component3(){}[0]
     final fun component4(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.component4|component4(){}[0]
@@ -1154,7 +1171,7 @@ final class com.eignex.combo.bo.model/GaussianProcessConfig { // com.eignex.comb
     final fun component7(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.component7|component7(){}[0]
     final fun component8(): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.component8|component8(){}[0]
     final fun component9(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.component9|component9(){}[0]
-    final fun copy(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ...): com.eignex.combo.bo.model/GaussianProcessConfig // com.eignex.combo.bo.model/GaussianProcessConfig.copy|copy(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int){}[0]
+    final fun copy(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Boolean = ...): com.eignex.combo.bo.model/GaussianProcessConfig // com.eignex.combo.bo.model/GaussianProcessConfig.copy|copy(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.bo.model/GaussianProcessConfig.toString|toString(){}[0]
@@ -1344,6 +1361,17 @@ final class com.eignex.combo.bo/BenchmarkResult { // com.eignex.combo.bo/Benchma
         final fun <get-cumulativeCost>(): com.eignex.util.linalg/Vector // com.eignex.combo.bo/BenchmarkResult.cumulativeCost.<get-cumulativeCost>|<get-cumulativeCost>(){}[0]
     final val simpleRegret // com.eignex.combo.bo/BenchmarkResult.simpleRegret|{}simpleRegret[0]
         final fun <get-simpleRegret>(): com.eignex.util.linalg/Vector? // com.eignex.combo.bo/BenchmarkResult.simpleRegret.<get-simpleRegret>|<get-simpleRegret>(){}[0]
+}
+
+final class com.eignex.combo.bo/BoxAcquisitionOptimizer : com.eignex.combo.bo/AcquisitionOptimizer { // com.eignex.combo.bo/BoxAcquisitionOptimizer|null[0]
+    constructor <init>(com.eignex.combo.decisions/FeatureEncoder<com.eignex.util.linalg/Vector>, com.eignex.combo.bo/BoxSearchStrategy = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., com.eignex.combo.bo/AcquisitionOptimizer = ...) // com.eignex.combo.bo/BoxAcquisitionOptimizer.<init>|<init>(com.eignex.combo.decisions.FeatureEncoder<com.eignex.util.linalg.Vector>;com.eignex.combo.bo.BoxSearchStrategy;kotlin.Int;kotlin.Int;kotlin.Int;com.eignex.combo.bo.AcquisitionOptimizer){}[0]
+
+    final var lastAttempts // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastAttempts|{}lastAttempts[0]
+        final fun <get-lastAttempts>(): kotlin/Int // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastAttempts.<get-lastAttempts>|<get-lastAttempts>(){}[0]
+    final var lastFallbackReason // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastFallbackReason|{}lastFallbackReason[0]
+        final fun <get-lastFallbackReason>(): kotlin/String? // com.eignex.combo.bo/BoxAcquisitionOptimizer.lastFallbackReason.<get-lastFallbackReason>|<get-lastFallbackReason>(){}[0]
+
+    final fun maximize(com.eignex.combo.bo/Acquisition, com.eignex.combo.bo/AcquisitionRequest, kotlin.random/Random): com.eignex.combo.bo/CandidateSelection // com.eignex.combo.bo/BoxAcquisitionOptimizer.maximize|maximize(com.eignex.combo.bo.Acquisition;com.eignex.combo.bo.AcquisitionRequest;kotlin.random.Random){}[0]
 }
 
 final class com.eignex.combo.bo/CandidateSelection { // com.eignex.combo.bo/CandidateSelection|null[0]

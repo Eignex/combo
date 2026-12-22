@@ -1,0 +1,24 @@
+{
+  "name": "combo-search-screen",
+  "repository": "Eignex/combo",
+  "base": {
+    "ref": "REPLACE_WITH_FULL_TESTED_COMMIT_SHA"
+  },
+  "sessionVcpus": 8,
+  "bench": {
+    "manifest": "combo-bench/lab/bench.json",
+    "request": {
+      "parameters": {
+        "study": "search",
+        "phase": "loop",
+        "workloads": "smooth,rotated,multimodal,boundary,sparse,noisy,plateau",
+        "dimensions": "8",
+        "seeds": "3101,3102,3103,3104,3105,3106,3107,3108,3109,3110",
+        "budget": "25",
+        "model": "gp-ei",
+        "arms": "general,multistart,population,uniform"
+      }
+    }
+  },
+  "description": "Screen four acquisition optimizers with paired eight-dimensional GP/EI studies after eight common observations."
+}

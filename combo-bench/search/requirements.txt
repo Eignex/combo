@@ -1,0 +1,10 @@
+chex==0.1.92
+equinox==0.13.8
+flax==0.12.8
+google-vizier==0.1.24
+jax==0.10.2
+jaxlib==0.10.2
+jaxtyping==0.3.11
+numpy==2.4.6
+optax==0.2.9
+tfp-nightly==0.26.0.dev20261222

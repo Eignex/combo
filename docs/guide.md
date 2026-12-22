@@ -515,6 +515,13 @@ for rows whose variance is unspecified. Supplied row variances remain fixed. Set
 `hyperparameterTrials = 0` to fix kernel/noise parameters. Mean and variance configuration
 uses training-response units, after any requested standardization or response transform.
 
+Set `GaussianProcessConfig(useGramCovariance = true)` to use centered Koblas
+products when there are at least 64 features and at least 32 points on each
+side of the covariance matrix. This opt-in path trades extra workspace for faster
+large matrix construction. It recomputes nearly coincident pairs with direct
+coordinate differences. Smaller matrices use direct differences, as does the
+default configuration. Roundoff can vary with batch shape.
+
 Optional fitting policies are configured separately, preserving the default empirical mean and
 unregularized coordinate search:
 
@@ -555,9 +562,11 @@ censored outcomes, and multi-fidelity scheduling are outside this first GP imple
 
 `predictJoint` supplies latent covariance when supported and returns null for marginal-only
 models; `predictLogJoint` preserves Gaussian log-response covariance through transforms.
-Conditioning freezes fitted parameters and re-factorizes augmented data. Function draws
-sample latent points jointly and cache their values across repeated, reordered, and later
-queries. First visits to unseen coordinates determine seeded random assignment order;
+Conditioning freezes fitted parameters and extends the Cholesky factor with the
+new covariance blocks. A change in the required diagonal jitter or failure of
+the block factorization triggers a full factorization of the augmented history.
+Function draws sample latent points jointly and cache their values across repeated,
+reordered, and later queries. First visits to unseen coordinates determine seeded random assignment order;
 a draw retains those points and its conditioning cost grows with them. Fantasies remain
 outside recorded history. Joint acquisition uses joint moments directly rather than growing a function draw.
 
@@ -785,16 +794,50 @@ val optimizer = BayesianOptimizer(
   bound initial attempts, local
   iterations per start, and neighbors. `LocalSearchPolicy` controls multi-start walks,
   bounded plateau exploration, and shrinking/expanding radii in normalized geometry.
-  `LocalSearchPolicy(starts = 1, adaptive = false)` retains the previous fixed-radius
-  schedule. This remains a heuristic acquisition maximizer.
+  With `adaptive = false`, each walk uses `initialRadius / step` with steps numbered
+  from one. Single-point and joint search apply the same schedule and plateau limit.
   Exact acquisition ties use seeded random ordering to explore tree-model plateaus;
-  `AcquisitionTieBreak.First` retains candidate order for reproducing earlier searches.
+  `AcquisitionTieBreak.First` prefers the first candidate in evaluation order.
   Verified excluded anchors still seed local geometry, but cannot be selected for
   evaluation. Each distinct source assignment is scored at most once per search.
 - `BatchPolicy` selects all proposals against a frozen study snapshot. `InitialDesign`
   independently controls initial and interleaved random exploration. A custom
   `SuggestionPolicy` can bypass modeling entirely; `StudyRunner` and
   `RandomSuggestionPolicy` provide a feasible random-search baseline.
+
+For independent real variables on finite linear intervals, try the experimental
+batched search by passing it explicitly. Both the GP and forest surrogates work
+with this constructor.
+
+```kotlin
+val projection = SearchTransform(space)
+val search = BoxAcquisitionOptimizer(
+    projection,
+    strategy = BoxSearchStrategy.Multistart,
+    evaluations = 448,
+    batchSize = 64,
+)
+val optimizer = BayesianOptimizer(
+    projection,
+    GaussianProcessSurrogate(),
+    acquisitionOptimizer = search,
+)
+```
+
+The score limit includes historical guides. A guide can seed a walk even when
+the repeat policy excludes it. The optimizer deduplicates decoded assignments
+and checks the finalist against the original Klause problem. A miss means the
+search exhausted its budget. It says nothing about infeasibility.
+
+The alternatives are `BoxSearchStrategy.Uniform` and `BoxSearchStrategy.Population`.
+`search.lastFallbackReason` is null after a dense search. A context, constraint,
+custom encoder, unsupported coordinate or unknown acquisition delegates to
+general search before drawing random numbers. Expected improvement and posterior
+mean implement `PointwiseAcquisition`. Only opt a custom scorer into this interface
+if scores are independent of evaluation order and batch composition. Joint
+acquisition search has its own optimizer. The default constructors and custom
+witness providers retain their existing behavior. To force general search,
+pass `LocalAndRandomSearch` directly or omit the experimental optimizer.
 
 `SearchTransform` normalizes numeric base coordinates into [0, 1] using declared
 scale geometry. Presence and nominal indicators retain their Boolean slots, and

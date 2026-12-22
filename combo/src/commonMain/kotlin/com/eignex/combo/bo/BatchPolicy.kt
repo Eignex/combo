@@ -10,7 +10,7 @@ sealed interface FantasyPolicy {
     /** Exclude reservations without inventing temporary labels. */
     data object Exclusion : FantasyPolicy
 
-    /** Refit temporary models using a fixed lie in original reward units. */
+    /** Use a fixed temporary response in original reward units. */
     data class ConstantLiar(
         /** Temporary response in original reward units. */
         val value: Double,
@@ -20,7 +20,7 @@ sealed interface FantasyPolicy {
         }
     }
 
-    /** Refit temporary models using the base surrogate's predicted pending means. */
+    /** Use the base surrogate's predicted means for pending points. */
     data object PosteriorMean : FantasyPolicy
 }
 
@@ -46,7 +46,7 @@ fun interface BatchPolicy {
     fun select(snapshot: StudySnapshot, count: Int, context: Context, selector: BatchSelector): ProposalBatch
 }
 
-/** Sequential selection with explicit pending exclusion and optional temporary full-history refits. */
+/** Sequential selection with pending exclusion and optional temporary conditioning or refitting. */
 class SequentialBatchPolicy(
     /** Temporary outcome strategy, never interpreted as actual feedback. */
     val fantasy: FantasyPolicy = FantasyPolicy.Exclusion,

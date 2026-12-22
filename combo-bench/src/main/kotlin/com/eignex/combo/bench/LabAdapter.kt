@@ -27,8 +27,11 @@ import java.nio.file.Files
 import kotlin.random.Random
 
 fun main(args: Array<String>) {
-    if (args.firstOrNull() == "analyze") com.eignex.combo.bench.diagnostics.AnalyzeDiagnostics.execute(args.drop(1).toTypedArray())
-    else BenchCli.execute(ComboLabSuite, args)
+    when {
+        args.singleOrNull() == "score-batches" -> ScoreReplay.run()
+        args.firstOrNull() == "analyze" -> com.eignex.combo.bench.diagnostics.AnalyzeDiagnostics.execute(args.drop(1).toTypedArray())
+        else -> BenchCli.execute(ComboLabSuite, args)
+    }
 }
 
 internal object ComboLabSuite : BenchSuite {
@@ -39,6 +42,7 @@ internal object ComboLabSuite : BenchSuite {
     override fun describe() = BenchDescriptor("combo-bench", "Paired Bayesian optimization and contextual bandits with evaluation traces")
 
     override fun plan(request: BenchRequest): List<BenchCase> {
+        if (request.parameters["study"] == "search") return SearchBench.plan(request)
         if ("study" in request.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.plan(request)
         val p = request.parameters
         require(p.keys.all { it in options }) { "Unknown Combo bench parameters: ${p.keys - options}" }
@@ -77,6 +81,7 @@ internal object ComboLabSuite : BenchSuite {
             ?: throw IllegalArgumentException("$key must be a positive integer")
 
     override fun run(case: BenchCase, context: BenchContext): BenchResult {
+        if (case.parameters["study"] == "search") return SearchBench.run(case, context)
         if ("study" in case.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.run(case, context)
         val p = case.parameters
         require(p.keys == setOf("workload", "seed", "repetition", "algorithms", "budget")) { "Invalid frozen parameters" }

@@ -3,6 +3,8 @@
 Run `./gradlew :combo-bench:smoke` from the repository root to check both suites
 locally. You need Bash and jq. Gradle supplies JDK 25.
 
+See [classic BO search experiments](SEARCH.md) for frozen acquisitions, the Vizier reference and paired study campaigns.
+
 ## Compare on Eignex Lab
 
 Use pushed refs and the [Lab CLI](https://github.com/Eignex/eignex-lab/blob/main/docs/runs.md).

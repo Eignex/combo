@@ -174,7 +174,7 @@ private class JointSearch(
             )
                 .also { require(!it.isNaN() && it != Double.POSITIVE_INFINITY) { "invalid joint acquisition score" } }
         }
-        val neighborhood = FeasibleNeighborhood(space)
+        val neighborhood = FeasibleNeighborhood(space, validator)
         var best = emptyList<Int>()
         var bestScore = Double.NEGATIVE_INFINITY
         repeat(starts) {
@@ -194,19 +194,27 @@ private class JointSearch(
                     }
                 }
             }
-            var radius = policy.initialRadius
-            var plateau = 0
-            var improvements = 0
+            val schedule = LocalSearchSchedule(policy)
             for (step in 0 until localSteps) {
                 val previous = current
                 for (slot in 0 until size) {
+                    val anchor = pool[selected[slot]].sample
+                    val peers = if (space.coordinates.realHandles.isEmpty()) {
+                        emptyList()
+                    } else {
+                        val key = anchor.assignmentKey()
+                        (anchors + pool.map { it.sample }).filter {
+                            it.bools.contentEquals(anchor.bools) && it.ints.contentEquals(anchor.ints) &&
+                                it.assignmentKey() != key
+                        }
+                    }
                     val candidates = neighborhood.around(
-                        pool[selected[slot]].sample,
+                        anchor,
                         assumptions,
                         random,
-                        radius,
+                        schedule.radius,
                         neighbors,
-                        anchors + pool.map { it.sample },
+                        peers,
                         request.context,
                     )
                     for (sample in candidates) {
@@ -222,23 +230,7 @@ private class JointSearch(
                         }
                     }
                 }
-                if (current > previous) {
-                    plateau = 0
-                    improvements++
-                    if (policy.adaptive && improvements >= 3) {
-                        radius = minOf(
-                            policy.maxRadius,
-                            radius * 2.0,
-                        )
-                        improvements = 0
-                    }
-                } else {
-                    plateau++
-                    improvements = 0
-                    if (policy.adaptive && plateau % 2 == 0) radius = maxOf(policy.minRadius, radius * 0.5)
-                    if (plateau >= policy.plateauSteps) break
-                }
-                if (!policy.adaptive) radius = policy.initialRadius / (step + 2.0)
+                if (!schedule.advance(step, current > previous)) break
             }
             if (best.isEmpty() || current > bestScore || (current == bestScore && random.nextBoolean())) {
                 best = selected.toList()
