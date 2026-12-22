@@ -8,6 +8,7 @@ import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.combo.decisions.*
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessSearch
+import com.eignex.combo.shared.WitnessTermination
 import com.eignex.klause.model.FloatSpec
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.checkExactRealSample
@@ -26,7 +27,7 @@ import kotlin.random.Random
 internal object SearchBench {
     private val options = setOf("study", "phase", "workloads", "dimensions", "history", "seeds", "repetitions",
         "arms", "budget", "scores", "batch", "model", "width", "population", "warmup", "samples", "anchors",
-        "timeout-seconds", "memory-mib")
+        "timeout-seconds", "memory-mib", "deadline-ms", "recommend")
     private val families = setOf("pilot", "smooth", "rotated", "multimodal", "boundary", "sparse", "noisy", "plateau")
     private val strategies = setOf("general", "uniform", "multistart", "population")
 
@@ -53,6 +54,10 @@ internal object SearchBench {
         val samples = int("samples", 1, 1..100)
         val warmup = int("warmup", 0, 0..20)
         val anchors = (p["anchors"] ?: "false").toBooleanStrict()
+        val deadline = int("deadline-ms", 0, 0..60000)
+        val recommend = (p["recommend"] ?: "false").toBooleanStrict()
+        require(!recommend || phase == "loop")
+        require(deadline == 0 || phase != "loop" && !anchors) { "Deadline probes require unanchored boxes" }
         val budget = int("budget", 25, 1..512)
         val scores = int("scores", 448, 1..75000)
         if ("general" in arms) require(scores == 448) { "General uses the production 64 + 4 x 8 x 12 schedule" }
@@ -65,6 +70,7 @@ internal object SearchBench {
         val common = mapOf("study" to "search", "phase" to phase, "arms" to arms.joinToString(","),
             "history" to "$n", "model" to model, "budget" to "$budget", "scores" to "$scores", "batch" to "$batch",
             "samples" to "$samples", "warmup" to "$warmup", "anchors" to "$anchors",
+            "deadline-ms" to "$deadline", "recommend" to "$recommend",
             "width" to int("width", 64, 1..1024).toString(), "population" to int("population", 32, 2..1024).toString())
         return buildList {
             for (name in names) for (d in dims) for (seed in seeds) for (rep in 1..repeats) {
@@ -154,7 +160,7 @@ private class SearchRow(private val p: Map<String, String>) {
     }
 
     fun run(arm: String, report: Path): List<BenchMetric> {
-        val meter = SearchMeter(transform, arm, int("scores"), int("width"), int("population"))
+        val meter = SearchMeter(transform, arm, int("scores"), int("width"), int("population"), int("deadline-ms"))
         val records = mutableListOf<String>()
         val metrics = mutableListOf<BenchMetric>()
         fun metric(name: String, value: Double, unit: String, direction: MetricDirection = MetricDirection.LOWER) {
@@ -197,6 +203,14 @@ private class SearchRow(private val p: Map<String, String>) {
             metric("area", total / budget, "normalized-loss")
             metric("hit-target", if (target > 0) 1.0 else 0.0, "indicator", MetricDirection.HIGHER)
             if (target > 0) metric("target-ms", target, "ms")
+            if (p["recommend"] == "true") {
+                val search = BoxAcquisitionOptimizer(transform, evaluations = 448)
+                val start = System.nanoTime()
+                val choice = optimizer.recommendOrThrow(search)
+                metric("recommend-ms", (System.nanoTime() - start) / 1e6, "ms")
+                checkPoint(choice)
+                metric("recommend-regret", loss(choice.sample.reals), "loss")
+            }
         } else {
             val acq = if (phase == "cheap") PointwiseAcquisition { x ->
                 DenseVector.of(DoubleArray(x.rows) { i -> -loss(DoubleArray(d) { j -> x[i, j] }) })
@@ -206,7 +220,7 @@ private class SearchRow(private val p: Map<String, String>) {
             val probes = listOf(DoubleArray(d), DoubleArray(d) { 1.0 }, DoubleArray(d) { 0.42 }, initial.first())
             val values = acq.evaluate(DenseMatrix.ofRows(probes.toTypedArray()))
             Files.writeString(report.resolve("$arm-probes.txt"), values.toDoubleArray().joinToString("\n"))
-            repeat(int("warmup")) { meter.maximize(acq, request, Random(-it - 1)) }
+            repeat(int("warmup")) { meter.measure { meter.maximize(acq, request, Random(-it - 1)) } }
             meter.reset()
             val scores = DoubleArray(int("samples")) { i ->
                 val result = meter.measure { meter.maximize(acq, request, Random(seed + i)) }
@@ -228,12 +242,17 @@ private class SearchRow(private val p: Map<String, String>) {
 
 /** One arm owns its caches, random stream and counters. No I/O inside timed calls. */
 private class SearchMeter(
-    projection: SearchTransform,
+    private val projection: SearchTransform,
     private val arm: String,
     budget: Int,
     width: Int,
     population: Int,
+    private val deadlineMs: Int,
 ) : AcquisitionOptimizer {
+    // At a soft deadline the last batch counts in full. Only unanchored unit boxes
+    // use this probe, so all scored rows are eligible, including the first batch.
+    private class DeadlineReached : RuntimeException(null, null, false, false)
+    private val firstBatchMs = mutableListOf<Double>()
     private val session = HybridDescentSession.klause(projection.space, candidateBatchSize = 64, poolCapacity = 256)
     private var witnessNs = 0L
     private val general = LocalAndRandomSearch(projection, WitnessSearch { request, rng ->
@@ -264,6 +283,7 @@ private class SearchMeter(
 
     fun reset() {
         calls.clear()
+        firstBatchMs.clear()
         batches.clear()
         totalMs = 0.0
         bytes = 0L
@@ -296,17 +316,34 @@ private class SearchMeter(
     override fun maximize(acquisition: Acquisition, request: AcquisitionRequest, random: Random): CandidateSelection {
         require(acquisition is PointwiseAcquisition)
         val before = evaluations
+        var best = Double.NEGATIVE_INFINITY
+        var incumbent: DoubleArray? = null
         val tracked = PointwiseAcquisition { x ->
             val start = System.nanoTime()
             val values = acquisition.evaluate(x)
             val end = System.nanoTime()
             scoreNs += end - start
             evaluations += x.rows
-            val top = (0 until values.size).maxOf { values[it] }
+            val index = (0 until values.size).maxBy { values[it] }
+            val top = values[index]
             batches += "${calls.size},${(end - startNs) / 1e6},${x.rows},$evaluations,$top"
+            if (deadlineMs > 0) {
+                if (incumbent == null) firstBatchMs += (end - startNs) / 1e6
+                if (top > best) {
+                    best = top
+                    incumbent = DoubleArray(x.cols) { j -> x[index, j] }
+                }
+                if (System.nanoTime() - startNs >= deadlineMs * 1_000_000L) throw DeadlineReached()
+            }
             values
         }
-        val selection = (dense ?: general).maximize(tracked, request, random)
+        val selection = try {
+            (dense ?: general).maximize(tracked, request, random)
+        } catch (_: DeadlineReached) {
+            val result = point(requireNotNull(incumbent))
+            check(projection.space.problem.checkExactRealSample(result.sample, ExecutionControl { false }) == true)
+            CandidateSelection(result, WitnessTermination.BudgetExhausted, (evaluations - before).toInt())
+        }
         check(dense?.lastFallbackReason == null) { "Unexpected fallback: ${dense?.lastFallbackReason}" }
         check(evaluations - before == selection.evaluations.toLong())
         attempts += dense?.lastAttempts ?: 0
@@ -331,7 +368,11 @@ private class SearchMeter(
         metric("batches", batches.size, "batches")
         metric("proposals", session.proposalCalls - proposals, "calls")
         metric("backtracks", session.backtrackCalls - backtracks, "calls")
-        if (dense != null) metric("attempts", attempts, "rows")
+        if (deadlineMs > 0) {
+            metric("first-batch-ms", firstBatchMs.average(), "ms")
+            metric("max-overrun-ms", max(0.0, sorted.last() - deadlineMs), "ms")
+            metric("overruns", calls.count { it > deadlineMs }, "calls")
+        } else if (dense != null) metric("attempts", attempts, "rows")
         Files.write(report.resolve("$arm-batches.csv"), listOf("call,ms,rows,cumulative_rows,batch_max") + batches)
     }
 }
