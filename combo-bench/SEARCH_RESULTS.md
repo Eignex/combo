@@ -90,9 +90,36 @@ order. Across confirmation cases the median general-to-Klause latency ratio rang
 from 5.94× with Klause first to 16.76× with general first. Each arm ran first in
 60 confirmation cases. These are measurements of the rotating-order study.
 
-The next move-source experiment should try explicit coordinate moves to the bounds
-under the same budget. Keep the recipe independent of workload identity and use
-fresh histories to evaluate it.
+### Explicit endpoint moves
+
+A local GP/EI comparison used the same eight-dimensional workloads and
+eight initial observations with 25 further suggestions. The control was
+[826767b](https://github.com/Eignex/combo/commit/826767bd63c408755e3b5cda0ed9f99290c79546).
+Probing both endpoints of a random coordinate on every scan improved boundary
+area by 0.1113 on seeds 9101–9110, but increased mean area on all six other
+families. The default recipe therefore probes at the start and every four
+accepted moves, using up to two of the existing 12 slots.
+
+On 20 fresh histories per family (seeds 9201–9220), the spaced recipe reduced
+mean final boundary regret from 0.01083 to 0.00504. Mean normalized regret area
+across the seven families rose from 0.3586 to 0.3626. Changes below are spaced
+minus control, with paired 95% bootstrap intervals. Only the boundary interval
+excluded zero. Rotated and sparse exceeded the +0.02 screening margin on their
+means. These local runs do not establish noninferiority across workloads.
+
+| Family | Area change | Paired 95% interval |
+| --- | ---: | ---: |
+| Boundary | -0.0342 | [-0.0551, -0.0096] |
+| Multimodal | +0.0166 | [-0.0384, +0.0736] |
+| Noisy | -0.0153 | [-0.0887, +0.0628] |
+| Plateau | +0.0029 | [-0.0635, +0.0722] |
+| Rotated | +0.0327 | [-0.0096, +0.0762] |
+| Smooth | +0.0026 | [-0.0400, +0.0490] |
+| Sparse | +0.0225 | [-0.0807, +0.1151] |
+
+Both recipes scored 448 distinct rows per suggestion. The audit matched
+initial observations within each pair, recomputed losses and regret, and
+found no repeats or out-of-bounds points in the 7,000 suggestions.
 
 ## Earlier dense search decision
 

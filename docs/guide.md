@@ -823,8 +823,13 @@ eligible point does not prove infeasibility.
 
 On independent real variables with finite linear bounds, the standard transform,
 empty context and a pointwise acquisition, Combo configures the move-source axis
-of Klause CBLS. Each scan mixes single-coordinate changes with interpolation
-toward other seeds. Initial draws include one random corner per 16 proposals.
+of Klause CBLS. At the start and every four accepted moves, the default 12-move
+scan tries both endpoints of one randomly chosen coordinate, leaving the other
+coordinates unchanged. The remaining slots alternate between interpolation
+toward seeds and local coordinate steps.
+An endpoint equal to the current value frees its slot for another move. Scans
+with fewer than four slots skip endpoint probes to preserve the local moves.
+Initial draws include one random corner per 16 proposals.
 Expected improvement and posterior mean implement `PointwiseAcquisition`.
 Implement it only for scores independent of evaluation order and batch composition.
 Supplying a witness provider overrides the initial draws. Custom providers

@@ -93,6 +93,31 @@ class KlauseAcquisitionOptimizerTest {
     }
 
     @Test
+    fun `first scan offers both exact endpoints from an interior seed`() {
+        val projection = SearchTransform(box(-7.0, 5.0))
+        val search = KlauseAcquisitionOptimizer(projection, maxAttempts = 0, starts = 1, evaluations = 32)
+        val request = AcquisitionRequest(Context.Empty, emptyList(), listOf(point(-1.0)))
+        for (direction in listOf(-1.0, 1.0)) {
+            val batches = mutableListOf<List<Double>>()
+            val result = search.maximize(
+                PointwiseAcquisition { x ->
+                    batches += List(x.rows) { x[it, 0] }
+                    DenseVector.of(DoubleArray(x.rows) { direction * x[it, 0] })
+                },
+                request,
+                Random(7),
+            )
+            assertEquals(listOf(0.5), batches.first())
+            assertTrue(batches[1].containsAll(listOf(0.0, 1.0)))
+            assertTrue(batches[1].size <= 12)
+            val expected = if (direction < 0) -7.0 else 5.0
+            assertEquals(expected, assertNotNull(result.sample).sample.reals.single())
+            assertEquals(batches.flatten().distinct().size, result.evaluations)
+            assertTrue(result.evaluations <= 32)
+        }
+    }
+
+    @Test
     fun `batch packing preserves seeded candidates and exact work at arbitrary bounds`() {
         val transform = SearchTransform(box(-7.3, 4.1))
         fun run(width: Int): Pair<DecisionSample, List<Double>> {

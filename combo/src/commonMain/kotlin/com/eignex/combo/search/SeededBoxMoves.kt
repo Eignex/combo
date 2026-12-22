@@ -37,7 +37,22 @@ private class SeededBoxMoves(
     override fun generate(state: LocalSearchState, sink: MoveSink) {
         val rng = state.rng
         fun unit(j: Int, x: Double) = (x - box[j].min) / (box[j].max - box[j].min)
-        repeat(neighbors) { index ->
+        // Probe both faces at the start and every four accepted moves. Probing at every
+        // step crowds out interior refinement. Skip any endpoint we're already on.
+        var remaining = neighbors
+        if (neighbors >= 4 && state.step % 4L == 0L) {
+            val j = rng.nextInt(box.size)
+            val current = state.assignment.realValue(j)
+            if (current != box[j].min) {
+                sink.addRealSet(j, box[j].min)
+                remaining--
+            }
+            if (current != box[j].max) {
+                sink.addRealSet(j, box[j].max)
+                remaining--
+            }
+        }
+        repeat(remaining) { index ->
             if (index % 2 == 0 && seeds.isNotEmpty()) {
                 val peer = seeds[rng.nextInt(seeds.size)]
                 val weight = if (index == 0) 0.5 else rng.nextDouble()
