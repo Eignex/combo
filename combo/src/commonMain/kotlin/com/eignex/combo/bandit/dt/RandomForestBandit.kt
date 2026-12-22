@@ -476,13 +476,16 @@ class RandomForestBandit(
     override fun exportData(): ForestData = ForestData(learning.snapshot(), layout.splits.map(layout::predicate))
 
     companion object {
+        // Resolve near-tied splits earlier so short online runs can use context-specific leaves.
+        private const val DEFAULT_TAU = 0.2
+
         /** Build a forest using a witness pool, local-search repairs, and bounded Klause backtracking. */
         fun build(
             space: CompiledDecisionSpace,
             policy: BanditPolicy<WeightedVarianceResult> = NormalTS(),
             nbrTrees: Int = 10,
             mtry: Int? = null,
-            config: RegressionTreeConfig = RegressionTreeConfig(),
+            config: RegressionTreeConfig = RegressionTreeConfig(tau = DEFAULT_TAU),
             localSearch: LocalSearchParams = LocalSearchParams(maxFlips = 2_000L),
             backtrack: BacktrackParams = BacktrackParams(maxDecisions = 10_000L),
             candidateBatchSize: Int = 8,
@@ -526,7 +529,7 @@ class RandomForestBandit(
             proposeSample: (Random, Assumptions) -> Sample?,
             nbrTrees: Int = 10,
             mtry: Int? = null,
-            config: RegressionTreeConfig = RegressionTreeConfig(),
+            config: RegressionTreeConfig = RegressionTreeConfig(tau = DEFAULT_TAU),
             optimizeFallback: ((LinearObjective, Assumptions) -> Sample?)? = null,
             descentSession: DescentSession? = null,
             randomSeed: Int = kotlin.time.Clock.System.now().toEpochMilliseconds().toInt(),

@@ -110,6 +110,13 @@ For one decision at a time, use `ContextualLearner`. The same loop works with
 problems with exact real context values, use `BayesianOptimizer` or
 `StreamingLinearOptimizer` with native witness search.
 
+For discrete contexts with a few hundred decisions and uncertain reward shape,
+start with `RandomForestBandit`. In the [worker-pool benchmarks](../combo-bench/README.md),
+mean cumulative regret over 256 decisions was 34.43 for the forest, 41.10 for the
+linear learner and 43.68 for uniform feasible choices. The linear learner did
+better when preferences reversed halfway through. Check the choice against your
+own reward scale and feedback delay.
+
 ```kotlin
 import com.eignex.combo.bandit.dt.RandomForestBandit
 import com.eignex.combo.shared.ContextualLearner
@@ -184,12 +191,14 @@ nominals, multi-selects, and floats all carry their own typed split kinds,
 and every constraint is honored at every choose call by construction, with no
 rejection-sample fallback that might quietly violate the model.
 
-The default builder wires the forest to a hybrid Klause search:
+Both forest builders use `tau = 0.2` to break near ties between promising splits
+earlier. To retain the previous behavior, pass `config = RegressionTreeConfig(tau = 0.05)`.
+The default builder uses hybrid Klause search.
 
 ```kotlin
 val bandit = RandomForestBandit.build(
     space = space,
-    nbrTrees = 25,
+    nbrTrees = 10,
     candidateBatchSize = 8,
     poolCapacity = 64,
     randomSeed = 42,

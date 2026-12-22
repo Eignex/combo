@@ -6,6 +6,10 @@ plugins {
 eignexBuild { jvmToolchain.set(25) }
 
 eignexPublish {
+    // Kotlin omits the root KMP publication on Linux ARM64. Keep JVM benchmarks buildable there.
+    if (System.getProperty("os.name").startsWith("Linux") && System.getProperty("os.arch") in setOf("aarch64", "arm64")) {
+        publish.set(false)
+    }
     description.set("Streaming bandits and history-based Bayesian optimization over constrained decision spaces.")
     githubRepo.set("Eignex/combo")
     dokkaSourceLinkRef.set("main")

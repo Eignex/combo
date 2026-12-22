@@ -15,6 +15,12 @@ bench=combo-bench/build/install/combo-bench/bin/combo-bench
     all(.configs[]; ."param.algorithms" == "gp,forest,random")' >/dev/null
 if "$pair" noisy,noisy main feature >/dev/null 2>&1; then exit 1; fi
 if "$pair" all main feature typo >/dev/null 2>&1; then exit 1; fi
+"$pair" bandit main feature |
+  jq -e '.bench.request.parameters == {workloads:"bandit"} and
+    all(.configs[]; ."param.algorithms" == "linear,online-forest,random")' >/dev/null
+if "$pair" delayed main feature gp >/dev/null 2>&1; then exit 1; fi
+if "$pair" drift,noisy main feature >/dev/null 2>&1; then exit 1; fi
+if "$pair" bandit main feature linear "" >/dev/null 2>&1; then exit 1; fi
 
 # Only the historical campaigns need the archived input.
 jq -se '.[0].buildTasks == [":combo-bench:installDist"] and
@@ -41,4 +47,12 @@ for arm in baseline candidate; do
     any(.metrics[]; .name == ($request[0].parameters.algorithms + ".evaluations") and .value == 4)
   ' "$out/$arm/result.json" >/dev/null
 done
+"$pair" delayed main main linear online-forest |
+  jq '{parameters: (.bench.request.parameters + {seeds:"3",budget:"12",
+    algorithms: ([.configs[]."param.algorithms"] | join(","))})}' > "$out/delayed.json"
+"$bench" plan "$out/delayed.json" | jq -e '.cases | select(length == 1) | .[0]' > "$out/delayed-case.json"
+"$bench" run "$out/delayed-case.json" "$out/delayed"
+jq -e '.status == "success" and .caseId == "delayed/3/1" and
+  ([.metrics[] | select(.name | endswith(".cumulative-regret")) | .value] | length == 2 and all(.[]; . >= 0))' \
+  "$out/delayed/result.json" >/dev/null
 echo "Local smoke results in $out"

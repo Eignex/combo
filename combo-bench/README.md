@@ -1,6 +1,6 @@
 # Combo A/B benchmarks
 
-Run `./gradlew :combo-bench:smoke` from the repository root to check GP and forest
+Run `./gradlew :combo-bench:smoke` from the repository root to check both suites
 locally. You need Bash and jq. Gradle supplies JDK 25.
 
 ## Compare on Eignex Lab
@@ -15,16 +15,23 @@ combo-bench/lab/pair.sh quadratic,noisy main my-branch gp > combo-bench/build/pa
 job=$(lab run combo-bench/build/pair.json | jq -er .id) &&
   lab wait "$job" && lab cases "$job" --paired
 
-# Compare GP and forest on the same revision.
-combo-bench/lab/pair.sh all main main gp forest > combo-bench/build/algorithms.json
+# Compare contextual policies on the same revision.
+combo-bench/lab/pair.sh bandit main main linear online-forest > combo-bench/build/algorithms.json
 lab run combo-bench/build/algorithms.json
 ```
 
-Choose `all`, `smoke`, or a comma-separated list of `quadratic`, `multimodal`,
-`logarithmic`, `noisy` and `conditional`. Omit the algorithms to run `gp,forest,random`
-on both sides.
+| Suite | Workloads | Default algorithms | Lower is better |
+| --- | --- | --- | --- |
+| `all` | `quadratic`, `multimodal`, `logarithmic`, `noisy`, `conditional` | `gp,forest,random` | `best-regret` after 32 evaluations |
+| `bandit` | `changing-load`, `delayed`, `drift`, `nonlinear` | `linear,online-forest,random` | `cumulative-regret` over 256 decisions |
 
-Each pair runs on one worker with the same seed and budget. Defaults are six seeds,
-three passes and 32 evaluations per algorithm. **Lower `best-regret` is better.**
+Use a suite name, a comma-separated subset of one suite, or `smoke` for a short GP/forest run.
+Each pair shares a worker, seed and budget. Defaults are six seeds and three passes.
 
-See [diagnostic studies](DIAGNOSTICS.md) for fitting, noise and calibration experiments.
+Bandits see the same loads and noise. Regret sums the gap between the best feasible
+mean reward at each load and the chosen action's mean reward. `delayed` waits eight
+more decisions before feedback, `drift` reverses preferences halfway through, and
+`nonlinear` rewards two extra workers above load.
+
+See [diagnostics](DIAGNOSTICS.md) for BO studies and the
+[forest default comparison](DIAGNOSTICS.md#contextual-forest-default).

@@ -19,10 +19,24 @@ import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
 import com.eignex.kumulant.stat.summary.MeanStat
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Plug [RandomForestBandit] into the shared contract checks with both tiny-space features available. */
 class RandomForestBanditTest : PredictionBanditTestSuite<ForestData>() {
+
+    @Test
+    fun forestBuildersUseEarlierTieBreakingUnlessConfigured() {
+        val space = ConstrainedToggles().compileSpace()
+        val hybrid = RandomForestBandit.build(space, randomSeed = 42)
+        val custom = RandomForestBandit.build(
+            space, EpsilonGreedy(epsilon = 0.0), proposeSample = { _, _ -> null }, randomSeed = 42,
+        )
+        val explicit = RandomForestBandit.build(space, config = RegressionTreeConfig(tau = 0.05), randomSeed = 42)
+        assertEquals(0.2, hybrid.regression.config.tau)
+        assertEquals(0.2, custom.regression.config.tau)
+        assertEquals(0.05, explicit.regression.config.tau)
+    }
 
     override fun buildPrediction(
         space: CompiledDecisionSpace,
