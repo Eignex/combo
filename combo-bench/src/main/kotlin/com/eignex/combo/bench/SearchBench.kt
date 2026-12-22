@@ -78,7 +78,9 @@ internal object SearchBench {
         val p = case.parameters
         val expected = plan(BenchRequest(p + mapOf("timeout-seconds" to case.resources.timeoutSeconds.toString(),
             "memory-mib" to case.resources.memoryMiB.toString())))
-        require(expected.last() == case && expected.size == p.getValue("repetitions").toInt()) { "Invalid search case" }
+        // The worker attaches this receipt after planning, even for cases without file inputs.
+        val planned = case.copy(attributes = case.attributes - "labInputDigest")
+        require(expected.last() == planned && expected.size == p.getValue("repetitions").toInt()) { "Invalid search case" }
         val report = Files.createDirectory(context.reportPath())
         Files.writeString(report.resolve("runtime.txt"), "$p\n${backendIdentity()}\n${runtimeInventory()}\n")
         val row = SearchRow(p)
