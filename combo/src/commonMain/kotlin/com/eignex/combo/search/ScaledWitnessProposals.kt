@@ -1,6 +1,7 @@
-package com.eignex.combo.shared
+package com.eignex.combo.search
 
 import com.eignex.combo.decisions.CompiledDecisionSpace
+import com.eignex.combo.decisions.SolverCoordinateLayout
 import com.eignex.klause.propagation.Assumptions
 import com.eignex.klause.solver.Sample
 import com.eignex.util.numbers.BigFraction

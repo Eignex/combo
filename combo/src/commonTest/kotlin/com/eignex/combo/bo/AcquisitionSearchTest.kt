@@ -182,7 +182,7 @@ class AcquisitionSearchTest {
             Random(5),
         )
         assertTrue(space.compiled.decode(model.x, selected.sample!!.sample) > 1L)
-        assertTrue(com.eignex.combo.shared.WitnessValidator(space).valid(selected.sample.sample))
+        assertTrue(com.eignex.combo.search.WitnessValidator(space).valid(selected.sample.sample))
     }
 
     private class Fixed : DecisionSpace() {

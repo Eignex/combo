@@ -1,6 +1,8 @@
 package com.eignex.combo.shared
 
 import com.eignex.combo.decisions.DecisionSpace
+import com.eignex.combo.decisions.assignmentKey
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.klause.propagation.Assumptions
 import com.eignex.klause.schema.eq
 import com.eignex.klause.schema.plus

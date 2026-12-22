@@ -1,6 +1,5 @@
 package com.eignex.combo.decisions
 
-import com.eignex.combo.shared.Learner
 import com.eignex.klause.arithmetic.polynomial.AlgebraicReal
 import com.eignex.klause.arithmetic.real.ExactRealValue
 import com.eignex.klause.arithmetic.real.toExactRealValue
@@ -10,11 +9,8 @@ import com.eignex.util.numbers.fitsLong
 import com.eignex.util.numbers.toLongExact
 
 /**
- * Bag of contextual values supplied to a [com.eignex.combo.shared.Learner] at each `choose`/`update`
- * call. Built with [context].
- *
- * Every handle declared on a [DecisionSpace] must be present in the [Context] passed
- * to a [com.eignex.combo.decisions.FeatureEncoder.encode]; missing values raise.
+ * Values known when choosing a decision. Build with [context] and keep the original
+ * values until the outcome is reported. Supply all required context handles of the [DecisionSpace].
  */
 class Context internal constructor(
     internal val bools: Map<BoolContextHandle, Boolean>,

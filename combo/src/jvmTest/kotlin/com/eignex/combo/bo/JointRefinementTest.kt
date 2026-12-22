@@ -3,13 +3,13 @@ package com.eignex.combo.bo
 import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSpace
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.decisions.context
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessBatch
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.klause.schema.not
 import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.DenseVector

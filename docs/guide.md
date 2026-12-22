@@ -139,7 +139,16 @@ For batches, choose who keeps track of outstanding work.
 | Your application | `StreamingLinearOptimizer.propose` | `observe` with the sample and original context |
 | Combo | `TrialOptimizer.suggest` on a `BayesianOptimizer` | `complete`, `fail` or `cancel` by trial ID |
 
-Learner snapshots depend on their feature layout. If that layout changes,
+Choose the state operation by what should happen to existing observations.
+
+- Use `MergeableEvidence<D>` to add independent evidence with
+  `target.mergeData(source.exportData())`. Linear, tree and forest bandits and
+  Bayesian optimizers support this. Merge each batch once. Bayesian histories
+  must have disjoint trial IDs.
+- Use `Checkpointable<S>` to [resume from a checkpoint](#persisting-optimizer-state).
+  Restoration validates the entire checkpoint and replaces the current state.
+
+Both interfaces live in `com.eignex.combo.learning`. If the feature layout changes,
 rebuild the learner and replay observations. The deprecated `LearnerData.remap`
 cannot migrate a fitted model.
 
@@ -167,6 +176,13 @@ batch and may repeat across calls. A bounded search can return a short or
 empty list. Keep the sample and context for each outstanding evaluation.
 You can report outcomes in any order. The optimizer learns from every call
 to `observe`, so the caller must prevent duplicate reports.
+
+For custom budgets, pass a `WitnessSearch` as the second argument to
+`StreamingLinearOptimizer.build`. The search supplies extra batch candidates and
+native fallback witnesses. Pass `backtrack = BacktrackParams(...)` to control
+objective minimization, including when a real context requires a conditioned
+problem. Give both solvers the same cancellation control for a shared deadline.
+The builder also accepts a `LinearLearning` prior and a reward statistic.
 
 The optimizer uses linear scales and keeps a regression posterior and outcome
 count. For nonlinear scale hints, use `LinearBandit` with its candidate search.
@@ -235,8 +251,8 @@ predicates use Boolean feature slots. Both linear and forest bandits use
 `com.eignex.combo.shared` for training, prediction, reward/error tracking, and model
 snapshot handling, witness caching, and Klause session adapters. The forest uses
 the shared hybrid session; the linear bandit uses its supplied objective optimizer.
-Tree and forest `exportData`/`importData` transfer actual Kumulant snapshots;
-import merges evidence and requires the same ordered predicate layout.
+Tree and forest `exportData` and `mergeData` transfer Kumulant snapshots.
+Merging requires the same ordered predicate layout.
 
 Then it's a choose → serve → update loop:
 
@@ -445,7 +461,7 @@ restored.restoreState(format.decodeFromString(BayesianOptimizerState.serializer(
 restored.complete(pendingId, reward) // proposals made before the restart can still complete
 ```
 
-The two kinds of checkpoints differ in what they preserve.
+Each checkpoint captures the state needed by its learner.
 
 - `BayesianOptimizerState` holds the observation history, the pending trials, the next trial
   id and the Kumulant states of the `rewards`, `trainScore` and `testScore` statistics. The
@@ -454,11 +470,16 @@ The two kinds of checkpoints differ in what they preserve.
   count and the optional reward statistic. The caller owns all outstanding
   samples and contexts, including across restarts. The checkpoint contains
   no proposals, trial IDs or observation history.
+- `ListBanditState` holds the ordered assignments, each arm's statistics, the
+  selection step and the optional reward statistic. Recreate the same policy
+  and arm order before restoring. The legacy `ListBanditData` marker contains
+  no observations. The deprecated list-bandit `exportData` and `importData`
+  methods throw `UnsupportedOperationException` to prevent silent data loss.
 
 Bayesian checkpoints store Boolean, `Long` and `Double` coordinates. Export
 rounds exact real values to `Double` and rejects integers outside the `Long`
-range. Restoring drops closed trials and keeps pending IDs. Both kinds of
-optimizer continue with their own random streams after a restore.
+range. Restoring drops closed trials and keeps pending IDs. Each learner
+continues with its own random stream after a restore.
 
 ## Gaussian-process optimization
 

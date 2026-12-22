@@ -2,7 +2,7 @@ package com.eignex.combo.bo
 
 import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.combo.decisions.Context
-import com.eignex.combo.shared.assignmentKey
+import com.eignex.combo.decisions.assignmentKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

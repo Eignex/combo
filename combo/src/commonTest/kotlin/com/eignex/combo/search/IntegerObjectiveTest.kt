@@ -1,4 +1,4 @@
-package com.eignex.combo.shared
+package com.eignex.combo.search
 
 import com.eignex.combo.decisions.DecisionSpace
 import com.eignex.klause.solver.Sample

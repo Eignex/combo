@@ -1,4 +1,4 @@
-package com.eignex.combo.shared
+package com.eignex.combo.learning
 
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context

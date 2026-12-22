@@ -399,7 +399,7 @@ class GaussianProcessSurrogateTest {
         assertEquals(1, optimizer.store.snapshot().observations.size)
         assertEquals(4, optimizer.trials.count { it.status == TrialStatus.Pending })
         assertTrue(batch.none { it.sample == pending.sample })
-        for (trial in batch) assertTrue(com.eignex.combo.shared.WitnessValidator(space).valid(trial.sample.sample))
+        for (trial in batch) assertTrue(com.eignex.combo.search.WitnessValidator(space).valid(trial.sample.sample))
     }
 
     @Test

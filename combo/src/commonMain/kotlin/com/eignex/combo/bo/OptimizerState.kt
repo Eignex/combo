@@ -3,10 +3,10 @@ package com.eignex.combo.bo
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.ContextState
 import com.eignex.combo.decisions.SampleState
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.decisions.exportContext
 import com.eignex.combo.decisions.restore
 import com.eignex.combo.decisions.toState
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.kumulant.core.StatState
 import kotlinx.serialization.Serializable
 

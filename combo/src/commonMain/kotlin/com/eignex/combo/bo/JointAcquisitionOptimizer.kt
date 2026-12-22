@@ -1,12 +1,13 @@
 package com.eignex.combo.bo
 
+import com.eignex.combo.decisions.AssignmentKey
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
+import com.eignex.combo.decisions.assignmentKey
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
@@ -146,7 +147,7 @@ private class JointSearch(
             random,
         )
         val pool = mutableListOf<DecisionSample>()
-        val indices = mutableMapOf<com.eignex.combo.shared.AssignmentKey, Int>()
+        val indices = mutableMapOf<AssignmentKey, Int>()
         fun include(sample: com.eignex.klause.solver.Sample): Int? {
             val key = sample.assignmentKey()
             if (key in excluded || !space.matches(sample, request.context) || !validator.valid(sample)) return null

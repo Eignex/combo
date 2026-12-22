@@ -9,7 +9,7 @@ import com.eignex.combo.decisions.FloatContextHandle
 import com.eignex.combo.decisions.IntContextHandle
 import com.eignex.combo.decisions.InteractionHandle
 import com.eignex.combo.decisions.Scale
-import com.eignex.combo.shared.integerObjective
+import com.eignex.combo.search.integerObjective
 import com.eignex.klause.model.BoolExpr
 import com.eignex.klause.schema.BoolHandle
 import com.eignex.klause.schema.FloatHandle

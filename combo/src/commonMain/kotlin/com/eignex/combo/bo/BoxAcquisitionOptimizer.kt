@@ -5,10 +5,10 @@ import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.NumericDomain
 import com.eignex.combo.decisions.Scale
+import com.eignex.combo.search.BatchedBoxSearch
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.shared.search.BatchedBoxSearch
 import com.eignex.klause.solver.Sample
 import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.Vector

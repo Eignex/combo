@@ -1,4 +1,4 @@
-package com.eignex.combo.shared.search
+package com.eignex.combo.search
 
 import kotlin.random.Random
 

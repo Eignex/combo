@@ -89,7 +89,10 @@ interface Learner<D : LearnerData> {
         for (i in samples.indices) update(samples[i], rewards[i], weights?.get(i) ?: 1.0)
     }
 
+    /** Legacy transfer hook. Use [com.eignex.combo.learning.MergeableEvidence] for additive imports. */
     fun importData(data: D)
+
+    /** Legacy transfer hook. Use [com.eignex.combo.learning.Checkpointable] to persist a learner. */
     fun exportData(): D
 
     val randomSeed: Int

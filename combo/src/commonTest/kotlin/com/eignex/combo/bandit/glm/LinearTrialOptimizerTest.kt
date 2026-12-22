@@ -12,13 +12,13 @@ import com.eignex.combo.shared.WitnessSearch
 import com.eignex.klause.arithmetic.json.ExactRealJson
 import com.eignex.klause.arithmetic.real.compareExactly
 import com.eignex.klause.backtrack.BacktrackParams
-import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.formats.json.ProblemJson
 import com.eignex.klause.ir.SourceRealId
 import com.eignex.klause.model.BoolSpec
+import com.eignex.klause.model.FloatSpec
 import com.eignex.klause.model.IntSpec
-import com.eignex.klause.propagation.bake
 import com.eignex.klause.solver.exactRealValue
+import com.eignex.klause.util.ExecutionControl
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.kumulant.schema.spec.BayesianRegression
 import com.eignex.kumulant.schema.statStateModule
@@ -48,12 +48,10 @@ class LinearTrialOptimizerTest {
 
     private fun optimizer(space: CompiledDecisionSpace, rewards: SeriesStat<*>? = null): LinearTrialOptimizer {
         val projection = LinearFeatureProjection(space)
-        val session = BacktrackSolver(space.compiled.problem.bake()).session()
-        return LinearTrialOptimizer(
-            projection,
-            LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
+        return StreamingLinearOptimizer.build(
+            space,
             HybridDescentSession.klause(space),
-            { objective, pins -> session.minimize(objective, BacktrackParams(assumptions = pins)).assignment },
+            LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
             seed = 3,
             rewards = rewards,
         )
@@ -74,6 +72,34 @@ class LinearTrialOptimizerTest {
         LinearTrialOptimizerState.serializer(),
         cbor.encodeToByteArray(LinearTrialOptimizerState.serializer(), state),
     )
+
+    @Test
+    fun `configured solver polls cancellation for ordinary and conditioned objectives`() {
+        val real = DecisionSpaceDef(
+            variables = mapOf("workers" to IntSpec(1, 8)),
+            context = mapOf("load" to FloatSpec(0.0, 1.0)),
+        ).compileSpace()
+        val native = CompiledDecisionSpace.fromProblem(ProblemJson.default.decodeFromString("""{"bools":2}"""))
+        for ((target, given) in listOf(
+            space to context { set(load, 3) },
+            real to context { set(real.contextFloats.single(), 0.25) },
+            native to Context.Empty,
+        )) {
+            var polls = 0
+            val control = ExecutionControl {
+                polls++
+                false
+            }
+            val learner = StreamingLinearOptimizer.build(
+                target,
+                HybridDescentSession.klause(target),
+                backtrack = BacktrackParams(maxDecisions = 100, cancellation = control),
+            )
+            val sample = learner.chooseOrThrow(given)
+            assertTrue(target.matches(sample.sample, given))
+            assertTrue(polls > 0, "the objective solver must receive the supplied cancellation control")
+        }
+    }
 
     @Test
     fun `streaming factory supports delayed feedback across a checkpoint without reserving decisions`() {
@@ -179,14 +205,13 @@ class LinearTrialOptimizerTest {
         val native = CompiledDecisionSpace.fromProblem(problem)
         val projection = LinearFeatureProjection(native)
         val search = HybridDescentSession.klause(native, candidateBatchSize = 1)
-        val optimizer = LinearTrialOptimizer(
-            projection,
-            LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
+        val optimizer = StreamingLinearOptimizer.build(
+            native,
             WitnessSearch { request, random ->
                 // The pinned real leaves only two Boolean assignments, including any excluded proposal.
                 search.witnesses(request.copy(count = 2 - request.exclude.size), random)
             },
-            { _, _ -> error("native problems optimize through their source strategy") },
+            LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
             seed = 42,
         )
         val values = listOf("""{"exp":"1"}""", """{"pi":{}}""").map { ExactRealJson.decodeFromString(it) }
