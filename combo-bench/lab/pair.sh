@@ -17,7 +17,7 @@ jq -n --arg workloads "${1:?}" --arg a "${2:?}" --arg b "${3:?}" \
     then . else error("Unknown or duplicate selection: \(.)") end;
   def algorithms: selection(["gp", "forest", "random"]);
   {
-    name: "combo-ab", repository: "Eignex/combo", vcpus: 1,
+    name: "combo-ab", repository: "Eignex/combo",
     description: "Compare optimization regret at equal evaluation budgets.",
     repeats: (if $workloads == "smoke" then 1 else 3 end), repeatOrder: "pass",
     configs: [{label: "baseline", ref: $a, "param.algorithms": ($am | algorithms)},
