@@ -1,5 +1,101 @@
 # Classic BO search results
 
+## Default Klause acquisition search
+
+The four-start recipe met the held-out regret criterion on all six families that
+qualified. Boundary failed screening. Against the previous general optimizer, mean
+normalized regret area fell on all six confirmed families. Five paired intervals
+excluded zero. Rotated was the exception. Against dense multistart the six means
+also fell, but every interval included zero.
+
+This is an architectural switch to Klause. The boundary miss and latency relative
+to dense multistart remain open performance issues. The experiment does not
+establish the earlier 20× frozen-search target.
+
+[Revision 0daa79e](https://github.com/Eignex/combo/commit/0daa79e3b3a25dfd4aa159ec50c939ad3153c2e1)
+moved single-point GP and forest acquisition search to Klause. The historical
+general and dense multistart implementations run only in the benchmark. Each
+paired row ran all three arms on the same worker attempt in rotating order, with
+the same eight initial observations in eight dimensions. These results cover GP
+expected improvement on independent boxes. They do not measure forest,
+constrained, or joint-batch regret.
+
+Klause CBLS starts from up to four ranked points, including historical guides. A
+12-move scan mixes coordinate changes and interpolation toward other seeds. Fresh
+initialization includes one corner per 16 draws. Excluded points guide the walk
+but cannot win. Only checked initial candidates and reported Klause incumbents are
+eligible.
+
+### Screening
+
+Job 20404 ran 70 paired cases with 25 further evaluations per arm, using seeds
+7101–7110. The trace audit checked all 5,250 suggestions and initial observations.
+Every coordinate was in bounds and no arm repeated an assignment within a study.
+
+Lower normalized regret area is better. The screen required a mean increase of at
+most 0.02 and a median paired p95 latency ratio at most 1.10 against general
+search.
+
+| Family | General | Dense | Klause | Klause minus general | Qualified |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Boundary | 0.2106 | 0.2063 | 0.2881 | +0.0775 | No |
+| Multimodal | 0.5229 | 0.5665 | 0.5234 | +0.0005 | Yes |
+| Noisy | 0.4758 | 0.4024 | 0.3648 | -0.1110 | Yes |
+| Plateau | 0.4403 | 0.3839 | 0.2984 | -0.1419 | Yes |
+| Rotated | 0.3258 | 0.2683 | 0.2836 | -0.0422 | Yes |
+| Smooth | 0.2833 | 0.2481 | 0.2290 | -0.0544 | Yes |
+| Sparse | 0.5382 | 0.3975 | 0.4361 | -0.1021 | Yes |
+
+Boundary was the only miss. Klause placed a mean of 0.90 coordinates per
+suggestion on a bound, compared with 2.17 for general and 2.22 for dense. This
+suggests testing explicit moves to the bounds. The comparison also changes the
+initialization and the search schedule, so it cannot isolate the cause.
+
+### Held-out confirmation
+
+Job 20405 ran 180 paired cases with 100 further evaluations per arm, using seeds
+8101–8130. The trace audit checked all 54,000 suggestions and initial
+observations. Every coordinate was in bounds and no arm repeated an assignment
+within a study.
+
+Each row gives Klause minus the reference. The acceptance criterion requires the
+upper bound of the paired 95% interval against general to be below +0.02.
+Intervals use 5,000 bootstrap resamples of histories within each family. Final
+regret is the best latent loss in original units. Speedup is the reciprocal of the
+median paired ratio of median end-to-end suggestion times.
+
+| Family | Reference | Area change | Paired 95% interval | Final regret change | Speedup |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Multimodal | General | -0.0352 | [-0.0645, -0.0031] | -0.00151 | 9.64× |
+| Noisy | General | -0.0485 | [-0.0926, -0.0025] | -0.00093 | 9.48× |
+| Plateau | General | -0.0333 | [-0.0652, -0.0035] | +0.00000 | 16.64× |
+| Rotated | General | -0.0144 | [-0.0373, +0.0084] | -0.00420 | 10.59× |
+| Smooth | General | -0.0213 | [-0.0343, -0.0083] | -0.00007 | 12.31× |
+| Sparse | General | -0.0782 | [-0.1722, -0.0007] | -0.00023 | 7.87× |
+| Multimodal | Dense | -0.0002 | [-0.0296, +0.0271] | +0.00140 | 0.57× |
+| Noisy | Dense | -0.0419 | [-0.0916, +0.0087] | -0.00028 | 0.65× |
+| Plateau | Dense | -0.0055 | [-0.0318, +0.0197] | +0.00000 | 0.60× |
+| Rotated | Dense | -0.0056 | [-0.0249, +0.0141] | -0.00248 | 0.57× |
+| Smooth | Dense | -0.0134 | [-0.0285, +0.0015] | -0.00024 | 0.63× |
+| Sparse | Dense | -0.0551 | [-0.1430, +0.0139] | -0.00016 | 0.55× |
+
+Both jobs used Linux x86-64 and JDK 25. Klause scored exactly 448 distinct rows
+per suggestion. The dense comparison is descriptive. Against general search,
+Klause was 7.87–16.64× faster in confirmation and allocated 93–95% fewer bytes.
+Against dense multistart, Klause took 1.55–1.81× as long and allocated 10–12% more
+bytes.
+
+Timings include model fitting and reservation. JVM warmup depends on execution
+order. Across confirmation cases the median general-to-Klause latency ratio ranged
+from 5.94× with Klause first to 16.76× with general first. Each arm ran first in
+60 confirmation cases. These are measurements of the rotating-order study.
+
+The next move-source experiment should try explicit coordinate moves to the bounds
+under the same budget. Keep the recipe independent of workload identity and use
+fresh histories to evaluate it.
+
+## Earlier dense search decision
+
 The original study retained general search. Dense multistart met the held-out quality
 criterion on six eight-dimensional GP/EI workloads. Smooth quadratics missed
 screening, and acquisition search missed two performance targets. A study does

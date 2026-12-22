@@ -26,6 +26,10 @@ final regret and p95 latency. Require at least 20x speedup and 90% fewer allocat
 bytes at comparable work on the 8–32 dimensional box probes. An objective family
 is not visible to the router. A partial pass cannot justify switching all boxes.
 
+The subsequent switch to a shared Klause engine was an architectural decision.
+Its [results](SEARCH_RESULTS.md#default-klause-acquisition-search) report each
+miss against the original thresholds.
+
 ## Run a paired campaign
 
 From the repository root, set `LAB` to the maintained lab client and `REF` to
@@ -111,7 +115,7 @@ python3.11 -m venv "$out/venv"
 | `history`, `dimensions` | One history size from 2 to 512 and a comma-separated dimension list from 2 to 64. |
 | `anchors` | In a probe, score history points as guides and exclude them from selection. |
 | `warmup`, `samples` | Discarded and measured maximizations with a reused optimizer. Loop rows run one study. |
-| `scores` | Maximum dense scores per search, including guides. For exact counts of 450, 2000, 10000 or 75000, use dense arms alone and check actual evaluations. General uses its production schedule of up to 448 fresh attempts plus history. |
+| `scores` | Maximum dense scores per search, including guides. For exact counts of 450, 2000, 10000 or 75000, use dense arms alone and check actual evaluations. The general reference uses its historical schedule of up to 448 fresh attempts plus history. |
 | `width`, `population` | Maximum dense scoring batch and population size. Both are independent of external trial count. |
 | `deadline-ms` | Optional soft deadline, e.g. 10, 100 or 1000, on unanchored unit-box probes. Stop after the first scoring batch crossing the deadline or at the count limit. Include that full batch and validation, report overruns and first scored batch latency. |
 | `budget`, `batch` | External loop evaluations and sequential suggestion batch size, including a partial final batch. |
