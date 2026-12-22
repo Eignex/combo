@@ -1,5 +1,98 @@
 # Classic BO search results
 
+## Wider Klause searches and longer BO studies
+
+The search now reads immutable coordinates directly, packs a fresh matrix for
+each acquisition batch and reuses successful box checks for unchanged history
+objects. Direct GP covariance uses exact reciprocal multiplication for normal
+power-of-two length scales and division otherwise.
+
+### Speed and replay checks
+
+The reference was [7238755](https://github.com/Eignex/combo/commit/72387559075d5456fa6a0e047a6c875791a0fc03).
+These local comparisons used JDK 25 on a shared Linux x86-64 machine. Two warm
+JVMs alternated on one logical CPU. Each search cell used four blocks of 13
+seeds with three warmup calls per block. The timing fixture extended the
+NumPy seed-42 stream to 8,192 entries. The table shows changes in median
+calling-thread CPU time and allocated bytes per frozen GP-UCB maximization.
+All 364 pairs returned the same coordinates and consumed the full score budget.
+
+| Dimensions | Scores | CPU change | Allocation change |
+| ---: | ---: | ---: | ---: |
+| 8 | 450 | −0.1% | −4.9% |
+| 32 | 450 | −4.6% | −8.9% |
+| 64 | 450 | −4.1% | −11.5% |
+| 128 | 450 | −5.5% | −13.5% |
+| 256 | 450 | −10.0% | −14.1% |
+| 64 | 2,000 | −1.0% | −12.9% |
+| 128 | 2,000 | −6.6% | −15.4% |
+
+In a separate 20-fit comparison per shape, fitting the default Matérn GP on
+208 observations took 0.4%, 6.6%, 10.4% and 12.1% less median CPU time at
+8, 32, 64 and 128 dimensions respectively. Log marginal likelihoods matched.
+
+Production GP/EI replay used the smooth and rotated objectives at 8, 32 and
+64 dimensions with seeds 9301–9303, eight initial observations, then 200
+suggestions at 448 scores each. All 3,600 suggestions matched in coordinates,
+loss, running best and score count. History growth was expensive. At 64D
+the median suggestion took about 13 ms over steps 1–25, 54 ms over steps
+76–100 and 169 ms over steps 176–200. These are medians of the six within-run
+medians. Refitting accounted for about 71% of total suggestion time at 64D.
+These wall times include variable host load.
+
+### Equal-work frozen search against Vizier Eagle
+
+The [wide pilot](SEARCH.md#local-probes) compared the current four-start
+recipe against google-vizier 0.1.24 with JAX 0.10.2, 64-bit arithmetic and
+batches of 25. Each row uses seeds 0–20 on a single shared 32-point posterior.
+The table reports median warm wall time for the optimizer call without batch
+logging, data fitting or compilation, and median UCB rescored in Python
+(higher is better). Both runtimes used the same logical CPU. Treat the times
+as descriptive because the host was busy and the scoring kernels differ.
+
+| Dimensions | Scores | Klause ms | Eagle ms | Klause UCB | Eagle UCB |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 | 450 | 6.21 | 4.60 | 3.2167 | 3.1841 |
+| 64 | 450 | 10.96 | 6.36 | 2.6200 | 2.7192 |
+| 128 | 450 | 18.87 | 10.76 | 2.2344 | 2.4033 |
+| 256 | 450 | 29.12 | 13.07 | 2.0293 | 2.1165 |
+| 32 | 2,000 | 29.41 | 25.48 | 4.6759 | 4.1377 |
+| 64 | 2,000 | 54.00 | 37.23 | 3.5520 | 3.1603 |
+| 128 | 2,000 | 70.44 | 39.91 | 2.7615 | 2.6769 |
+| 256 | 2,000 | 132.94 | 67.84 | 2.2803 | 2.2998 |
+
+Eagle was faster in every row. At 450 scores it also achieved higher median
+UCB from 64D upward. At 2,000 scores Klause led on median UCB through 128D.
+
+### Closed-loop regret against Eagle
+
+The [closed-loop comparison](SEARCH.md#compare-longer-bo-trajectories-with-eagle)
+used seeds 9401–9403 per family and dimension. Each pair started with the same
+eight observations, then made 200 sequential suggestions per arm with 450
+scores per suggestion. Both updated the same fixed-parameter RBF GP-UCB
+model on their own observations. Klause scored historical guides within its
+budget. Eagle started each search with a fresh population. The Python scorer
+reproduced 108 logged Klause history batch maxima within 2e-12.
+
+The table reports mean best loss divided by the best initial loss at each
+checkpoint. Lower is better. Area averages this ratio over all 200 steps.
+
+| Family | D | Klause 25 | Eagle 25 | Klause 100 | Eagle 100 | Klause 200 | Eagle 200 | Klause area | Eagle area |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Smooth | 8 | 0.0881 | 0.1362 | 0.0002 | 0.0828 | 0.0002 | 0.0643 | 0.0670 | 0.1352 |
+| Smooth | 64 | 0.9547 | 1.0000 | 0.4610 | 0.7601 | 0.3275 | 0.6582 | 0.6072 | 0.8051 |
+| Smooth | 128 | 0.9706 | 1.0000 | 0.8313 | 0.9313 | 0.5008 | 0.8821 | 0.7843 | 0.9376 |
+| Rotated | 8 | 0.0794 | 0.1599 | 0.0231 | 0.0757 | 0.0229 | 0.0638 | 0.0919 | 0.1564 |
+| Rotated | 64 | 0.9981 | 0.9944 | 0.6337 | 0.9815 | 0.3423 | 0.9508 | 0.7127 | 0.9799 |
+| Rotated | 128 | 1.0000 | 1.0000 | 0.9253 | 1.0000 | 0.5032 | 0.9761 | 0.8096 | 0.9921 |
+
+Klause had lower final loss and lower regret area in all 18 pairs. The
+difference emerged late at 128D. On the rotated problem neither arm improved
+the initial best in the first 25 steps. Three seeds per case on two quadratics
+give limited evidence. These runs compare acquisition search strategies under
+a shared GP recipe. They do not compare the two complete BO products or their
+end-to-end latency.
+
 ## Default Klause acquisition search
 
 The four-start recipe met the held-out regret criterion on all six families that

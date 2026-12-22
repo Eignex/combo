@@ -76,9 +76,11 @@ Replaying the earlier single-start experiment requires its recorded revision.
 
 ## Local probes
 
-Use JDK 25, jq and the repository's standard Gradle environment. The pilot
+Use JDK 25, jq and the repository's standard Gradle environment. Through 32 dimensions the pilot
 uses the first `32 * dimensions` entries of the shared row-major fixture
-generated with `numpy.random.default_rng(42).random(1024)`. It fits a zero-mean
+generated with `numpy.random.default_rng(42).random(1024)`. Above 32 dimensions
+the JVM draws the design from Kotlin `Random(42)` independently of the search seed.
+Eagle reads the wide design from the report's `initial.csv`. The pilot fits a zero-mean
 RBF GP to standardized negative mean squared distances from a linear ramp
 between 0.17 and 0.83. The length scale is `0.4 * sqrt(d)`. Both implementations
 maximize the posterior mean plus 1.8 latent standard deviations.
@@ -108,14 +110,42 @@ python3.11 -m venv "$out/venv"
 "$out/venv/bin/python" combo-bench/search/eagle.py "$out/run/report" 8 --budgets 450 2000 10000
 ```
 
+### Compare longer BO trajectories with Eagle
+
+Run a single-point `pilot-ucb` loop on a smooth or rotated quadratic. Both
+arms start with the same observations and refit the pilot RBF posterior on
+their own growing histories, with fixed hyperparameters and standardized
+responses. Klause spends part of its score budget on excluded history guides.
+Eagle uses its standard vectorized strategy without population warm starts.
+Both exclude previously observed points. Use a multiple of 25 scores for Eagle.
+The script checks the actual Klause count at every step and independently
+recomputes its incumbent. Its output records the initial best loss, both best
+losses after each step and Eagle's coordinates. Lower loss is better.
+
+```bash
+jq -n '{parameters: {study:"search", phase:"loop", workloads:"rotated",
+  dimensions:"64", history:"8", arms:"seeded", model:"pilot-ucb",
+  scores:"450", budget:"200", seeds:"9401"}}' > "$out/loop.json"
+"$cli" plan "$out/loop.json" | jq -e '.cases[0]' > "$out/loop-case.json"
+"$cli" run "$out/loop-case.json" "$out/loop"
+"$out/venv/bin/python" combo-bench/search/eagle_loop.py "$out/loop/report" --output "$out/regret.csv"
+```
+
+Pass multiple report directories together to reuse JAX compilations. The
+reference pads inactive GP rows with zero weights to keep a fixed shape and
+uses a dense inverse of the Cholesky factor. Use it for regret comparisons
+only. For latency use the frozen pilot with warmup in both runtimes.
+
+### Search parameters
+
 | Request parameter | Meaning |
 | --- | --- |
 | `phase` | `cheap` scores the analytic objective, `frozen` reuses a fitted model, `loop` calls the public study API. |
-| `model` | `gp-ucb`, `gp-ei` or `forest-ei`. The pilot requires GP UCB and 32 observations. |
-| `history`, `dimensions` | One history size from 2 to 512 and a comma-separated dimension list from 2 to 64. |
+| `model` | `gp-ucb`, `gp-ei` or `forest-ei`. The frozen pilot requires GP UCB and 32 observations. Use `pilot-ucb` for the fixed-parameter loop above. |
+| `history`, `dimensions` | One history size from 2 to 512 and a comma-separated dimension list from 2 to 256. |
 | `anchors` | In a probe, score history points as guides and exclude them from selection. |
 | `warmup`, `samples` | Discarded and measured maximizations with a reused optimizer. Loop rows run one study. |
-| `scores` | Maximum dense scores per search, including guides. For exact counts of 450, 2000, 10000 or 75000, use dense arms alone and check actual evaluations. The general reference uses its historical schedule of up to 448 fresh attempts plus history. |
+| `scores` | Maximum seeded or dense scores per search, including guides. Check actual evaluations for an exact count comparison. The general reference uses its historical schedule of up to 448 fresh attempts plus history. |
 | `width`, `population` | Maximum dense scoring batch and population size. Both are independent of external trial count. |
 | `deadline-ms` | Optional soft deadline, e.g. 10, 100 or 1000, on unanchored unit-box probes. Stop after the first scoring batch crossing the deadline or at the count limit. Include that full batch and validation, report overruns and first scored batch latency. |
 | `budget`, `batch` | External loop evaluations and sequential suggestion batch size, including a partial final batch. |

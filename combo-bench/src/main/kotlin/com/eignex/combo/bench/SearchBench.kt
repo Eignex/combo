@@ -44,12 +44,12 @@ internal object SearchBench {
             (p[k]?.toInt() ?: default).also { require(it in range) { "Invalid $k" } }
         val phase = (p["phase"] ?: "frozen").also { require(it in setOf("cheap", "frozen", "loop")) }
         val names = list("workloads", "smooth").also { require(it.all(families::contains)) }
-        val dims = numbers("dimensions", "8").also { require(it.all { d -> d in 2..64 }) }
+        val dims = numbers("dimensions", "8").also { require(it.all { d -> d in 2..256 }) }
         val seeds = numbers("seeds", "1")
         val n = int("history", if (phase == "loop") 8 else 32, 2..512)
         val arms = list("arms", "general,multistart,population,uniform").also { require(it.all(strategies::contains)) }
         val model = (p["model"] ?: if (phase == "loop") "gp-ei" else "gp-ucb")
-            .also { require(it in setOf("gp-ucb", "gp-ei", "forest-ei")) }
+            .also { require(it in setOf("gp-ucb", "gp-ei", "forest-ei", "pilot-ucb")) }
         val batch = int("batch", 1, 1..4)
         val samples = int("samples", 1, 1..100)
         val warmup = int("warmup", 0, 0..20)
@@ -61,7 +61,8 @@ internal object SearchBench {
         val budget = int("budget", 25, 1..512)
         val scores = int("scores", 448, 1..75000)
         if ("general" in arms) require(scores == 448) { "General uses the historical 64 + 4 x 8 x 12 schedule" }
-        if ("pilot" in names) require(phase == "frozen" && n == 32 && dims.all { it <= 32 } && model == "gp-ucb")
+        if ("pilot" in names) require(phase == "frozen" && n == 32 && model == "gp-ucb")
+        if (model == "pilot-ucb") require(phase == "loop" && batch == 1 && names.all { it in setOf("smooth", "rotated") })
         if (phase == "loop") require(samples == 1 && warmup == 0 && !anchors)
         else require(batch == 1)
         val repeats = int("repetitions", 1, 1..100)
@@ -90,7 +91,7 @@ internal object SearchBench {
         val report = Files.createDirectory(context.reportPath())
         Files.writeString(report.resolve("runtime.txt"), "$p\n${backendIdentity()}\n${runtimeInventory()}\n")
         val row = SearchRow(p)
-        if (p["phase"] == "loop") row.writeInitial(report)
+        if (p["phase"] == "loop" || p["workloads"] == "pilot") row.writeInitial(report)
         val arms = p.getValue("arms").split(',')
         val offset = (p.getValue("repetitions").toInt() - 1 + row.seed.mod(arms.size)) % arms.size
         val metrics = (arms.drop(offset) + arms.take(offset)).flatMap { row.run(it, report) }
@@ -115,13 +116,14 @@ private class SearchRow(private val p: Map<String, String>) {
     private val phase = p.getValue("phase")
     private val space = DecisionSpaceDef(variables = (0 until d).associate { "x$it" to FloatSpec(0.0, 1.0) }).compileSpace()
     private val transform = SearchTransform(space)
-    private val initial = if (family == "pilot") {
+    private val initial = if (family == "pilot" && d <= 32) {
         // NumPy default_rng(42).random(1024), row-major, shared with the Python reference.
         val values = requireNotNull(javaClass.getResourceAsStream("/search-pilot.txt"))
             .bufferedReader().use { it.readText().trim().split(Regex("\\s+")).map(String::toDouble) }
         List(n) { i -> DoubleArray(d) { j -> values[i * d + j] } }
     } else {
-        val rng = Random(seed xor 0x757675)
+        // Keep the wider pilot independent of the search seed. Eagle reads this design from initial.csv.
+        val rng = if (family == "pilot") Random(42) else Random(seed xor 0x757675)
         List(n) { DoubleArray(d) { rng.nextDouble() } }
     }
     fun writeInitial(report: Path) {
@@ -134,6 +136,9 @@ private class SearchRow(private val p: Map<String, String>) {
         val rng = Random(seed xor 0xabc)
         for (i in it.indices) it[i] += noise * rng.nextDouble(-1.0, 1.0)
     }
+    private fun pilotGp() = GaussianProcessSurrogate(GaussianProcessConfig(kernel = GaussianKernel.Rbf,
+        lengthScale = 0.4 * sqrt(d.toDouble()), mean = 0.0, hyperparameterTrials = 0))
+
     private val fitted by lazy {
         val mean = rewards.average()
         val sd = sqrt(rewards.sumOf { (it - mean).pow(2) } / n).coerceAtLeast(1e-12)
@@ -141,8 +146,7 @@ private class SearchRow(private val p: Map<String, String>) {
         val data = TrainingData(DenseMatrix.ofRows(initial.toTypedArray()), DenseVector.of(standardized),
             DenseVector.of(DoubleArray(n) { 1.0 }))
         val model = if (p["model"] == "forest-ei") ForestSurrogate().fit(data, Random(seed))
-        else GaussianProcessSurrogate(GaussianProcessConfig(kernel = GaussianKernel.Rbf,
-            lengthScale = 0.4 * sqrt(d.toDouble()), mean = 0.0, hyperparameterTrials = 0)).fit(data, Random(seed))
+        else pilotGp().fit(data, Random(seed))
         if (p["model"] == "gp-ucb") ucb(model)
         else ExpectedImprovement().create(AcquisitionContext(model, standardized.max(), OutcomeSpec()), Random(seed))
     }
@@ -172,9 +176,13 @@ private class SearchRow(private val p: Map<String, String>) {
             metrics += BenchMetric("$arm.$name", value, unit, direction)
         }
         if (phase == "loop") {
-            val surrogate = if (p["model"] == "forest-ei") ForestSurrogate() else GaussianProcessSurrogate()
+            val surrogate = when (p["model"]) {
+                "forest-ei" -> ForestSurrogate()
+                "pilot-ucb" -> pilotGp()
+                else -> GaussianProcessSurrogate()
+            }
             val optimizer = BayesianOptimizer(transform, meter.timed(surrogate), acquisitionOptimizer = meter,
-                acquisitionFactory = if (p["model"] == "gp-ucb") AcquisitionFactory { c, _ -> ucb(c.model) }
+                acquisitionFactory = if (p["model"] in setOf("gp-ucb", "pilot-ucb")) AcquisitionFactory { c, _ -> ucb(c.model) }
                     else ExpectedImprovement(),
                 initialDesign = RandomInitialDesign(1, 0.0), randomSeed = seed,
                 outcome = OutcomeSpec(standardize = true, noise = if (noise == 0.0) ObservationNoise.Deterministic else ObservationNoise.Noisy),

@@ -20,7 +20,7 @@ class SearchBenchTest {
         assertTrue(cases.all { it.resources.requiredTags.isEmpty() && it.parameters["arms"] == "general,multistart,population,uniform" })
         assertFailsWith<IllegalArgumentException> { plan("seeds" to "7,07") }
         assertFailsWith<IllegalArgumentException> { plan("arms" to "uniform,uniform") }
-        assertFailsWith<IllegalArgumentException> { plan("workloads" to "pilot", "dimensions" to "64") }
+        assertFailsWith<IllegalArgumentException> { plan("workloads" to "pilot", "dimensions" to "257") }
         assertFailsWith<IllegalArgumentException> { plan("scores" to "15") }
         assertFailsWith<IllegalArgumentException> { plan("anchors" to "true", "deadline-ms" to "100") }
         assertFailsWith<IllegalArgumentException> { plan("phase" to "loop", "deadline-ms" to "100") }
@@ -29,6 +29,28 @@ class SearchBenchTest {
             assertFailsWith<IllegalArgumentException> {
                 ComboLabSuite.run(cases.first().copy(id = "tampered"), BenchContext(dir))
             }
+        } finally { dir.toFile().deleteRecursively() }
+    }
+
+    @Test
+    fun `wide pilot fixes the design across search seeds and supports a closed loop`() {
+        val dir = Files.createTempDirectory("wide-pilot")
+        try {
+            val cases = plan("workloads" to "pilot", "dimensions" to "128", "seeds" to "2,3",
+                "arms" to "seeded", "scores" to "75")
+            val designs = cases.mapIndexed { i, case ->
+                val run = dir.resolve("pilot$i")
+                ComboLabSuite.run(case, BenchContext(run))
+                run.resolve("report/initial.csv").readLines()
+            }
+            assertEquals(designs[0], designs[1])
+            assertEquals(32, designs[0].size)
+            assertTrue(designs[0].all { it.split(';').size == 128 })
+            val loop = plan("phase" to "loop", "model" to "pilot-ucb", "arms" to "seeded",
+                "scores" to "100", "budget" to "3", "workloads" to "rotated").single()
+            val result = ComboLabSuite.run(loop, BenchContext(dir.resolve("loop")))
+            assertEquals(300.0, result.metrics.single { it.name == "seeded.evaluations" }.value)
+            assertFailsWith<IllegalArgumentException> { plan("model" to "pilot-ucb") }
         } finally { dir.toFile().deleteRecursively() }
     }
 
