@@ -3,6 +3,7 @@ package com.eignex.combo.bandit.glm
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
+import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessRequest
@@ -41,7 +42,7 @@ class LinearTrialOptimizer(
     maximize: Boolean = true,
     private val rewards: SeriesStat<*>? = null,
     contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
-) {
+) : ContextualLearner {
     init {
         require(!projection.hasNonlinearScales) { "streaming linear proposals require linear scales" }
     }
@@ -73,6 +74,12 @@ class LinearTrialOptimizer(
 
     /** Number of successful calls to [observe]. */
     val observationCount: Long get() = completed
+
+    override fun chooseOrThrow(context: Context): DecisionSample = learner.chooseOrThrow(context)
+
+    override fun optimalOrThrow(context: Context): DecisionSample = recommend(context)
+
+    override fun update(sample: DecisionSample, context: Context, reward: Double) = observe(sample, context, reward)
 
     /** Predict using the persistent posterior mean and the supplied assignment's original context. */
     fun predict(sample: DecisionSample, context: Context): Double = learner.predict(sample, context)

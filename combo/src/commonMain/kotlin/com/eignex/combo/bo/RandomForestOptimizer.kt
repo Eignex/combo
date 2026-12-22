@@ -7,7 +7,6 @@ import com.eignex.combo.decisions.DecisionSpaceDef
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LearnerData
-import com.eignex.combo.shared.SlotRemap
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.SeriesStat
@@ -221,8 +220,4 @@ class HistoryData internal constructor(
     val nextTrialId: Long = 1L,
     val round: Long = 0L,
     val problem: com.eignex.klause.ir.Problem? = null,
-) : LearnerData {
-    override fun remap(slots: SlotRemap): LearnerData = throw UnsupportedOperationException(
-        "History coordinates cannot be remapped; re-encode evaluations against the new schema.",
-    )
-}
+) : LearnerData

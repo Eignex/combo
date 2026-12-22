@@ -3,6 +3,7 @@ package com.eignex.combo.bandit
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.DecisionSpace
 import com.eignex.combo.decisions.context
+import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.Learner
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.klause.solver.Sample
@@ -12,7 +13,9 @@ import com.eignex.kumulant.stat.summary.BernoulliSumResult
 import com.eignex.kumulant.stat.summary.MeanStat
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private class TinyBoolSpace : DecisionSpace() {
@@ -94,8 +97,28 @@ class ListBanditTest {
             randomSeed = 0,
         )
         val ctxTrue = context { set(schema.premium, true) }
+        val learner: ContextualLearner = bandit
+        assertNull(learner.choose(ctxTrue))
+        assertNull(learner.optimal(ctxTrue))
         val err = runCatching { bandit.chooseOrThrow(ctxTrue) }.exceptionOrNull()
         assertNotNull(err)
         assertTrue(err is NoFeasibleSampleException)
+    }
+
+    @Test
+    fun `mismatched context cannot update the selected arm`() {
+        val model = WithContext()
+        val bandit = ListBandit(
+            listOf(Sample(booleanArrayOf(false, false), longArrayOf())),
+            BetaBernoulliTS(),
+            model.compileSpace(),
+        )
+        val learner: ContextualLearner = bandit
+        val choice = learner.chooseOrThrow(context { set(model.premium, false) })
+        val before = bandit.snapshot()
+        assertFailsWith<IllegalArgumentException> {
+            learner.update(choice, context { set(model.premium, true) }, 1.0)
+        }
+        assertEquals(before, bandit.snapshot())
     }
 }

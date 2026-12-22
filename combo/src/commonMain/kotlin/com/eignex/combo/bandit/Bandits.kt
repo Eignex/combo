@@ -43,5 +43,6 @@ class RandomBandit<P : SolverParams>(
 
 @Serializable
 data object RandomLearnerData : LearnerData {
+    @Deprecated("This learner has no state to remap.")
     override fun remap(slots: SlotRemap): LearnerData = this
 }

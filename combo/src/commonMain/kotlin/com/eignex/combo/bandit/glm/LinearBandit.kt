@@ -6,6 +6,7 @@ import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.minimizeNative
 import com.eignex.combo.decisions.unframed
+import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.NoFeasibleSampleException
@@ -58,7 +59,7 @@ class LinearBandit<R : LinearRegressionResult>(
     override val testScore: PairedStat<*>? = null,
     /** Optional conditioned optimizer for preserving caller budgets with real context. */
     val contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
-) : PredictionLearner<LinearLearnerData> {
+) : PredictionLearner<LinearLearnerData>, ContextualLearner {
 
     val space get() = projection.space
 
@@ -100,10 +101,13 @@ class LinearBandit<R : LinearRegressionResult>(
     fun train(sample: BanditSample, context: Context, reward: Double, weight: Double = 1.0) =
         learning.train(sample, context, reward, weight)
 
+    override fun update(sample: BanditSample, context: Context, reward: Double) =
+        update(sample, context, reward, weight = 1.0)
+
     fun update(sample: BanditSample, context: Context, reward: Double, weight: Double = 1.0) =
         learning.update(sample, context, reward, weight)
 
-    fun chooseOrThrow(context: Context): BanditSample {
+    override fun chooseOrThrow(context: Context): BanditSample {
         val rng = randomSequence.next()
         val snapshot = learning.snapshot()
         val sampledWeights = posterior.sample(snapshot, rng, exploration)
@@ -120,13 +124,7 @@ class LinearBandit<R : LinearRegressionResult>(
         return space.minimizeLinear(objective, assumptions, context, innerOptimizer)
     }
 
-    fun choose(context: Context): BanditSample? = try {
-        chooseOrThrow(context)
-    } catch (_: NoFeasibleSampleException) {
-        null
-    }
-
-    fun optimalOrThrow(context: Context): BanditSample {
+    override fun optimalOrThrow(context: Context): BanditSample {
         val snapshot = learning.snapshot()
         if (projection.hasNonlinearScales) return scaledChoice(snapshot.weights, context, randomSequence.next())
         val objective = projection.toObjective(snapshot.weights, snapshot.bias, context, maximize)
@@ -134,12 +132,6 @@ class LinearBandit<R : LinearRegressionResult>(
         val raw = optimize(objective, assumptions, context)
             ?: throw NoFeasibleSampleException("inner optimizer returned no feasible sample")
         return BanditSample(raw)
-    }
-
-    fun optimal(context: Context): BanditSample? = try {
-        optimalOrThrow(context)
-    } catch (_: NoFeasibleSampleException) {
-        null
     }
 
     // PredictionLearner interface — contextless overloads default to empty context.
