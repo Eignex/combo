@@ -233,6 +233,7 @@ internal class GaussianProcessModel private constructor(
             config: GaussianProcessConfig,
             fitting: GaussianProcessFitting = GaussianProcessFitting(),
             random: Random = Random(0),
+            kernels: TrainingKernels? = null,
         ): GaussianProcessModel {
             validateWeights(input)
             require(config.lengthScales == null || config.lengthScales.size == input.features.cols)
@@ -261,6 +262,7 @@ internal class GaussianProcessModel private constructor(
                 config.mean ?: estimate?.mean ?: 0.0,
             )
             val noiseCenter = initial.noiseVariance.takeIf { learnNoise }
+            val refit = kernels?.begin(data.features, config)
             fun candidate(parameters: GaussianProcessParameters): GaussianProcessModel = build(
                 data,
                 config,
@@ -269,6 +271,7 @@ internal class GaussianProcessModel private constructor(
                     fitting.meanEstimation == GaussianMeanEstimation.CovarianceWeighted,
                 regularization = fitting.regularization,
                 noiseCenter = noiseCenter,
+                refit = refit,
             )
             var best = candidate(initial)
             if (data.features.rows == 0) return best
@@ -301,6 +304,7 @@ internal class GaussianProcessModel private constructor(
                     if (proposal.logFitScore > best.logFitScore) best = proposal
                 }
             }
+            refit?.commit()
             return best
         }
 
@@ -339,9 +343,10 @@ internal class GaussianProcessModel private constructor(
             regularization: GaussianProcessRegularization? = null,
             noiseCenter: Double? = null,
             base: GaussianProcessModel? = null,
+            refit: TrainingKernels.Refit? = null,
         ): GaussianProcessModel {
             val (factor, jitter) = base?.extend(data) ?: stabilized(
-                config.trainingCovariance(data.features, data, 0, parameters),
+                config.trainingCovariance(data.features, data, 0, parameters, refit),
                 config,
                 parameters.signalVariance,
             )
@@ -378,8 +383,9 @@ private fun GaussianProcessConfig.trainingCovariance(
     data: TrainingData,
     offset: Int,
     parameters: GaussianProcessParameters,
+    refit: TrainingKernels.Refit? = null,
 ): DenseMatrix {
-    val matrix = covariance(features, features, parameters)
+    val matrix = refit?.matrix(parameters) ?: covariance(features, features, parameters)
     for (i in 0 until matrix.rows) matrix[i, i] += data.noiseAt(offset + i, parameters)
     return matrix
 }
@@ -389,14 +395,15 @@ private fun stabilized(
     config: GaussianProcessConfig,
     signalVariance: Double,
 ): Pair<CholeskyFactor, Double> {
-    val scale = maxOf(signalVariance, (0 until matrix.rows).maxOfOrNull { matrix[it, it] } ?: signalVariance)
+    // The caller supplies a private matrix. Kumulant owns its factor and never mutates the input.
+    val diagonal = DoubleArray(matrix.rows) { matrix[it, it] }
+    val scale = maxOf(signalVariance, diagonal.maxOrNull() ?: signalVariance)
     var jitter = scale * config.jitter
     var failure: NotPositiveDefinite? = null
     repeat(config.factorizationAttempts) {
-        val regularized = matrix.copy()
-        for (i in 0 until matrix.rows) regularized[i, i] += jitter
+        for (i in diagonal.indices) matrix[i, i] = diagonal[i] + jitter
         try {
-            return regularized.factorCholesky() to jitter
+            return matrix.factorCholesky() to jitter
         } catch (error: NotPositiveDefinite) {
             failure = error
             jitter *= 10.0

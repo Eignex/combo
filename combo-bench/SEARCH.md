@@ -74,6 +74,26 @@ distinct scores. Only validated seeds and Klause incumbents can win. The
 compiled from `combo-bench/src/reference` into a separate benchmark jar.
 Replaying the earlier single-start experiment requires its recorded revision.
 
+## GP refitting probes
+
+To replay the [incremental fitting comparison](SEARCH_RESULTS.md#reusing-gp-training-covariance),
+use the local adapter below with these request parameters and run every planned case.
+
+```json
+{
+  "study": "search", "phase": "loop", "model": "gp-ei", "arms": "seeded",
+  "workloads": "smooth,rotated", "dimensions": "8,32,64", "seeds": "9301,9302,9303",
+  "history": "8", "budget": "200", "scores": "448"
+}
+```
+
+On JVMs with calling-thread CPU timing enabled, `fit-cpu-ms` measures time
+inside the surrogate fitter and `total-cpu-ms` measures the timed calls to
+suggest. Leave `recommend` disabled when comparing the two, since a final
+recommendation can trigger another fit outside those calls. Compare all
+columns of `seeded.csv` except `cumulative_ms`, and all columns of
+`seeded-batches.csv` except `ms`, before interpreting timing changes.
+
 ## Local probes
 
 Use JDK 25, jq and the repository's standard Gradle environment. Through 32 dimensions the pilot

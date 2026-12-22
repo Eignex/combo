@@ -277,6 +277,8 @@ private class SearchMeter(
         BoxSearchStrategy.entries.single { it.name.equals(arm, ignoreCase = true) }, budget, width, population, general)
     private val bean = (ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean)
         ?.takeIf { it.isThreadAllocatedMemorySupported && it.isThreadAllocatedMemoryEnabled }
+    private val cpu = ManagementFactory.getThreadMXBean()
+        .takeIf { it.isCurrentThreadCpuTimeSupported && it.isThreadCpuTimeEnabled }
     private val collectors = ManagementFactory.getGarbageCollectorMXBeans()
     private var gcStart = 0L
     private val calls = mutableListOf<Double>()
@@ -284,6 +286,8 @@ private class SearchMeter(
     private var bytes = 0L
     private var startNs = 0L
     private var fitNs = 0L
+    private var fitCpuNs = 0L
+    private var totalCpuNs = 0L
     private var scoreNs = 0L
     private var attempts = 0L
     private var proposals = 0L
@@ -302,6 +306,8 @@ private class SearchMeter(
         totalMs = 0.0
         bytes = 0L
         fitNs = 0L
+        fitCpuNs = 0L
+        totalCpuNs = 0L
         scoreNs = 0L
         witnessNs = 0L
         evaluations = 0L
@@ -312,15 +318,21 @@ private class SearchMeter(
     }
 
     fun timed(surrogate: Surrogate) = Surrogate { data, rng ->
+        val cpuStart = cpu?.currentThreadCpuTime ?: 0L
         val start = System.nanoTime()
-        surrogate.fit(data, rng).also { fitNs += System.nanoTime() - start }
+        surrogate.fit(data, rng).also {
+            fitNs += System.nanoTime() - start
+            fitCpuNs += (cpu?.currentThreadCpuTime ?: 0L) - cpuStart
+        }
     }
 
     fun <T> measure(block: () -> T): T {
+        val cpuStart = cpu?.currentThreadCpuTime ?: 0L
         val before = bean?.currentThreadAllocatedBytes ?: 0L
         startNs = System.nanoTime()
         val result = block()
         val elapsed = (System.nanoTime() - startNs) / 1e6
+        totalCpuNs += (cpu?.currentThreadCpuTime ?: 0L) - cpuStart
         bytes += (bean?.currentThreadAllocatedBytes ?: 0L) - before
         calls += elapsed
         totalMs += elapsed
@@ -375,6 +387,10 @@ private class SearchMeter(
         metric("median-ms", (sorted[(sorted.size - 1) / 2] + sorted[sorted.size / 2]) / 2, "ms")
         metric("p95-ms", sorted[ceil(sorted.size * 0.95).toInt() - 1], "ms")
         if (bean != null) metric("bytes-per-call", bytes.toDouble() / calls.size, "bytes")
+        if (cpu != null) {
+            metric("fit-cpu-ms", fitCpuNs / 1e6, "ms")
+            metric("total-cpu-ms", totalCpuNs / 1e6, "ms")
+        }
         metric("fit-ms", fitNs / 1e6, "ms")
         metric("score-ms", scoreNs / 1e6, "ms")
         metric("witness-ms", witnessNs / 1e6, "ms")

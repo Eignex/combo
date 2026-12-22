@@ -1,5 +1,69 @@
 # Classic BO search results
 
+## Reusing GP training covariance
+
+The default GP evaluates the same 25 candidates as
+[2314e14](https://github.com/Eignex/combo/commit/2314e14ed151c9063ddf952651c2b700426389b2).
+For candidates with matching kernel, length scales and signal variance, it
+reuses noiseless covariance for an unchanged prefix of feature rows.
+Each fit uses current responses, observation noise and jitter, and performs
+a full Cholesky factorization.
+Retries restore the original diagonal instead of copying the entire matrix.
+
+### Paired GP/EI replay
+
+The local comparison ran the seeded Klause arm on smooth and rotated objectives
+with seeds 9301–9303, eight initial observations, then 200 suggestions at 448
+scores each. All 3,600 suggestions matched exactly in coordinates, loss,
+running best and score count. All 103,999 per-batch maximum scores matched
+in the paired run.
+
+A second replay with the packaged build ran all dimensions in one JVM.
+It reproduced every suggestion and regret value. In two cases, 43 batch
+maxima differed by at most 4.71 × 10⁻¹⁶ in absolute value. Repeating those
+cases with a fresh JVM per dimension restored exact agreement.
+
+The table reports median paired reductions across six runs per dimension.
+Two single-processor JDK 25 JVMs alternated order on the same logical CPU
+within each dimension, including the first run in each JVM. Both builds used
+the same measurement code. CPU time covers the calling thread. Suggestion time
+includes fitting and acquisition search, excluding objective evaluation.
+Wall time is sensitive to load on this shared Linux x86-64 host.
+
+| Dimensions | Fit CPU | Suggestion CPU | Suggestion wall time | Allocated bytes per suggestion |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | −38.6% | −27.1% | −20.2% | −10.4% |
+| 32 | −60.5% | −44.8% | −38.9% | −9.5% |
+| 64 | −70.7% | −50.6% | −41.7% | −8.6% |
+
+At 64 dimensions the median fraction of suggestion CPU spent fitting fell
+from 73% to 43%. The [frozen Eagle comparison](#equal-work-frozen-search-against-vizier-eagle)
+excludes GP fitting, so these savings apply to the BO loop only.
+
+### Memory and longer histories
+
+Each surrogate retains a feature snapshot and at most 64 parameter keys with
+a combined 8 MiB limit on packed covariance values. During a fit the previous
+and next snapshots can coexist. With 25 distinct candidates, all triangles
+fit through 290 observations. The cache holds 12 at 410 observations and
+eight at 512. Other candidates use fresh covariance, as do fits using the
+optional Gram path. Factorization still takes cubic time in the observation
+count.
+
+A separate fit-only probe used two random uniform histories per shape
+(seeds 7401 and 7402). Each JVM fit the initial history, then added one row
+at a time for four more fits. The table shows median calling-thread CPU
+time across the eight appends per shape. The JVMs ran in alternating order
+on one logical CPU. Log marginal likelihoods and parameter hashes matched.
+
+| Dimensions | Initial rows | Before | With reuse | CPU change |
+| ---: | ---: | ---: | ---: | ---: |
+| 64 | 200 | 125.7 ms | 57.5 ms | −54.2% |
+| 64 | 408 | 540.6 ms | 359.7 ms | −33.5% |
+| 64 | 512 | 835.3 ms | 692.1 ms | −17.1% |
+| 128 | 200 | 194.2 ms | 122.2 ms | −37.1% |
+| 128 | 512 | 1,251.7 ms | 1,006.8 ms | −19.6% |
+
 ## Wider Klause searches and longer BO studies
 
 The search now reads immutable coordinates directly, packs a fresh matrix for
