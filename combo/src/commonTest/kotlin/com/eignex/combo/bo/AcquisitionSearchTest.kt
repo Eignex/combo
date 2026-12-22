@@ -27,6 +27,45 @@ class AcquisitionSearchTest {
     private val zero = Acquisition { rows -> DenseVector.zero(rows.rows) }
 
     @Test
+    fun `one fixed schedule respects the requested radius and stops on a plateau`() {
+        val projection = SearchTransform(Rate().compileSpace())
+        val anchor = point(0.5)
+        val backend = WitnessSearch { _, _ -> WitnessBatch(listOf(anchor), WitnessTermination.CountReached) }
+        val search = LocalAndRandomSearch(
+            projection,
+            backend,
+            localSteps = 8,
+            neighbors = 4,
+            localPolicy = LocalSearchPolicy(starts = 1, initialRadius = 0.01, adaptive = false, plateauSteps = 1),
+        )
+        val batches = mutableListOf<List<Double>>()
+        val result = search.maximize(
+            Acquisition { rows ->
+                batches += List(rows.rows) { rows[it, 0] }
+                DenseVector.zero(rows.rows)
+            },
+            AcquisitionRequest(Context.Empty, listOf(anchor), listOf(anchor)),
+            Random(7),
+        )
+        assertEquals(2, batches.size)
+        assertTrue(batches.last().all { it in 0.49..0.51 })
+        assertTrue(result.sample!!.sample.reals[0] in batches.last())
+        assertEquals(batches.sumOf { it.size }, result.evaluations)
+    }
+
+    @Test
+    fun `fixed and adaptive walks follow their own radius rules`() {
+        val fixed = LocalSearchSchedule(LocalSearchPolicy(adaptive = false))
+        val adaptive = LocalSearchSchedule(LocalSearchPolicy())
+        for (step in 0..4) {
+            assertEquals(0.25 / (step + 1), fixed.radius)
+            assertTrue(fixed.advance(step, improved = step < 3))
+            assertTrue(adaptive.advance(step, improved = step < 3))
+            assertEquals(if (step in 2..3) 0.5 else 0.25, adaptive.radius)
+        }
+    }
+
+    @Test
     fun `seeded acquisition ties do not always select the first history anchor`() {
         val projection = SearchTransform(Rate().compileSpace())
         val backend = WitnessSearch { _, _ ->

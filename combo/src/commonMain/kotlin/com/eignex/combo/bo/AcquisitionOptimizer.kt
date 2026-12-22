@@ -52,7 +52,7 @@ fun interface AcquisitionOptimizer {
 
 /** How equal acquisition scores are ordered, including the flat regions of tree models. */
 enum class AcquisitionTieBreak {
-    /** Preserve candidate order; useful for reproducing previous search behavior. */
+    /** Prefer the first candidate in evaluation order. */
     First,
 
     /** Seeded reservoir sampling among distinct tied points, allowing plateau exploration. */
@@ -71,12 +71,39 @@ data class LocalSearchPolicy(
     val minRadius: Double = 0.005,
     /** Maximum adaptive radius after consecutive improvements. */
     val maxRadius: Double = 0.5,
-    /** False with one start retains the fixed shrinking-radius search. */
+    /** Adapt to progress, or divide the initial radius by the one-based step number when false. */
     val adaptive: Boolean = true,
 ) {
     init {
         require(starts > 0 && plateauSteps > 0)
         require(minRadius > 0.0 && minRadius <= initialRadius && initialRadius <= maxRadius && maxRadius <= 1.0)
+    }
+}
+
+/** Radius and stopping rule for one walk, shared by individual and whole-set moves. */
+internal class LocalSearchSchedule(private val policy: LocalSearchPolicy) {
+    var radius = policy.initialRadius
+        private set
+    private var plateau = 0
+    private var improvements = 0
+
+    /** Update after a zero-based step and report whether the walk should continue. */
+    fun advance(step: Int, improved: Boolean): Boolean {
+        if (improved) {
+            plateau = 0
+            improvements++
+            if (policy.adaptive && improvements >= 3) {
+                radius = minOf(policy.maxRadius, radius * 2.0)
+                improvements = 0
+            }
+        } else {
+            improvements = 0
+            plateau++
+            if (plateau >= policy.plateauSteps) return false
+            if (policy.adaptive && plateau % 2 == 0) radius = maxOf(policy.minRadius, radius * 0.5)
+        }
+        if (!policy.adaptive) radius = policy.initialRadius / (step + 2.0)
+        return true
     }
 }
 
@@ -156,9 +183,6 @@ class LocalAndRandomSearch(
         var best: Sample? = null
         var bestScore = Double.NEGATIVE_INFINITY
         var bestTies = 0
-        var guide: Sample? = null
-        var guideScore = Double.NEGATIVE_INFINITY
-        var guideTies = 0
         fun evaluate(points: List<Sample>): List<ScoredPoint> {
             val keys = points.map { it.assignmentKey() }
             val distinct = mutableSetOf<AssignmentKey>()
@@ -180,14 +204,6 @@ class LocalAndRandomSearch(
                 require(scores[i].isFinite()) { "acquisition returned a nonfinite score" }
                 scored[key] = ScoredPoint(point, key, scores[i])
                 peers?.add(key, point)
-                if (guide == null || scores[i] > guideScore) {
-                    guide = point
-                    guideScore = scores[i]
-                    guideTies = 1
-                } else if (scores[i] == guideScore && tieBreak == AcquisitionTieBreak.Random) {
-                    guideTies++
-                    if (random.nextInt(guideTies) == 0) guide = point
-                }
                 if (key in excluded) return@forEachIndexed
                 if (best == null || scores[i] > bestScore) {
                     best = point
@@ -201,27 +217,7 @@ class LocalAndRandomSearch(
             return keys.mapNotNull { scored[it] }
         }
         evaluate(anchors + generated.witnesses)
-        if (!localPolicy.adaptive && localPolicy.starts == 1) {
-            repeat(localSteps) { step ->
-                // An excluded maximizer may have no usable neighborhood; restart from other verified anchors.
-                val anchor = if (best == null && step > 0 && anchors.isNotEmpty()) {
-                    anchors[(step - 1) % anchors.size]
-                } else {
-                    guide ?: return@repeat
-                }
-                evaluate(
-                    neighborhood.around(
-                        anchor,
-                        assumptions,
-                        random,
-                        0.25 / (1.0 + step),
-                        neighbors,
-                        peers?.peers(anchor.assignmentKey()).orEmpty(),
-                        request.context,
-                    ),
-                )
-            }
-        } else if (localSteps > 0) {
+        if (localSteps > 0) {
             val initial = if (tieBreak == AcquisitionTieBreak.Random) {
                 scored.values.shuffled(
                     random,
@@ -232,16 +228,14 @@ class LocalAndRandomSearch(
             val starters = initial.sortedByDescending { it.score }.take(localPolicy.starts)
             for (start in starters) {
                 var current = start
-                var radius = localPolicy.initialRadius
-                var plateau = 0
-                var improvements = 0
+                val schedule = LocalSearchSchedule(localPolicy)
                 val visited = mutableSetOf(current.key)
                 for (step in 0 until localSteps) {
                     val proposals = neighborhood.around(
                         current.sample,
                         assumptions,
                         random,
-                        radius,
+                        schedule.radius,
                         neighbors,
                         peers?.peers(current.key).orEmpty(),
                         request.context,
@@ -249,25 +243,12 @@ class LocalAndRandomSearch(
                     val available = evaluate(proposals).filter { it.key !in visited }
                     val ordered = if (tieBreak == AcquisitionTieBreak.Random) available.shuffled(random) else available
                     val next = ordered.maxByOrNull { it.score }
-                    if (next != null && next.score > current.score) {
+                    val improved = next != null && next.score > current.score
+                    if (next != null && next.score >= current.score) {
                         current = next
-                        visited += next.sample.assignmentKey()
-                        plateau = 0
-                        improvements++
-                        if (improvements >= 3) {
-                            radius = minOf(localPolicy.maxRadius, radius * 2.0)
-                            improvements = 0
-                        }
-                    } else {
-                        plateau++
-                        improvements = 0
-                        if (next != null && next.score == current.score) {
-                            current = next
-                            visited += next.sample.assignmentKey()
-                        }
-                        if (plateau % 2 == 0) radius = maxOf(localPolicy.minRadius, radius * 0.5)
-                        if (plateau >= localPolicy.plateauSteps) break
+                        visited += next.key
                     }
+                    if (!schedule.advance(step, improved)) break
                 }
             }
         }

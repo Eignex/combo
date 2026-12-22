@@ -5,6 +5,10 @@ criterion on six eight-dimensional GP/EI workloads. Smooth quadratics missed
 screening, and acquisition search missed two performance targets. A study does
 not know which synthetic objective family it resembles.
 
+Use the recorded revisions to replay these measurements. The later unification
+of single-point and joint search removed an extra random draw on acquisition
+ties, which can change general-search trajectories for the same seed.
+
 ## Paired studies
 
 The lab ran [99be48c](https://github.com/Eignex/combo/commit/99be48c1eb0eb6ca545bf71b52074c08916b0d39)

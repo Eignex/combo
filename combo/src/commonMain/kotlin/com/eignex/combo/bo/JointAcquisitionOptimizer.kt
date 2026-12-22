@@ -193,9 +193,7 @@ private class JointSearch(
                     }
                 }
             }
-            var radius = policy.initialRadius
-            var plateau = 0
-            var improvements = 0
+            val schedule = LocalSearchSchedule(policy)
             for (step in 0 until localSteps) {
                 val previous = current
                 for (slot in 0 until size) {
@@ -213,7 +211,7 @@ private class JointSearch(
                         anchor,
                         assumptions,
                         random,
-                        radius,
+                        schedule.radius,
                         neighbors,
                         peers,
                         request.context,
@@ -231,23 +229,7 @@ private class JointSearch(
                         }
                     }
                 }
-                if (current > previous) {
-                    plateau = 0
-                    improvements++
-                    if (policy.adaptive && improvements >= 3) {
-                        radius = minOf(
-                            policy.maxRadius,
-                            radius * 2.0,
-                        )
-                        improvements = 0
-                    }
-                } else {
-                    plateau++
-                    improvements = 0
-                    if (policy.adaptive && plateau % 2 == 0) radius = maxOf(policy.minRadius, radius * 0.5)
-                    if (plateau >= policy.plateauSteps) break
-                }
-                if (!policy.adaptive) radius = policy.initialRadius / (step + 2.0)
+                if (!schedule.advance(step, current > previous)) break
             }
             if (best.isEmpty() || current > bestScore || (current == bestScore && random.nextBoolean())) {
                 best = selected.toList()

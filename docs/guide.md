@@ -764,10 +764,10 @@ val optimizer = BayesianOptimizer(
   bound initial attempts, local
   iterations per start, and neighbors. `LocalSearchPolicy` controls multi-start walks,
   bounded plateau exploration, and shrinking/expanding radii in normalized geometry.
-  `LocalSearchPolicy(starts = 1, adaptive = false)` retains the previous fixed-radius
-  schedule. This remains a heuristic acquisition maximizer.
+  With `adaptive = false`, each walk uses `initialRadius / step` with steps numbered
+  from one. Single-point and joint search apply the same schedule and plateau limit.
   Exact acquisition ties use seeded random ordering to explore tree-model plateaus;
-  `AcquisitionTieBreak.First` retains candidate order for reproducing earlier searches.
+  `AcquisitionTieBreak.First` prefers the first candidate in evaluation order.
   Verified excluded anchors still seed local geometry, but cannot be selected for
   evaluation. Each distinct source assignment is scored at most once per search.
 - `BatchPolicy` selects all proposals against a frozen study snapshot. `InitialDesign`
