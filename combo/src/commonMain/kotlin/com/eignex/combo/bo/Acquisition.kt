@@ -11,6 +11,12 @@ fun interface Acquisition {
     fun evaluate(features: DenseMatrix): Vector
 }
 
+/**
+ * A point's score is independent of batch composition and evaluation order.
+ * Implement this only when search may regroup and reorder rows, including on ties.
+ */
+fun interface PointwiseAcquisition : Acquisition
+
 /** Inputs captured once when constructing an acquisition objective. */
 class AcquisitionContext(
     /** Immutable fitted surrogate. */
@@ -40,7 +46,7 @@ class ExpectedImprovement(
     init {
         require(margin >= 0.0 && margin.isFinite())
     }
-    override fun create(context: AcquisitionContext, random: Random): Acquisition = Acquisition { features ->
+    override fun create(context: AcquisitionContext, random: Random): Acquisition = PointwiseAcquisition { features ->
         val logarithmic = context.model is LogResponseSurrogate
         val moments = if (context.model is LogResponseSurrogate) {
             context.model.predictLog(features)
@@ -83,7 +89,7 @@ class ExpectedImprovement(
 
 /** Mean reward acquisition, also used to optimize a fixed bootstrap model. */
 object PosteriorMean : AcquisitionFactory {
-    override fun create(context: AcquisitionContext, random: Random): Acquisition = Acquisition { features ->
+    override fun create(context: AcquisitionContext, random: Random): Acquisition = PointwiseAcquisition { features ->
         val means = context.model.predict(features).means
         DenseVector.of(DoubleArray(means.size) { context.outcome.score(means[it]) })
     }
