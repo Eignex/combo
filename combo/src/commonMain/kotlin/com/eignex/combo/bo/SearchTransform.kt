@@ -1,8 +1,8 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.SolverCoordinateLayout
 import com.eignex.combo.shared.WitnessValidator
@@ -68,7 +68,7 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
      * Map continuous unit draws to primitive decisions, retaining hard context and canonical inactive values.
      * Categories select one label; constraints are checked in original coordinates. A rejected proposal is null.
      */
-    fun sampleUnit(units: Vector, anchor: BanditSample, context: Context = Context.Empty): BanditSample? {
+    fun sampleUnit(units: Vector, anchor: DecisionSample, context: Context = Context.Empty): DecisionSample? {
         require(units.size == featureSize && units.toDoubleArray().all { it >= 0.0 && it < 1.0 })
         if (space.coordinates.schema == null) return null
         val assumptions = space.discreteAssumptionsFor(context)
@@ -107,7 +107,7 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
             }
         }
         val proposed = Sample(bools, ints, reals, exactReals = exact)
-        return proposed.takeIf { space.matches(it, context) && validator.valid(it) }?.let(::BanditSample)
+        return proposed.takeIf { space.matches(it, context) && validator.valid(it) }?.let(::DecisionSample)
     }
 
     /**
@@ -115,7 +115,7 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
      * Categorical indicators must be discrete; this accepts base coordinates only.
      * Auxiliary solver coordinates absent from the declared numeric domains retain the anchor's values.
      */
-    fun decode(coordinates: Vector, anchor: BanditSample, context: Context = Context.Empty): BanditSample? {
+    fun decode(coordinates: Vector, anchor: DecisionSample, context: Context = Context.Empty): DecisionSample? {
         require(coordinates.size == featureSize && coordinates.toDoubleArray().all { it.isFinite() })
         if (space.coordinates.schema == null) return null
         val bools = anchor.sample.bools
@@ -150,10 +150,10 @@ class SearchTransform(override val space: CompiledDecisionSpace) : FeatureEncode
                 it,
                 context,
             ) && validator.valid(it)
-        }?.let(::BanditSample)
+        }?.let(::DecisionSample)
     }
 
-    override fun encode(sample: BanditSample, context: Context): Vector {
+    override fun encode(sample: DecisionSample, context: Context): Vector {
         val source = sample.sample
         val features = DoubleArray(featureSize)
         for (id in 0 until layout.numBoolVars) {

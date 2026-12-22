@@ -1,39 +1,89 @@
 # Combo library guide
 
-## Decision space
+Combo learns from the results of feasible decisions. Use a contextual bandit
+when feedback arrives continuously, or a Bayesian optimizer when every evaluation
+is expensive enough to keep and revisit. Both start with a compiled decision space.
 
-The decision space describes what can vary, which values the caller supplies as
-context, and which combinations are allowed. Variables can be Boolean, integer,
-continuous, nominal (pick one), or multi-select (pick a subset), with nested and
-optional sub-spaces. Context stays fixed during each decision.
+## Setup
 
-For example, this [Eignex server](https://github.com/Eignex/eignex) model definition tunes a service's worker count, batch size, and
-cache setting to minimize measured latency while respecting the current worker
-limit:
+Combo targets the JVM, Linux x64, Linux ARM64 and macOS ARM64. For a JVM project
+using this checkout, use Kotlin 2.5.0 and JDK 25. Run the following in the Combo
+repository to install the library and JVM artifact in your local Maven repository.
 
-```json
-{
-  "space": {
-    "variables": {
-      "workers": {"int": [1, 32]},
-      "batchSize": {"int": [1, 256]},
-      "cache": "bool"
-    },
-    "context": {
-      "workerLimit": {"int": [1, 32]}
-    },
-    "constraints": {
-      "capacity": {"le": [{"ref": "workers"}, {"ref": "workerLimit"}]}
+```sh
+./gradlew -PciVersion=0.0.1-local-SNAPSHOT \
+  :combo:publishKotlinMultiplatformPublicationToMavenLocal \
+  :combo:publishJvmPublicationToMavenLocal
+```
+
+In your application's Gradle Kotlin build, add the Combo dependency and the
+repositories for its numerical libraries.
+
+```kotlin
+repositories {
+    mavenLocal {
+        content {
+            includeModule("com.eignex", "combo")
+            includeModule("com.eignex", "combo-jvm")
+        }
     }
-  },
-  "objective": {"minimize": "latency"},
-  "outcome": "latency"
+    mavenCentral()
+    maven("https://central.sonatype.com/repository/maven-snapshots/") {
+        mavenContent { snapshotsOnly() }
+    }
+}
+
+kotlin { jvmToolchain(25) }
+
+dependencies {
+    implementation("com.eignex:combo:0.0.1-local-SNAPSHOT")
 }
 ```
 
-Constraints use structured expressions in JSON or the typed Kotlin DSL. Proposed
-decisions are checked against the original constraints. Bounded search may return
-no proposal or an `unknown` result when its budget runs out.
+For a published snapshot, omit `mavenLocal()` and use the timestamped version
+from the [release workflow](https://github.com/Eignex/combo/actions/workflows/release.yml).
+Pin the platform artifact (for example, `com.eignex:combo-jvm`) to the same
+version with a strict Gradle constraint so it resolves to the same build.
+JVM applications using the vector backend should enable
+`--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED`.
+
+Try the [complete worker pool example](../README.md#quick-start) to run a
+decision and feedback loop. Applications that need HTTP can use the separate
+[Eignex server](https://github.com/Eignex/eignex/blob/main/docs/api.md).
+
+## Decision space
+
+A decision variable is a choice the learner can make. Context is information
+you supply for each decision. Both can appear in hard constraints. In this
+example the learner can change the worker count, while the current load sets
+a lower bound on every proposal.
+
+```kotlin
+import com.eignex.combo.decisions.DecisionSpace
+import com.eignex.combo.decisions.context
+import com.eignex.klause.schema.ge
+
+class WorkerPool : DecisionSpace() {
+    val workers by intVar(1, 8)
+    val load by contextInt(1, 8)
+    val capacity by constraint { workers ge load }
+}
+
+val pool = WorkerPool()
+val space = pool.compileSpace()
+val given = context { set(pool.load, 3) }
+```
+
+Call `compileSpace()` once per instance. Reuse the compiled space and pass a
+new context as the load changes. Keep the original context with each decision
+until its outcome arrives. For a `DecisionSample` named `choice`,
+`space.coordinates.decode(pool.workers, choice.sample)` returns the worker count.
+
+Decision spaces also support Booleans, continuous values, nominal choices,
+multi-selects, and nested or optional subspaces. To store a schema, serialize
+`space.definition` and call `DecisionSpaceDef.compileSpace()` on the decoded
+definition. A bounded search can run out of budget before it finds a feasible
+assignment or proves infeasibility.
 
 A complete Klause `Problem` can also be used directly, including native factors,
 sparse or open domains, and exact constants:
@@ -49,32 +99,58 @@ val optimum = space.minimizeNative(space.coordinates.objective("ints.0"))
 The native problem is retained unchanged. Source-coordinate names (`bools.0`,
 `ints.0`, `reals.0`) and optional schema metadata are kept separately from its
 factor representation. Native search delegates source routing to Klause, retaining
-open-domain and exact-result semantics. The [HTTP API](https://github.com/Eignex/eignex/blob/main/docs/api.md#native-problems)
-embeds the same canonical document under `problem`.
+open-domain and exact-result semantics.
 
-## Library architecture
+## Choosing a learner
 
-[Klause](https://github.com/Eignex/klause) owns constraints and feasible witnesses;
-[Kumulant](https://github.com/Eignex/kumulant) supplies streaming models, statistical
-summaries, posterior sampling, and shared tree snapshots. Combo composes these with
-decision models, full-history model fitting, and acquisition functions, including
-Gaussian and lognormal expected improvement and their optimization over feasible
-configurations.
+Choose a learner based on how much history you need and who tracks outstanding evaluations.
 
-The learning algorithms differ in how they consume observations:
-
-| Package | Data model | Algorithms |
+| Use case | Start with | Feedback |
 | --- | --- | --- |
-| `com.eignex.combo.bandit` | Streaming updates to model state | Online random forest, linear bandit, univariate bandits |
-| `com.eignex.combo.bo` | Retained evaluation history and batch refitting | SMAC-style expected improvement, bootstrap forest Thompson sampling, GP/EI |
-| `com.eignex.combo.shared` | Common learner interfaces, feature encoding, feedback, and feasible search | Used by both families |
+| Learn from a stream of individual decisions | `RandomForestBandit` or `LinearBandit` | `choose` and `update` with the original context |
+| Draw a batch from a linear model and track results yourself | `StreamingLinearOptimizer` | `propose` and `observe` with each sample and its context |
+| Reserve parallel experiments and refit from history | `BayesianOptimizer`, for example `RandomForestOptimizer.smac` | `suggest`, then `complete`, `fail` or `cancel` by trial ID |
 
-All public packages use the `com.eignex.combo` prefix. Streaming learners keep
-sufficient statistics and incremental tree state. History-based optimizers retain
-the evaluations and can reconsider every observation when rebuilding a model.
-Both families use the same decision-space schema and contextual variables.
+[Klause](https://github.com/Eignex/klause) finds feasible assignments.
+[Kumulant](https://github.com/Eignex/kumulant) supplies streaming models,
+statistical summaries and posterior sampling. Combo connects those pieces
+through feature encoders, contextual search and feedback. For Bayesian
+optimization it also fits models from history and optimizes acquisition functions.
 
-## Bandit
+## Streaming linear optimization
+
+Use `LinearBandit` for direct control of the regression, posterior and objective
+solver. For batch proposals with a Bayesian linear model, the following example
+uses the worker pool and context above. Here a lower operating cost is better.
+
+```kotlin
+import com.eignex.combo.bandit.glm.StreamingLinearOptimizer
+
+val optimizer = StreamingLinearOptimizer.build(space, seed = 42, maximize = false)
+val choices = optimizer.propose(count = 2, context = given)
+for (choice in choices) {
+    val workers = space.coordinates.decode(pool.workers, choice.sample)
+    val cost = 0.25 * workers
+    optimizer.observe(choice, given, reward = cost)
+}
+val recommendation = optimizer.recommend(given)
+```
+
+Each proposal uses a new posterior draw. Decisions are distinct within one
+batch and may repeat across calls. A bounded search can return a short or
+empty list. Keep the sample and context for each outstanding evaluation.
+You can report outcomes in any order. The optimizer learns from every call
+to `observe`, so the caller must prevent duplicate reports.
+
+The optimizer uses linear scales and keeps a regression posterior and outcome
+count. For nonlinear scale hints, use `LinearBandit` with its candidate search.
+For reservations across batches, use a [history-based optimizer](#history-based-optimization).
+
+The Kotlin names `StreamingLinearOptimizer`, `StreamingLinearOptimizerState` and
+`DecisionSample` are aliases for `LinearTrialOptimizer`, `LinearTrialOptimizerState`
+and `BanditSample`. Existing callers and serialized checkpoints use the same types.
+
+## Forest bandit
 
 The random forest bandit is an online, constraint-aware contextual
 bandit built on Hoeffding-bound decision trees, each carrying a Bayesian posterior at
@@ -92,7 +168,6 @@ rejection-sample fallback that might quietly violate the model.
 The default builder wires the forest to a hybrid Klause search:
 
 ```kotlin
-val space = MyDecisionSpace().compileSpace()
 val bandit = RandomForestBandit.build(
     space = space,
     nbrTrees = 25,
@@ -138,10 +213,10 @@ import merges evidence and requires the same ordered predicate layout.
 Then it's a choose → serve → update loop:
 
 ```kotlin
-val arm = bandit.choose() ?: return     // no feasible witness found within the budgets
-serve(arm)                              // hand the configuration to the user
-val reward = observe()                  // measure clicks, sales, latency, …
-bandit.update(arm, reward)
+val arm = bandit.choose(given) ?: return
+val workers = space.coordinates.decode(pool.workers, arm.sample)
+val latencyMs = measureLatency(workers)
+bandit.update(arm, given, reward = -latencyMs)
 ```
 
 Combo extends Klause's variables with context metadata. Context variables use the
@@ -215,9 +290,9 @@ val history = InMemoryObservationStore()
 val optimizer = RandomForestOptimizer.smac(space, store = history)
 // Alternative: RandomForestOptimizer.bootstrapThompson(space, store = history)
 
-val configuration = optimizer.chooseOrThrow()
-optimizer.update(configuration, evaluate(configuration))
-val recommendation = optimizer.optimalOrThrow()
+val configuration = optimizer.chooseOrThrow(given)
+optimizer.update(configuration, given, evaluate(configuration))
+val recommendation = optimizer.optimalOrThrow(given)
 ```
 
 Both algorithms use Combo's batch CART forest fitter, which finds numeric split
@@ -268,13 +343,16 @@ For parallel evaluations, the BO interface follows Vizier's batch suggestion and
 pending-trial pattern ([Vizier API](https://oss-vizier.readthedocs.io/en/latest/guides/user/running_vizier.html)):
 
 ```kotlin
-val batch = optimizer.suggest(count = 8, context = context)
+val batch = optimizer.suggest(count = 8, context = given)
 for (trial in batch) {
-    // Dispatch trial.sample and retain trial.id for the eventual result.
+    // Keep the ID with the job so the result can arrive later.
+    dispatch(trial.id, trial.sample)
 }
-optimizer.complete(batch[0].id, reward = result, weight = 1.0)
-optimizer.fail(batch[1].id, reason = "evaluation failed")
-optimizer.cancel(batch[2].id)
+
+// Call one of these for each dispatched job, depending on its outcome.
+// optimizer.complete(id, reward = result)
+// optimizer.fail(id, reason = "evaluation failed")
+// optimizer.cancel(id)
 ```
 
 `suggest` returns a `TrialBatch` with a termination status and reserves its points
@@ -305,22 +383,33 @@ evaluated points. Forest configuration exposes this policy as `repeatPolicy`.
 suggestion algorithm. A `StudySnapshot` captures history and pending evaluations
 once per batch. All proposals are validated before their reservations commit, and
 stale or foreign snapshots are rejected. `trials` and `pendingTrials` are immutable
-snapshots. Bayesian optimizers keep every trial; the streaming `LinearTrialOptimizer` keeps
-only pending ones and forgets a trial when it closes. Identifiers increase, so an untracked
-identifier below `nextTrialId` was issued and has closed. `exportData`/`importData`
-transfers history, reservations, and the algorithm round counter. Persisting only an `ObservationStore` does not preserve reservations.
+snapshots. A study tracks every trial issued since construction or the last
+checkpoint restore. Positive IDs below `nextTrialId` that are no longer tracked
+belong to closed trials. `exportData` and `importData` transfer history,
+reservations and the algorithm round counter. An `ObservationStore` alone
+cannot preserve reservations.
 Calls remain single-threaded even when external evaluations run concurrently.
 
 ## Persisting optimizer state
 
-To checkpoint an optimizer and continue after a restart, follow Kumulant's restore shape:
-`exportState()` returns a small `@Serializable` state, `validateState` checks it without
-changing anything, and `restoreState` replaces the optimizer's state with it. A restored
-optimizer must be built from the same definition. A mismatched state is rejected with
-`IllegalArgumentException` before anything changes.
+To continue after a restart, call `exportState()` to obtain a serializable
+checkpoint. Build a fresh optimizer with the same definition. You can call
+`validateState` to check a checkpoint without changing the model. `restoreState`
+validates the checkpoint before replacing the current state.
+
+If you use JSON, add `org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0`
+to your own dependencies. Combo exposes the serialization interfaces and lets
+the application choose the format.
 
 ```kotlin
-val format = Json { serializersModule = statStateModule; allowSpecialFloatingPointValues = true }
+import com.eignex.combo.bo.BayesianOptimizerState
+import com.eignex.kumulant.schema.statStateModule
+import kotlinx.serialization.json.Json
+
+val format = Json {
+    serializersModule = statStateModule
+    allowSpecialFloatingPointValues = true
+}
 val saved = format.encodeToString(BayesianOptimizerState.serializer(), optimizer.exportState())
 
 val restored = RandomForestOptimizer.smac(space) // same space and configuration
@@ -328,21 +417,20 @@ restored.restoreState(format.decodeFromString(BayesianOptimizerState.serializer(
 restored.complete(pendingId, reward) // proposals made before the restart can still complete
 ```
 
-The state holds only what continuation needs:
+The two kinds of checkpoints differ in what they preserve.
 
 - `BayesianOptimizerState` holds the observation history, the pending trials, the next trial
   id and the Kumulant states of the `rewards`, `trainScore` and `testScore` statistics. The
   surrogate is refit from the history on the next read, so no fitted model is stored.
-- `LinearTrialOptimizerState` holds the Kumulant state of the regression posterior, the
-  outcome count, the pending trials, the next trial id and the `rewards` state. The posterior
-  summarizes all outcomes, so the linear optimizer keeps no observation history.
+- `StreamingLinearOptimizerState` holds the regression posterior, the observation
+  count and the optional reward statistic. The caller owns all outstanding
+  samples and contexts, including across restarts. The checkpoint contains
+  no proposals, trial IDs or observation history.
 
-Samples and contexts are stored as coordinates of the compiled decision space: Booleans,
-`Long` integers and `Double` reals. Exact rational or algebraic reals come back rounded to
-the nearest `Double`, so continuation is correct up to floating-point rounding, not
-bit-exact. Integer coordinates outside `Long` cannot be exported. Closed trials are
-dropped, and random streams are never part of the state: a restored optimizer continues
-with its own randomness.
+Bayesian checkpoints store Boolean, `Long` and `Double` coordinates. Export
+rounds exact real values to `Double` and rejects integers outside the `Long`
+range. Restoring drops closed trials and keeps pending IDs. Both kinds of
+optimizer continue with their own random streams after a restore.
 
 ## Gaussian-process optimization
 
@@ -365,9 +453,9 @@ val trial = optimizer.suggest(1)[0]
 optimizer.complete(trial.id, cost, noiseVariance = measurementVariance)
 ```
 
-Combo owns the batch GP and CART models under `com.eignex.combo.bo.model`; Kumulant
-retains online learning, statistical summaries, shared tree snapshots, and Cholesky
-factorization. Koblas supplies triangular solves and matrix/vector products.
+Combo fits GP and CART models in `com.eignex.combo.bo.model`. Kumulant supplies
+online learning, statistical summaries, shared tree snapshots and Cholesky
+factorization. Combo uses Koblas internally for matrix and vector products.
 The GP follows [Gaussian Processes for Machine Learning, chapter 2](https://gaussianprocess.org/gpml/chapters/RW2.pdf).
 
 The default kernel is Matérn five halves; `GaussianKernel.Rbf` selects squared exponential
@@ -628,8 +716,8 @@ val optimizer = BayesianOptimizer(
 ```
 
 - `Surrogate.fit(TrainingData, random)` produces an immutable `FittedSurrogate`.
-  Feature batches are Koblas `DenseMatrix` rows; responses, weights, and known
-  observation variances are separate Koblas vectors. Models expose latent moments
+  Each row of a `com.eignex.util.linalg.DenseMatrix` holds one feature vector.
+  Responses, weights and known observation variances use separate Util vectors. Models expose latent moments
   and coherent function draws. Forest variance is ensemble disagreement, not a
   calibrated posterior variance. The default forest mode ignores supplied observation
   noise; `ForestUncertainty.LeafMean` uses the batch model’s optional leaf-mean estimates and
@@ -697,14 +785,6 @@ exported, so replaying an entire run requires the same initial state and search 
 and simple regret when a known optimum is supplied. Synthetic noisy objectives can
 provide a separate noiseless reference value.
 Run synthetic comparisons through the [lab benchmark suite](../combo-bench/README.md).
-
-## HTTP server
-
-The [Eignex server](https://github.com/Eignex/eignex) serves model definitions over
-HTTP. See its [API reference](https://github.com/Eignex/eignex/blob/main/docs/api.md) for the routes and model lifecycle.
-
-JVM applications using the library's vector backend should enable
-`--add-modules=jdk.incubator.vector --enable-native-access=ALL-UNNAMED`.
 
 ## Noisy recommendations
 

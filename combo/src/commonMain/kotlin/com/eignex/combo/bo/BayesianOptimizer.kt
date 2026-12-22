@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.NoFeasibleSampleException
@@ -10,6 +10,7 @@ import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessValidator
 import com.eignex.combo.shared.assignmentKey
+import com.eignex.combo.shared.validateOptional
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.util.linalg.Vector
@@ -32,7 +33,7 @@ data class SuggestionTrace(
 /** Best evaluated configuration with an explicit aggregate for repeated noisy measurements. */
 data class ObservedBest(
     /** Feasible original configuration. */
-    val sample: BanditSample,
+    val sample: DecisionSample,
     /** Exact observed response, or weighted replicate mean under the noisy policy. */
     val reward: Double,
     /** Number of evaluations contributing to this recommendation. */
@@ -43,7 +44,7 @@ data class ObservedBest(
  * Composable history-based Bayesian optimization loop over feasible Klause configurations.
  * One study snapshot, response encoding, and base fitted model are shared by each batch.
  * Acquisition maximization, initial exploration, and temporary fantasy policy are replaceable.
- * Numeric inputs/outputs use Koblas directly; batch forest fitting lives in Combo’s model component.
+ * Feature vectors use Util. Combo fits the batch forest from the observation history.
  * Calls are single-threaded; external evaluations can complete in arbitrary order.
  *
  * @property projection Model feature encoding, fixed for this optimizer's lifetime.
@@ -163,7 +164,7 @@ open class BayesianOptimizer(
         }
         var offset = 0
         val selector = object : BatchSelector {
-            override fun predict(sample: BanditSample, context: Context): Double =
+            override fun predict(sample: DecisionSample, context: Context): Double =
                 base.mean(projection.encode(sample, context))
             override fun selectJoint(
                 count: Int,
@@ -225,7 +226,8 @@ open class BayesianOptimizer(
                         ),
                         random,
                     )
-                    return CandidateSelection(batch.witnesses.firstOrNull()?.let(::BanditSample), batch.termination, 0)
+                    val sample = batch.witnesses.firstOrNull()?.let(::DecisionSample)
+                    return CandidateSelection(sample, batch.termination, 0)
                 }
                 val acquisition = run {
                     val fitted = when {
@@ -263,10 +265,10 @@ open class BayesianOptimizer(
         return proposals
     }
 
-    override fun chooseOrThrow(): BanditSample = chooseOrThrow(Context.Empty)
+    override fun chooseOrThrow(): DecisionSample = chooseOrThrow(Context.Empty)
 
     /** Choose without reserving an evaluation, still excluding outstanding study trials. */
-    fun chooseOrThrow(context: Context): BanditSample {
+    fun chooseOrThrow(context: Context): DecisionSample {
         val result = propose(study.beginRound(), 1, context)
         return result.samples.firstOrNull() ?: throw NoFeasibleSampleException(
             "acquisition search: ${result.termination}",
@@ -274,7 +276,7 @@ open class BayesianOptimizer(
     }
 
     /** Contextual nullable compatibility wrapper. */
-    fun choose(context: Context): BanditSample? = try {
+    fun choose(context: Context): DecisionSample? = try {
         chooseOrThrow(
             context,
         )
@@ -283,7 +285,7 @@ open class BayesianOptimizer(
     }
 
     /** Recommend a feasible configuration by posterior mean, which may not have been evaluated. */
-    fun recommendOrThrow(context: Context = Context.Empty): BanditSample =
+    fun recommendOrThrow(context: Context = Context.Empty): DecisionSample =
         recommendOrThrow(acquisitionOptimizer, context)
 
     /**
@@ -293,7 +295,7 @@ open class BayesianOptimizer(
      * @param search Feasible maximizer used only for recommendation.
      * @param context Hard context shared by the recommendation candidates.
      */
-    fun recommendOrThrow(search: AcquisitionOptimizer, context: Context = Context.Empty): BanditSample {
+    fun recommendOrThrow(search: AcquisitionOptimizer, context: Context = Context.Empty): DecisionSample {
         val snapshot = study.snapshot()
         val model = learning.model(snapshot.history)
         val acquisition = PosteriorMean.create(AcquisitionContext(model, null, outcome), Random(randomSeed))
@@ -308,13 +310,13 @@ open class BayesianOptimizer(
         ).sample
             ?: throw NoFeasibleSampleException("recommendation search returned no feasible witness")
     }
-    override fun optimalOrThrow(): BanditSample = recommendOrThrow()
+    override fun optimalOrThrow(): DecisionSample = recommendOrThrow()
 
     /** Compatibility alias for model recommendation; use bestObserved for evaluated configurations. */
-    fun optimalOrThrow(context: Context): BanditSample = recommendOrThrow(context)
+    fun optimalOrThrow(context: Context): DecisionSample = recommendOrThrow(context)
 
     /** Contextual nullable compatibility wrapper. */
-    fun optimal(context: Context): BanditSample? = try {
+    fun optimal(context: Context): DecisionSample? = try {
         recommendOrThrow(
             context,
         )
@@ -342,11 +344,11 @@ open class BayesianOptimizer(
         }.maxByOrNull { outcome.score(it.reward) }
     }
 
-    override fun predict(sample: BanditSample): Double = predict(sample, Context.Empty)
+    override fun predict(sample: DecisionSample): Double = predict(sample, Context.Empty)
 
     /** Mean prediction in original reward units, with a revision-cached full-history fit. */
-    fun predict(sample: BanditSample, context: Context): Double = learning.predict(sample, context)
-    override fun train(sample: BanditSample, reward: Double, weight: Double) = train(
+    fun predict(sample: DecisionSample, context: Context): Double = learning.predict(sample, context)
+    override fun train(sample: DecisionSample, reward: Double, weight: Double) = train(
         sample,
         Context.Empty,
         reward,
@@ -355,13 +357,13 @@ open class BayesianOptimizer(
 
     /** Append an off-policy observation, independently specifying statistical weight and known noise variance. */
     fun train(
-        sample: BanditSample,
+        sample: DecisionSample,
         context: Context,
         reward: Double,
         weight: Double = 1.0,
         noiseVariance: Double? = null,
     ) = learning.train(sample, context, reward, weight, noiseVariance)
-    override fun update(sample: BanditSample, reward: Double, weight: Double) = update(
+    override fun update(sample: DecisionSample, reward: Double, weight: Double) = update(
         sample,
         Context.Empty,
         reward,
@@ -370,7 +372,7 @@ open class BayesianOptimizer(
 
     /** Record an observation and reward/error metrics in original units. */
     fun update(
-        sample: BanditSample,
+        sample: DecisionSample,
         context: Context,
         reward: Double,
         weight: Double = 1.0,

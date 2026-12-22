@@ -2,6 +2,7 @@ package com.eignex.combo.bandit.glm
 
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.DecisionSpaceDef
 import com.eignex.combo.decisions.compileSpace
 import com.eignex.combo.decisions.context
@@ -29,6 +30,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalSerializationApi::class)
 class LinearTrialOptimizerTest {
@@ -72,6 +74,24 @@ class LinearTrialOptimizerTest {
         LinearTrialOptimizerState.serializer(),
         cbor.encodeToByteArray(LinearTrialOptimizerState.serializer(), state),
     )
+
+    @Test
+    fun `streaming factory supports delayed feedback across a checkpoint without reserving decisions`() {
+        val original = StreamingLinearOptimizer.build(space, seed = 42, maximize = false)
+        val given = context { set(load, 3) }
+        val first: DecisionSample = original.propose(context = given).single()
+        assertTrue(space.matches(first.sample, given))
+        original.observe(first, given, 8.0)
+        val next = original.propose(context = given).single()
+        val checkpoint: StreamingLinearOptimizerState = original.exportState()
+        val restored = StreamingLinearOptimizer.build(space, seed = 7, maximize = false)
+        restored.restoreState(throughJson(checkpoint))
+        restored.observe(next, given, 4.0)
+        original.observe(next, given, 4.0)
+        assertEquals(2L, restored.observationCount)
+        assertEquals(original.exportState(), restored.exportState())
+        assertEquals(original.recommend(given), restored.recommend(given))
+    }
 
     @Test
     fun `restored optimizer continues with the original posterior and recommendations`() {

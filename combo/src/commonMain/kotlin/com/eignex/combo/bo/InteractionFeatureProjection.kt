@@ -1,8 +1,8 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.BoolContextHandle
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.IntContextHandle
 import com.eignex.combo.shared.nominalSide
@@ -23,7 +23,7 @@ class InteractionFeatureProjection(val coordinates: SearchTransform) : FeatureEn
     override val featureSize =
         coordinates.featureSize + space.interactions.sumOf { it.nominalSide()?.labels?.size ?: 1 }
 
-    override fun encode(sample: BanditSample, context: Context): Vector {
+    override fun encode(sample: DecisionSample, context: Context): Vector {
         val base = coordinates.encode(sample, context)
         val features = base.toDoubleArray().copyOf(featureSize)
         val layout = coordinates.layout

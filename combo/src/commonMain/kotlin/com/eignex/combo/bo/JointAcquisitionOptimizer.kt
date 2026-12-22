@@ -1,6 +1,6 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
@@ -13,7 +13,7 @@ import kotlin.random.Random
 /** Feasible joint search result, with complete-set acquisition evaluation accounting. */
 class JointCandidateSelection(
     /** Distinct proposed configurations; fewer than requested when the pool is exhausted. */
-    val samples: List<BanditSample>,
+    val samples: List<DecisionSample>,
     /** Count reached or the underlying witness-pool termination. */
     val termination: WitnessTermination,
     /** Number of whole candidate sets scored. */
@@ -145,13 +145,13 @@ private class JointSearch(
             ),
             random,
         )
-        val pool = mutableListOf<BanditSample>()
+        val pool = mutableListOf<DecisionSample>()
         val indices = mutableMapOf<com.eignex.combo.shared.AssignmentKey, Int>()
         fun include(sample: com.eignex.klause.solver.Sample): Int? {
             val key = sample.assignmentKey()
             if (key in excluded || !space.matches(sample, request.context) || !validator.valid(sample)) return null
             return indices.getOrPut(key) {
-                pool.add(BanditSample(sample))
+                pool.add(DecisionSample(sample))
                 pool.lastIndex
             }
         }

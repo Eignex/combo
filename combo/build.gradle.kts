@@ -27,12 +27,12 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector")
 }
 
-val klausePin = "0.0.1-ci.50661096406.1-20261220.180952-1"
-val kumulantPin = "0.3.4-ci.50669543317.1-20261220.192743-1"
-val koblasPin = "0.1.1-ci.50547083846.1-20261219.222040-1"
-val skemaPin = "0.4.1-20261215.102552-4"
-val utilPin = "0.0.1-ci.50544410255.1-20261219.215402-1"
-val kpermutePin = "1.3.1-20261215.102541-9"
+val klausePin = "0.0.1-ci.50911794281.1-20261221.221443-1"
+val kumulantPin = "0.3.4-ci.50798346679.1-20261221.121605-1"
+val koblasPin = "0.1.1-ci.50914168608.1-20261221.222653-1"
+val skemaPin = "0.4.1-ci.50741204791.1-20261221.061428-1"
+val utilPin = "0.0.1-ci.50897840674.1-20261221.210053-1"
+val kpermutePin = "1.3.1-ci.50740500129.1-20261221.061009-1"
 
 // Match Klause's default test targets; releases include both ARM64 compute hosts.
 val fullTargets = providers.gradleProperty("targets.full").isPresent
@@ -67,19 +67,21 @@ kotlin {
                 exclude(group = "com.eignex", module = "koblas")
                 exclude(group = "com.eignex", module = "skema")
             }
-            api("com.eignex:koblas:$koblasPin") {
+            api("com.eignex:util:$utilPin") {
+                version { strictly(utilPin) }
+            }
+            implementation("com.eignex:koblas:$koblasPin") {
                 version { strictly(koblasPin) }
             }
             api("com.eignex:skema:$skemaPin") {
                 version { strictly(skemaPin) }
             }
-            compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-core:1.12.0")
-            api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+            api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
-            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
-            implementation("org.jetbrains.kotlinx:kotlinx-serialization-cbor:1.12.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-cbor:1.13.0")
         }
     }
 }

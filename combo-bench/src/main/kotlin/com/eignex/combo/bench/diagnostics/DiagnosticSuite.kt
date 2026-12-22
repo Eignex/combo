@@ -36,14 +36,7 @@ internal fun runtimeInventory(): String = System.getProperty("java.class.path").
     .map { Path.of(it) }.filter { it.isRegularFile() }.sortedBy { it.fileName.toString() }
     .joinToString("\n") { "${it.fileName} ${fileDigest(it)}" }
 
-internal fun backendIdentity(): String {
-    val providers = koblas.providers.joinToString("|") { provider ->
-        val library = provider.libraryPath
-        val hash = runCatching { Path.of(library).takeIf { it.isRegularFile() }?.let(::fileDigest) }.getOrNull() ?: "unavailable"
-        "id=${provider.id};name=${provider.name};vendor=${provider.vendor ?: "none"};version=${provider.version};library=$library;sha256=$hash;threads=${provider.threadEvidence}"
-    }
-    return "engine=${koblas.name};providers=[$providers]"
-}
+internal fun backendIdentity(): String = "engine=${koblas.name};vendor=${koblas.vendor?.vendorName ?: "none"}"
 
 private fun packedFixture(text: String): String {
     val bytes = ByteArrayOutputStream()

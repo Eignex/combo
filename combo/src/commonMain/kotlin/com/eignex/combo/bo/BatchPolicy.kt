@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.klause.solver.Sample
 
@@ -37,7 +37,7 @@ interface BatchSelector {
     ): ProposalBatch = throw UnsupportedOperationException("this selector does not support joint batches")
 
     /** Estimate an unevaluated point in original reward units for a temporary fantasy. */
-    fun predict(sample: BanditSample, context: Context): Double
+    fun predict(sample: DecisionSample, context: Context): Double
 }
 
 /** Batch construction independent of study reservations and numerical fitting. */
@@ -55,7 +55,7 @@ class SequentialBatchPolicy(
         require(count > 0)
         val temporary = mutableListOf<Observation>()
         val excluded = snapshot.pending.map { it.sample.sample }.toMutableList()
-        fun fantasize(sample: BanditSample, ctx: Context) {
+        fun fantasize(sample: DecisionSample, ctx: Context) {
             val reward = when (val strategy = fantasy) {
                 FantasyPolicy.Exclusion -> return
                 is FantasyPolicy.ConstantLiar -> strategy.value
@@ -64,7 +64,7 @@ class SequentialBatchPolicy(
             temporary += Observation(sample, ctx, reward)
         }
         for (trial in snapshot.pending) fantasize(trial.sample, trial.context)
-        val batch = mutableListOf<BanditSample>()
+        val batch = mutableListOf<DecisionSample>()
         repeat(count) {
             val selected = selector.select(temporary.toList(), excluded.toList())
             val point = selected.sample ?: return ProposalBatch(batch, selected.termination)

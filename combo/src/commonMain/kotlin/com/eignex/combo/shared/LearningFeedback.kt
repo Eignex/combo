@@ -3,7 +3,9 @@ package com.eignex.combo.shared
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
 import com.eignex.kumulant.core.PairedStat
+import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.core.StatState
 
 internal class LearningFeedback<Input>(
     private val encode: (BanditSample, Context) -> Input,
@@ -29,4 +31,10 @@ internal class LearningFeedback<Input>(
         onRecorded()
         trainScore?.update(mean(input), reward, 0L, weight)
     }
+}
+
+/** Check that a stat's state is present exactly when the stat is, then validate it. */
+internal fun Restorable?.validateOptional(state: StatState?, name: String) {
+    require((this == null) == (state == null)) { "$name state does not match the optimizer's $name" }
+    if (this != null) validateState(requireNotNull(state))
 }

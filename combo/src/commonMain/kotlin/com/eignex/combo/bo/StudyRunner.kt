@@ -40,6 +40,6 @@ class RandomSuggestionPolicy(
             ),
             Random(seed.toLong() xor snapshot.round),
         )
-        return ProposalBatch(batch.witnesses.map { com.eignex.combo.decisions.BanditSample(it) }, batch.termination)
+        return ProposalBatch(batch.witnesses.map { com.eignex.combo.decisions.DecisionSample(it) }, batch.termination)
     }
 }

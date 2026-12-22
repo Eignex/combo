@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.shared.LearningFeedback
 import com.eignex.klause.solver.Sample
@@ -26,8 +26,8 @@ internal class SurrogateLearning(
     var fitCount = 0L
         private set
 
-    private data class Input(val sample: BanditSample, val context: Context, val features: Vector, val noise: Double?)
-    private fun input(sample: BanditSample, context: Context, noise: Double? = null): Input {
+    private data class Input(val sample: DecisionSample, val context: Context, val features: Vector, val noise: Double?)
+    private fun input(sample: DecisionSample, context: Context, noise: Double? = null): Input {
         require(
             projection.space.matches(sample.sample, context),
         ) { "context mismatch" }
@@ -124,15 +124,15 @@ internal class SurrogateLearning(
         )
     }
 
-    fun predict(sample: BanditSample, context: Context): Double = feedback.predict(sample, context)
-    fun train(sample: BanditSample, context: Context, reward: Double, weight: Double, noise: Double? = null) {
+    fun predict(sample: DecisionSample, context: Context): Double = feedback.predict(sample, context)
+    fun train(sample: DecisionSample, context: Context, reward: Double, weight: Double, noise: Double? = null) {
         if (valid(reward, weight)) {
             val value = input(sample, context, noise)
             store.append(Observation(value.sample, context, reward, weight, noise))
         }
     }
     fun update(
-        sample: BanditSample,
+        sample: DecisionSample,
         context: Context,
         reward: Double,
         weight: Double,

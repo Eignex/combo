@@ -56,7 +56,7 @@ internal fun integerObjective(
     }
     val integerMagnitudes = DoubleArray(intCoefficients.size) { abs(intCoefficients[it] / largest) }
     val magnitude = koblas.asum(normalized.size, normalized) + koblas.dot(extents.size, integerMagnitudes, extents)
-    val roundingMagnitude = boolWeights.size.toDouble() + koblas.sum(extents.size, extents)
+    val roundingMagnitude = boolWeights.size.toDouble() + extents.sum()
     val budget = (1L shl 50).toDouble()
     require(roundingMagnitude < budget) { "integer domains exceed the objective precision budget" }
     val scale = if (magnitude == 0.0) 1.0 else minOf(1e9, (budget - roundingMagnitude) / magnitude)

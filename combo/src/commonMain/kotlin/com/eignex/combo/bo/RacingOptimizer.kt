@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.shared.AssignmentKey
 import com.eignex.combo.shared.assignmentKey
 import com.eignex.kumulant.stat.summary.estimateMean
@@ -56,7 +56,7 @@ data class RaceConfiguration(
     /** BO trial identifier. */
     val id: Long,
     /** Original assignment. */
-    val sample: BanditSample,
+    val sample: DecisionSample,
     /** Current measurement stage size. */
     val target: Int,
     /** Captured race state. */
@@ -66,7 +66,7 @@ data class RaceConfiguration(
 /** Current incumbent with its completed comparison evidence. */
 data class RacingIncumbent(
     /** Original configuration. */
-    val sample: BanditSample,
+    val sample: DecisionSample,
     /** Mean over completed search keys or the finished fresh-key comparison. */
     val reward: Double,
     /** Number of paired measurements. */

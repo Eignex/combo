@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
@@ -76,9 +76,9 @@ class LatinHypercubeInitialDesign(
             random,
         )
         val anchor = batch.witnesses.firstOrNull() ?: return CandidateSelection(null, batch.termination, 0)
-        val point = transform.sampleUnit(DenseVector.of(plan[index]), BanditSample(anchor), request.context)
+        val point = transform.sampleUnit(DenseVector.of(plan[index]), DecisionSample(anchor), request.context)
         val excluded = request.excluded.map { it.assignmentKey() }.toSet()
-        val chosen = point?.takeIf { it.sample.assignmentKey() !in excluded } ?: BanditSample(anchor)
+        val chosen = point?.takeIf { it.sample.assignmentKey() !in excluded } ?: DecisionSample(anchor)
         return CandidateSelection(chosen, batch.termination, 0)
     }
 }

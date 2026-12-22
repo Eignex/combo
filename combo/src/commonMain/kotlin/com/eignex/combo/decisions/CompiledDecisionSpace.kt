@@ -18,13 +18,9 @@ import com.eignex.util.numbers.compareTo
  * Structural snapshot of a compiled [DecisionSpace]: a klause [CompiledSchema] paired
  * with the unified [DecisionSpaceDef] that's the single source of truth for the schema.
  *
- * Bandit-family-specific projections (linear feature vectors, tree split tables, …)
- * live in their own modules and consume this as input. The activation map lets each
- * projection decide how to handle inactive rows — linear bandits zero the slot, tree
- * bandits can emit an `isPresent` indicator, etc.
- *
- * This type is intentionally bandit-agnostic. It carries no feature layout, no
- * `encode`/`toObjective` — those concerns belong with the bandit that needs them.
+ * Bandits and Bayesian optimizers share the same coordinates and hard constraints.
+ * Each learner chooses its own feature encoding. For example, linear bandits zero
+ * inactive slots and trees can use a separate presence indicator.
  */
 class CompiledDecisionSpace internal constructor(
     compiled: CompiledSchema?,

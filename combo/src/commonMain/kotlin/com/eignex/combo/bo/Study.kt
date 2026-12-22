@@ -1,8 +1,8 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.combo.shared.WitnessValidator
 import com.eignex.combo.shared.assignmentKey
@@ -27,7 +27,7 @@ class StudySnapshot internal constructor(
 /** Algorithm output, before the study assigns identifiers and commits reservations. */
 class ProposalBatch(
     /** Configurations in creation order, without lifecycle IDs. */
-    val samples: List<BanditSample>,
+    val samples: List<DecisionSample>,
     /** Why proposal generation stopped. */
     val termination: WitnessTermination,
 )

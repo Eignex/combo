@@ -1,6 +1,7 @@
 package com.eignex.combo.bandit.glm
 
 import com.eignex.combo.decisions.BanditSample
+import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.minimizeNative
@@ -116,18 +117,7 @@ class LinearBandit<R : LinearRegressionResult>(
 
     private fun optimize(objective: LinearObjective, assumptions: Assumptions, context: Context): Sample? {
         contextOptimizer?.let { return it(objective, assumptions, context)?.unframed() }
-        if (space.coordinates.schema == null) {
-            return space.minimizeNative(
-                objective,
-                context,
-                BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
-            ).assignment
-        }
-        if (!context.hasRealValues && space.contextFloats.isEmpty()) return innerOptimizer(objective, assumptions)
-        return BacktrackSolver(space.conditionedProblem(context).bake()).minimize(
-            objective,
-            BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
-        ).assignment?.unframed()
+        return space.minimizeLinear(objective, assumptions, context, innerOptimizer)
     }
 
     fun choose(context: Context): BanditSample? = try {
@@ -175,4 +165,25 @@ class LinearBandit<R : LinearRegressionResult>(
     }
 
     override fun exportData(): LinearLearnerData = LinearLearnerData(learning.snapshot())
+}
+
+/** Route a linear objective through the solver appropriate to the space and its pinned context. */
+internal fun CompiledDecisionSpace.minimizeLinear(
+    objective: LinearObjective,
+    assumptions: Assumptions,
+    context: Context,
+    innerOptimizer: (LinearObjective, Assumptions) -> Sample?,
+): Sample? {
+    if (coordinates.schema == null) {
+        return minimizeNative(
+            objective,
+            context,
+            BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
+        ).assignment
+    }
+    if (!context.hasRealValues && contextFloats.isEmpty()) return innerOptimizer(objective, assumptions)
+    return BacktrackSolver(conditionedProblem(context).bake()).minimize(
+        objective,
+        BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
+    ).assignment?.unframed()
 }

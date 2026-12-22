@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.shared.WitnessTermination
 
 /** Evaluation lifecycle; only successful completion contributes an observation to the model. */
@@ -34,7 +34,7 @@ enum class TrialStatus {
 @ConsistentCopyVisibility
 data class Trial internal constructor(
     val id: Long,
-    val sample: BanditSample,
+    val sample: DecisionSample,
     val context: Context,
     val status: TrialStatus = TrialStatus.Pending,
     val reward: Double? = null,
