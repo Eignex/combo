@@ -168,6 +168,13 @@ empty list. Keep the sample and context for each outstanding evaluation.
 You can report outcomes in any order. The optimizer learns from every call
 to `observe`, so the caller must prevent duplicate reports.
 
+For custom budgets, pass a `WitnessSearch` as the second argument to
+`StreamingLinearOptimizer.build`. The search supplies extra batch candidates and
+native fallback witnesses. Pass `backtrack = BacktrackParams(...)` to control
+objective minimization, including when a real context requires a conditioned
+problem. Give both solvers the same cancellation control for a shared deadline.
+The builder also accepts a `LinearLearning` prior and a reward statistic.
+
 The optimizer uses linear scales and keeps a regression posterior and outcome
 count. For nonlinear scale hints, use `LinearBandit` with its candidate search.
 For reservations across batches, use a [history-based optimizer](#history-based-optimization).

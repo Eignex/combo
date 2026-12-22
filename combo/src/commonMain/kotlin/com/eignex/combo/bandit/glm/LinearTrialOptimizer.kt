@@ -153,24 +153,49 @@ class LinearTrialOptimizer(
     companion object {
         /**
          * Build a streaming optimizer with Bayesian regression and Gaussian posterior sampling.
-         * Set [maximize] to false for costs. Use the constructor to supply a custom search or prior.
+         * Set [maximize] to false for costs. Use the overload accepting a witness search to customize the solver or prior.
          */
         fun build(
             space: CompiledDecisionSpace,
             seed: Int = 0,
             maximize: Boolean = true,
+        ): StreamingLinearOptimizer = build(space, HybridDescentSession.klause(space), seed = seed, maximize = maximize)
+
+        /**
+         * Build a streaming learner with caller-configured search and posterior sampling.
+         * [backtrack] controls objective minimization for discrete, real and native contexts.
+         * [search] supplies distinct batch candidates and fallback witnesses on native problems.
+         * Configure cancellation on both if they share a deadline. The context supplies all pins.
+         * Omit [learning] to use the default Bayesian regression. [rewards] receives each observation once.
+         */
+        fun build(
+            space: CompiledDecisionSpace,
+            search: WitnessSearch,
+            learning: LinearLearning? = null,
+            backtrack: BacktrackParams = BacktrackParams(maxDecisions = 100_000),
+            seed: Int = 0,
+            maximize: Boolean = true,
+            rewards: SeriesStat<*>? = null,
         ): StreamingLinearOptimizer {
+            require(backtrack.assumptions.isEmpty && backtrack.assumptions.deductions.isEmpty) {
+                "supply pins through the decision context"
+            }
             val projection = LinearFeatureProjection(space)
             val solver by lazy { BacktrackSolver(space.problem.bake()) }
+            fun minimize(objective: LinearObjective, pins: Assumptions): Sample? =
+                solver.minimize(objective, backtrack.copy(assumptions = pins)).assignment
+
             return LinearTrialOptimizer(
                 projection,
-                LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
-                HybridDescentSession.klause(space),
-                { objective, pins ->
-                    solver.minimize(objective, BacktrackParams(maxDecisions = 100_000, assumptions = pins)).assignment
-                },
+                learning ?: LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
+                search,
+                ::minimize,
                 seed,
                 maximize,
+                rewards,
+                contextOptimizer = { objective, pins, context ->
+                    space.minimizeLinear(objective, pins, context, ::minimize, backtrack)
+                },
             )
         }
     }

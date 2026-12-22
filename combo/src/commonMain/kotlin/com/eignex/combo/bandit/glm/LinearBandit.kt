@@ -165,17 +165,18 @@ internal fun CompiledDecisionSpace.minimizeLinear(
     assumptions: Assumptions,
     context: Context,
     innerOptimizer: (LinearObjective, Assumptions) -> Sample?,
+    backtrack: BacktrackParams = BacktrackParams(maxDecisions = 100_000),
 ): Sample? {
     if (coordinates.schema == null) {
         return minimizeNative(
             objective,
             context,
-            BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
+            backtrack.copy(assumptions = assumptions),
         ).assignment
     }
     if (!context.hasRealValues && contextFloats.isEmpty()) return innerOptimizer(objective, assumptions)
     return BacktrackSolver(conditionedProblem(context).bake()).minimize(
         objective,
-        BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
+        backtrack.copy(assumptions = assumptions),
     ).assignment?.unframed()
 }
