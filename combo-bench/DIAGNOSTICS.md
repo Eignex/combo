@@ -1,6 +1,6 @@
-# BO diagnostic campaigns
+# Benchmark diagnostics
 
-The `study` parameter selects repository-owned diagnostics in the existing Bench SDK
+For Bayesian optimization, the `study` parameter selects repository-owned diagnostics in the existing Bench SDK
 adapter. Builds, paired placement, retries and retained evidence remain owned by the
 lab. These are quality/calibration studies; their descriptive wall times are not
 throughput measurements. Results and analyses belong in lab artifacts and issue
@@ -264,3 +264,24 @@ lab separately from these accepted quality comparisons.
 Pass a third analysis argument such as `grid-map` to isolate covariance integration
 from the integrated-mean prior in uncertainty comparisons. The default uncertainty
 baseline is the existing point-estimate `coordinate` arm.
+
+## Contextual forest default
+
+Lab run 20203 compared the previous split threshold (`forest-conservative`, τ = 0.05)
+with the new default (`online-forest`, τ = 0.2) on 12 seeds held out after tuning.
+At the original revision `0a47326`, these arms were called `online-forest` and
+`forest-early`. To replay the comparison on a revision containing the new default, run
+
+```bash
+mkdir -p combo-bench/build
+combo-bench/lab/pair.sh bandit main main forest-conservative online-forest |
+  jq '.repeats = 1 | .bench.request.parameters.seeds = "101,103,107,109,113,127,131,137,139,149,151,157"' > combo-bench/build/forest.json
+lab run combo-bench/build/forest.json
+```
+
+Average the four workload differences per seed. The new default reduced mean
+cumulative regret from 40.54 to 34.43, with a paired 95% bootstrap interval of
+4.55 to 7.72 reward units saved across seeds (5,000 resamples).
+
+Other tuning arms vary the candidate batch (`forest-small` 2, `forest-wide` 16),
+exploration (`linear-low` 0.25), or prior variance (`linear-tight` 0.1, `linear-shrink` 0.01).

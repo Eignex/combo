@@ -16,10 +16,29 @@ class BanditBenchTest {
         assertEquals(24, cases.size)
         assertTrue(cases.all { it.parameters["algorithms"] == "linear,online-forest,random" && it.parameters["budget"] == "256" })
         for ((workload, algorithm) in listOf("bandit" to "gp", "drift" to "forest", "quadratic" to "linear",
-            "delayed,noisy" to "random", "conditional,drift" to "random")) {
+            "delayed,noisy" to "random", "conditional,drift" to "random", "bandit" to "linear,linear")) {
             assertFailsWith<IllegalArgumentException> {
                 ComboLabSuite.plan(BenchRequest(mapOf("workloads" to workload, "algorithms" to algorithm)))
             }
+        }
+    }
+
+    @Test
+    fun `rotating the tuning policies preserves every decision and reward`() {
+        val root = Files.createTempDirectory("bandit-repeat")
+        try {
+            val cases = ComboLabSuite.plan(BenchRequest(mapOf(
+                "workloads" to "delayed", "seeds" to "3", "budget" to "24", "repetitions" to "2",
+                "algorithms" to BanditBench.algorithms.joinToString(","),
+            )))
+            val traces = cases.mapIndexed { i, case ->
+                val dir = root.resolve("pass$i")
+                ComboLabSuite.run(case, BenchContext(dir))
+                BanditBench.algorithms.associateWith { dir.resolve("report/$it.csv").readLines() }
+            }
+            assertEquals(traces.first(), traces.last())
+        } finally {
+            root.toFile().deleteRecursively()
         }
     }
 

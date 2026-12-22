@@ -20,6 +20,7 @@ if "$pair" all main feature typo >/dev/null 2>&1; then exit 1; fi
     all(.configs[]; ."param.algorithms" == "linear,online-forest,random")' >/dev/null
 if "$pair" delayed main feature gp >/dev/null 2>&1; then exit 1; fi
 if "$pair" drift,noisy main feature >/dev/null 2>&1; then exit 1; fi
+if "$pair" bandit main feature linear "" >/dev/null 2>&1; then exit 1; fi
 
 # Only the historical campaigns need the archived input.
 jq -se '.[0].buildTasks == [":combo-bench:installDist"] and

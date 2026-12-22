@@ -25,7 +25,7 @@ internal object BanditBench {
     val workloads = setOf("changing-load", "delayed", "drift", "nonlinear")
     val algorithms = setOf(
         "linear", "online-forest", "random", "linear-low", "linear-tight", "linear-shrink",
-        "forest-small", "forest-wide", "forest-early",
+        "forest-small", "forest-wide", "forest-conservative",
     )
 
     private class Pool : DecisionSpace() {
@@ -42,7 +42,7 @@ internal object BanditBench {
             "online-forest" -> RandomForestBandit.build(space, randomSeed = seed)
             "forest-small", "forest-wide" -> RandomForestBandit.build(space, randomSeed = seed,
                 candidateBatchSize = if (algorithm == "forest-small") 2 else 16)
-            "forest-early" -> RandomForestBandit.build(space, randomSeed = seed, config = RegressionTreeConfig(tau = 0.2))
+            "forest-conservative" -> RandomForestBandit.build(space, randomSeed = seed, config = RegressionTreeConfig(tau = 0.05))
             "linear-low", "linear-tight", "linear-shrink" -> {
                 val projection = LinearFeatureProjection(space)
                 val solver = BacktrackSolver(space.problem.bake())
@@ -106,7 +106,11 @@ internal object BanditBench {
                 if (secondHalf) late += regret
                 out.appendLine("${step + 1},$load,$workers,$truth,$shock,$observed,$oracle,$regret,$cumulative,$updates")
                 if (policy != null) {
-                    pending.addLast { policy.update(requireNotNull(sample), given, observed); updates++ }
+                    val choice = requireNotNull(sample)
+                    pending.addLast {
+                        policy.update(choice, given, observed)
+                        updates++
+                    }
                     if (pending.size > delay) pending.removeFirst().invoke()
                 }
             }

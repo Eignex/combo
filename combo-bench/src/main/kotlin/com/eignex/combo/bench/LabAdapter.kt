@@ -94,19 +94,19 @@ internal object ComboLabSuite : BenchSuite {
             "java=${System.getProperty("java.runtime.version")}\nos=${System.getProperty("os.name")}/${System.getProperty("os.arch")}\nparameters=$p\n")
         val metrics = mutableListOf<BenchMetric>()
         // Rotate arm order across repetitions; every arm remains inside this worker attempt.
+        val name = p.getValue("workload")
+        val seed = p.getValue("seed").toInt()
+        val budget = p.getValue("budget").toInt()
         val arms = p.getValue("algorithms").split(',')
         val offset = (repetition - 1) % arms.size
         for (algorithm in arms.drop(offset) + arms.take(offset)) {
-            if (p.getValue("workload") in BanditBench.workloads) {
-                metrics += BanditBench.run(p.getValue("workload"), algorithm, p.getValue("seed").toInt(),
-                    p.getValue("budget").toInt(), report)
+            if (name in BanditBench.workloads) {
+                metrics += BanditBench.run(name, algorithm, seed, budget, report)
                 continue
             }
-            val problem = workload(p.getValue("workload"))
+            val problem = workload(name)
             val projection = SearchTransform(problem.space)
-            val seed = p.getValue("seed").toInt()
-            val budget = p.getValue("budget").toInt()
-            val noisy = p.getValue("workload") == "noisy"
+            val noisy = name == "noisy"
             val noise = Random(seed xor 0x6e6f6973)
             val optimizer = BayesianOptimizer(
                 projection,

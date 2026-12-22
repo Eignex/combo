@@ -68,7 +68,7 @@ the learned model and can change as more measurements arrive.
 ## Learn more
 
 - [Kotlin library guide](docs/guide.md) covers setup, decision spaces, learner selection and checkpoints.
-- [Benchmarks](combo-bench/README.md) compare optimization strategies on synthetic workloads.
+- [Benchmarks](combo-bench/README.md) compare Bayesian optimizers and contextual bandits on synthetic workloads.
 - [Eignex HTTP API](https://github.com/Eignex/eignex/blob/main/docs/api.md) provides a separate server for applications that use HTTP.
 
 Combo targets the JVM, Linux x64, Linux ARM64 and macOS ARM64.
