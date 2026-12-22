@@ -3,6 +3,9 @@ package com.eignex.combo.bandit.glm
 import com.eignex.kumulant.core.StatState
 import kotlinx.serialization.Serializable
 
+/** Checkpoint of a [StreamingLinearOptimizer], including its posterior and observation count. */
+typealias StreamingLinearOptimizerState = LinearTrialOptimizerState
+
 /**
  * State of a [LinearTrialOptimizer], as returned by [LinearTrialOptimizer.exportState]. The Kumulant
  * regression state is the learned model; observations and proposals are not kept, so the state

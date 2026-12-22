@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 
 /**
  * One evaluated configuration, preserving context and its statistical weight.
@@ -13,7 +13,7 @@ import com.eignex.combo.decisions.Context
  * @property noiseVariance Optional known observation variance in squared reward units.
  */
 data class Observation(
-    val sample: BanditSample,
+    val sample: DecisionSample,
     val context: Context,
     val reward: Double,
     val weight: Double = 1.0,

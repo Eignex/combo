@@ -29,10 +29,10 @@ jq '.cases[0]' combo-bench/build/smoke/plan.json > combo-bench/build/smoke/case.
 ```
 
 JDK 25 and the Vector API/native-access flags are configured in both the installed
-launcher and [lab manifest](lab/bench.json). The `com.eignex:lab-bench:0.1.0` SDK
-stays in this unpublished application module. Like Kumulant and Koblas, it resolves
-from public GitHub Release assets. SDK development can override `labBenchVersion`
-and `labBenchRepository`; normal runs need neither credentials nor a sibling lab build.
+launcher and [lab manifest](lab/bench.json). Only this unpublished module uses
+the `com.eignex:lab-bench` SDK. Gradle downloads the [pinned version](build.gradle.kts)
+from GitHub Releases. SDK development can override `labBenchVersion` and
+`labBenchRepository`. Normal runs need neither credentials nor a sibling lab build.
 
 ## Lab submission
 

@@ -8,64 +8,67 @@
   </a>
 </p>
 
-# COMBO
+# Combo
 
-A general-purpose toolkit for constrained decisions, statistics, and learning from
-outcomes. Use Combo for resource allocation, service configuration, personalization,
-or tuning expensive experiments.
+Combo is a Kotlin Multiplatform library for learning which decisions to make
+under constraints. Define the choices, the context you know at decision time,
+and the rules every choice must satisfy. Combo proposes feasible decisions and
+learns from the outcomes you report.
 
-- **Solve decisions:** find feasible configurations or optimize a known objective.
-- **Track measurements:** maintain streaming statistics and use them in decisions.
-- **Learn online:** adapt decisions with contextual bandits.
-- **Optimize experiments:** use forest or Gaussian-process Bayesian optimization,
-  with support for noisy outcomes and parallel trials.
+- **Contextual bandits** update a linear model or an online forest as rewards arrive.
+- **Bayesian optimization** uses the history of expensive experiments to choose
+  what to try next, with support for noise and parallel evaluations.
 
-Available as a Kotlin Multiplatform library targeting JVM, Linux x64, Linux ARM64,
-and macOS ARM64. The [Eignex server](https://github.com/Eignex/eignex) exposes it
-as an HTTP API.
+Both use the same decision space. [Klause](https://github.com/Eignex/klause)
+handles feasibility and [Kumulant](https://github.com/Eignex/kumulant) supplies
+streaming models and statistics.
 
 ## Quick start
 
-Start the [Eignex server](https://github.com/Eignex/eignex):
+[Add Combo to your Kotlin project](docs/guide.md#setup). This example tunes a
+worker pool. It must have at least one worker per unit of load. Extra workers
+can reduce latency, but too many add overhead.
 
-```sh
-git clone https://github.com/Eignex/eignex && cd eignex
-./gradlew run
+```kotlin
+import com.eignex.combo.bandit.dt.RandomForestBandit
+import com.eignex.combo.decisions.DecisionSpace
+import com.eignex.combo.decisions.context
+import com.eignex.klause.schema.ge
+
+class WorkerPool : DecisionSpace() {
+    val workers by intVar(1, 8)
+    val load by contextInt(1, 8)
+    val capacity by constraint { workers ge load }
+}
+
+fun main() {
+    val pool = WorkerPool()
+    val space = pool.compileSpace()
+    val bandit = RandomForestBandit.build(space, randomSeed = 42)
+    val given = context { set(pool.load, 3) }
+
+    repeat(200) {
+        val choice = bandit.chooseOrThrow(given)
+        val workers = space.coordinates.decode(pool.workers, choice.sample)
+        check(workers >= 3)
+        val latencyMs = 120.0 / workers + 4.0 * workers
+        bandit.update(choice, given, reward = -latencyMs)
+    }
+
+    val best = bandit.optimalOrThrow(given)
+    println(space.coordinates.decode(pool.workers, best.sample))
+}
 ```
 
-Create a model that minimizes worker count while meeting the current load:
+Replace the simulated latency with a measurement from your service. The bandit
+maximizes reward, so lower latency earns a higher reward. Each choice respects
+the capacity constraint, even during exploration. The final recommendation uses
+the learned model and can change as more measurements arrive.
 
-```sh
-curl -sS http://127.0.0.1:8080/v1/models \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "space": {
-      "variables": {"workers": {"int": [1, 8]}},
-      "context": {"load": {"int": [1, 8]}},
-      "constraints": {
-        "capacity": {"ge": [{"ref": "workers"}, {"ref": "load"}]}
-      }
-    },
-    "objective": {"minimize": "workers"}
-  }'
-```
+## Learn more
 
-Use the returned `id` to request a decision:
+- [Kotlin library guide](docs/guide.md) covers setup, decision spaces, learner selection and checkpoints.
+- [Benchmarks](combo-bench/README.md) compare optimization strategies on synthetic workloads.
+- [Eignex HTTP API](https://github.com/Eignex/eignex/blob/main/docs/api.md) provides a separate server for applications that use HTTP.
 
-```sh
-curl -sS 'http://127.0.0.1:8080/v1/models/<id>/recommend' \
-  -H 'Content-Type: application/json' \
-  -d '{"given": {"load": 3}}'
-```
-
-The result is `workers: 3`. For measured objectives, propose configurations and
-report their outcomes to learn better decisions over time.
-
-## Documentation
-
-- [HTTP API guide](https://github.com/Eignex/eignex/blob/main/docs/api.md) — statistics, decisions, and observed outcomes.
-- [Kotlin library guide](docs/guide.md) — decision spaces, bandits, and Bayesian optimization.
-- [Benchmarks](combo-bench/README.md) — Kotlin workloads and eignex-lab integration.
-
-Built on [Klause](https://github.com/Eignex/klause) for constraints and
-[Kumulant](https://github.com/Eignex/kumulant) for streaming statistics and models.
+Combo targets the JVM, Linux x64, Linux ARM64 and macOS ARM64.

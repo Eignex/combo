@@ -427,6 +427,7 @@ public final class com/eignex/combo/bandit/glm/LinearLearning$Companion {
 }
 
 public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer {
+	public static final field Companion Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer$Companion;
 	public fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/combo/bandit/glm/LinearLearning;Lcom/eignex/combo/shared/WitnessSearch;Lkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lkotlin/jvm/functions/Function3;)V
 	public synthetic fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/combo/bandit/glm/LinearLearning;Lcom/eignex/combo/shared/WitnessSearch;Lkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun exportState ()Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
@@ -440,6 +441,11 @@ public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer {
 	public final fun recommend (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public final fun restoreState (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;)V
 	public final fun validateState (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;)V
+}
+
+public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer$Companion {
+	public final fun build (Lcom/eignex/combo/decisions/CompiledDecisionSpace;IZ)Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer;
+	public static synthetic fun build$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer$Companion;Lcom/eignex/combo/decisions/CompiledDecisionSpace;IZILjava/lang/Object;)Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer;
 }
 
 public final class com/eignex/combo/bandit/glm/LinearTrialOptimizerState {

@@ -1,12 +1,13 @@
 package com.eignex.combo.bandit.glm
 
-import com.eignex.combo.bo.*
-import com.eignex.combo.decisions.BanditSample
+import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
-import com.eignex.combo.decisions.conditionedProblem
-import com.eignex.combo.decisions.minimizeNative
-import com.eignex.combo.shared.*
-import com.eignex.combo.shared.assignment
+import com.eignex.combo.decisions.DecisionSample
+import com.eignex.combo.shared.HybridDescentSession
+import com.eignex.combo.shared.LinearFeatureProjection
+import com.eignex.combo.shared.WitnessRequest
+import com.eignex.combo.shared.WitnessSearch
+import com.eignex.combo.shared.validateOptional
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions
@@ -14,15 +15,24 @@ import com.eignex.klause.propagation.bake
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.objective.LinearObjective
 import com.eignex.kumulant.core.SeriesStat
+import com.eignex.kumulant.schema.spec.BayesianRegression
+import com.eignex.kumulant.stat.regression.glm.MultivariateGaussian
 import kotlin.random.Random
 
 /**
- * Native linear posterior sampling that keeps nothing per proposal. Feedback carries the proposed
- * sample and its context, so proposals need no identifiers, cancellation or retained context, and
- * memory stays bounded by the regression posterior.
+ * Streaming linear posterior sampling with caller-managed feedback. Keep each proposed sample
+ * and its context until you observe its reward. Use [com.eignex.combo.bo.TrialOptimizer] when
+ * the optimizer should reserve assignments and track their completion by ID.
+ */
+typealias StreamingLinearOptimizer = LinearTrialOptimizer
+
+/**
+ * Implementation of [StreamingLinearOptimizer]. Each batch draws from a [LinearBandit] and
+ * excludes earlier choices in that batch. The caller tracks outstanding evaluations.
+ * Use [build] for the default Bayesian regression and Klause search.
  */
 class LinearTrialOptimizer(
-    /** Existing native feature projection; statistical inputs arrive as pinned context. */
+    /** Encoding of decisions and pinned context for the regression model. */
     val projection: LinearFeatureProjection,
     learning: LinearLearning,
     private val search: WitnessSearch,
@@ -33,7 +43,7 @@ class LinearTrialOptimizer(
     contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
 ) {
     init {
-        require(!projection.hasNonlinearScales) { "linear trial proposals currently require linear scales" }
+        require(!projection.hasNonlinearScales) { "streaming linear proposals require linear scales" }
     }
 
     private var excluded: List<Sample> = emptyList()
@@ -44,56 +54,39 @@ class LinearTrialOptimizer(
         seed,
         maximize,
         contextOptimizer = { objective, assumptions, context ->
-            val optimized = if (excluded.isNotEmpty()) {
-                search.witnesses(
-                    WitnessRequest(64, assumptions, exclude = excluded, context = context),
-                    Random(seed.toLong() xor round++),
-                ).witnesses.minByOrNull(objective::rank)
-            } else if (contextOptimizer != null) {
-                contextOptimizer(objective, assumptions, context)
-            } else if (projection.space.coordinates.schema == null) {
-                projection.space.minimizeNative(
-                    objective,
-                    context,
-                    BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
-                ).assignment
-            } else if (!context.hasRealValues && projection.space.contextFloats.isEmpty()) {
-                innerOptimizer(objective, assumptions)
-            } else {
-                BacktrackSolver(projection.space.conditionedProblem(context).bake()).minimize(
-                    objective,
-                    BacktrackParams(maxDecisions = 100_000, assumptions = assumptions),
-                ).assignment
+            val space = projection.space
+            fun bestWitness(): Sample? = search.witnesses(
+                WitnessRequest(64, assumptions, exclude = excluded, context = context),
+                Random(seed.toLong() xor round++),
+            ).witnesses.minByOrNull(objective::rank)
+
+            val optimized = when {
+                excluded.isNotEmpty() -> bestWitness()
+                contextOptimizer != null -> contextOptimizer(objective, assumptions, context)
+                else -> space.minimizeLinear(objective, assumptions, context, innerOptimizer)
             }
-            optimized ?: if (projection.space.coordinates.schema == null) {
-                search.witnesses(
-                    WitnessRequest(64, assumptions, exclude = excluded, context = context),
-                    Random(seed.toLong() xor round++),
-                ).witnesses.minByOrNull(objective::rank)
-            } else {
-                null
-            }
+            optimized ?: if (space.coordinates.schema == null) bestWitness() else null
         },
     )
 
     private var completed = 0L
 
-    /** Successful outcomes, independent of statistical input observations. */
+    /** Number of successful calls to [observe]. */
     val observationCount: Long get() = completed
 
     /** Predict using the persistent posterior mean and the supplied assignment's original context. */
-    fun predict(sample: BanditSample, context: Context): Double = learner.predict(sample, context)
+    fun predict(sample: DecisionSample, context: Context): Double = learner.predict(sample, context)
 
-    /** Optimize the posterior mean with the unchanged native linear bandit. */
-    fun recommend(context: Context): BanditSample = learner.optimalOrThrow(context)
+    /** Choose a decision using the posterior mean without reserving it. */
+    fun recommend(context: Context): DecisionSample = learner.optimalOrThrow(context)
 
     /**
      * Up to [count] distinct samples under [context], each from its own posterior draw. Distinctness
      * holds within one call; separate calls may repeat a sample.
      */
-    fun propose(count: Int = 1, context: Context = Context.Empty): List<BanditSample> {
+    fun propose(count: Int = 1, context: Context = Context.Empty): List<DecisionSample> {
         require(count >= 1) { "count must be positive" }
-        val samples = mutableListOf<BanditSample>()
+        val samples = mutableListOf<DecisionSample>()
         try {
             for (index in 0 until count) {
                 val sample = learner.choose(context) ?: break
@@ -107,7 +100,7 @@ class LinearTrialOptimizer(
     }
 
     /** Train on a proposed [sample] under the [context] it was proposed for, with the measured [reward]. */
-    fun observe(sample: BanditSample, context: Context, reward: Double, weight: Double = 1.0) {
+    fun observe(sample: DecisionSample, context: Context, reward: Double, weight: Double = 1.0) {
         require(reward.isFinite()) { "reward must be finite" }
         require(weight.isFinite() && weight > 0.0) { "weight must be positive and finite" }
         learner.train(sample, context, reward, weight)
@@ -121,7 +114,7 @@ class LinearTrialOptimizer(
      * Observations are not retained; the posterior summarizes them. Random streams are not part of
      * the state.
      */
-    fun exportState(): LinearTrialOptimizerState = LinearTrialOptimizerState(
+    fun exportState(): StreamingLinearOptimizerState = StreamingLinearOptimizerState(
         learner.regression.exportState(),
         observationCount,
         rewards?.exportState(),
@@ -131,7 +124,7 @@ class LinearTrialOptimizer(
      * Check that [state] fits this optimizer's regression and reward statistic without changing
      * anything. Throws [IllegalArgumentException] on a mismatch.
      */
-    fun validateState(state: LinearTrialOptimizerState) {
+    fun validateState(state: StreamingLinearOptimizerState) {
         require(state.observations >= 0L) { "observation count must be nonnegative" }
         learner.regression.validateState(state.regression)
         rewards.validateOptional(state.rewards, "rewards")
@@ -142,11 +135,37 @@ class LinearTrialOptimizer(
      * validated first, so a mismatched state throws [IllegalArgumentException] and leaves this
      * optimizer unchanged.
      */
-    fun restoreState(state: LinearTrialOptimizerState) {
+    fun restoreState(state: StreamingLinearOptimizerState) {
         validateState(state)
         learner.regression.restoreState(state.regression)
         state.rewards?.let { requireNotNull(rewards).restoreState(it) }
         completed = state.observations
+    }
+
+    /** Default construction for linear-scale decision spaces. */
+    companion object {
+        /**
+         * Build a streaming optimizer with Bayesian regression and Gaussian posterior sampling.
+         * Set [maximize] to false for costs. Use the constructor to supply a custom search or prior.
+         */
+        fun build(
+            space: CompiledDecisionSpace,
+            seed: Int = 0,
+            maximize: Boolean = true,
+        ): StreamingLinearOptimizer {
+            val projection = LinearFeatureProjection(space)
+            val solver by lazy { BacktrackSolver(space.problem.bake()) }
+            return LinearTrialOptimizer(
+                projection,
+                LinearLearning(BayesianRegression(projection.featureSize), MultivariateGaussian),
+                HybridDescentSession.klause(space),
+                { objective, pins ->
+                    solver.minimize(objective, BacktrackParams(maxDecisions = 100_000, assumptions = pins)).assignment
+                },
+                seed,
+                maximize,
+            )
+        }
     }
 }
 

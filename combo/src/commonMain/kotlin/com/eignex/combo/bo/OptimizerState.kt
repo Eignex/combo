@@ -7,7 +7,6 @@ import com.eignex.combo.decisions.exportContext
 import com.eignex.combo.decisions.restore
 import com.eignex.combo.decisions.toState
 import com.eignex.combo.shared.assignmentKey
-import com.eignex.kumulant.core.Restorable
 import com.eignex.kumulant.core.StatState
 import kotlinx.serialization.Serializable
 
@@ -81,7 +80,7 @@ internal fun CompiledDecisionSpace.restorePending(pending: List<PendingTrialStat
     require(pending.map { it.id }.toSet().size == pending.size) { "pending trial identifiers must be distinct" }
     val trials = pending.map {
         val (sample, context) = restore(it.sample, it.context)
-        Trial(it.id, com.eignex.combo.decisions.BanditSample(sample), context)
+        Trial(it.id, com.eignex.combo.decisions.DecisionSample(sample), context)
     }
     require(trials.map { it.sample.sample.assignmentKey() }.toSet().size == trials.size) {
         "pending trials must reserve distinct assignments"
@@ -100,16 +99,10 @@ internal fun Observation.toState(space: CompiledDecisionSpace): ObservationState
 internal fun CompiledDecisionSpace.restore(state: ObservationState): Observation {
     val (sample, context) = restore(state.sample, state.context)
     return Observation(
-        com.eignex.combo.decisions.BanditSample(sample),
+        com.eignex.combo.decisions.DecisionSample(sample),
         context,
         state.reward,
         state.weight,
         state.noiseVariance,
     )
-}
-
-/** Check that a stat's state is present exactly when the stat is, then validate it. */
-internal fun Restorable?.validateOptional(state: StatState?, name: String) {
-    require((this == null) == (state == null)) { "$name state does not match the optimizer's $name" }
-    if (this != null) validateState(requireNotNull(state))
 }

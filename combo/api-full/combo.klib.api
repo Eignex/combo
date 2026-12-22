@@ -958,6 +958,10 @@ final class com.eignex.combo.bandit.glm/LinearTrialOptimizer { // com.eignex.com
     final fun recommend(com.eignex.combo.decisions/Context): com.eignex.combo.decisions/BanditSample // com.eignex.combo.bandit.glm/LinearTrialOptimizer.recommend|recommend(com.eignex.combo.decisions.Context){}[0]
     final fun restoreState(com.eignex.combo.bandit.glm/LinearTrialOptimizerState) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.restoreState|restoreState(com.eignex.combo.bandit.glm.LinearTrialOptimizerState){}[0]
     final fun validateState(com.eignex.combo.bandit.glm/LinearTrialOptimizerState) // com.eignex.combo.bandit.glm/LinearTrialOptimizer.validateState|validateState(com.eignex.combo.bandit.glm.LinearTrialOptimizerState){}[0]
+
+    final object Companion { // com.eignex.combo.bandit.glm/LinearTrialOptimizer.Companion|null[0]
+        final fun build(com.eignex.combo.decisions/CompiledDecisionSpace, kotlin/Int = ..., kotlin/Boolean = ...): com.eignex.combo.bandit.glm/LinearTrialOptimizer // com.eignex.combo.bandit.glm/LinearTrialOptimizer.Companion.build|build(com.eignex.combo.decisions.CompiledDecisionSpace;kotlin.Int;kotlin.Boolean){}[0]
+    }
 }
 
 final class com.eignex.combo.bandit.glm/LinearTrialOptimizerState { // com.eignex.combo.bandit.glm/LinearTrialOptimizerState|null[0]
@@ -2427,7 +2431,7 @@ final class com.eignex.combo.decisions/ContextBuilder { // com.eignex.combo.deci
     final fun set(com.eignex.combo.decisions/FloatContextHandle, kotlin/Double) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.combo.decisions.FloatContextHandle;kotlin.Double){}[0]
     final fun set(com.eignex.combo.decisions/IntContextHandle, kotlin/Int) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.combo.decisions.IntContextHandle;kotlin.Int){}[0]
     final fun set(com.eignex.klause.ir/SourceBoolId, kotlin/Boolean) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceBoolId;kotlin.Boolean){}[0]
-    final fun set(com.eignex.klause.ir/SourceIntId, com.ionspin.kotlin.bignum.integer/BigInteger) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceIntId;com.ionspin.kotlin.bignum.integer.BigInteger){}[0]
+    final fun set(com.eignex.klause.ir/SourceIntId, com.eignex.util.numbers/BigInt) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceIntId;com.eignex.util.numbers.BigInt){}[0]
     final fun set(com.eignex.klause.ir/SourceIntId, kotlin/Long) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceIntId;kotlin.Long){}[0]
     final fun set(com.eignex.klause.ir/SourceRealId, com.eignex.klause.arithmetic.polynomial/AlgebraicReal) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceRealId;com.eignex.klause.arithmetic.polynomial.AlgebraicReal){}[0]
     final fun set(com.eignex.klause.ir/SourceRealId, com.eignex.klause.arithmetic.real/ExactRealValue) // com.eignex.combo.decisions/ContextBuilder.set|set(com.eignex.klause.ir.SourceRealId;com.eignex.klause.arithmetic.real.ExactRealValue){}[0]

@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector
 
@@ -19,7 +19,7 @@ data class BenchmarkEvaluation(
     }
 }
 
-/** Per-evaluation progress in original objective units, with numerical storage supplied by Koblas. */
+/** Per-evaluation progress in original objective units. */
 class BenchmarkResult(
     /** Best evaluated reference value after each completion. */
     val bestValues: Vector,
@@ -39,7 +39,7 @@ object OptimizationBenchmark {
     fun run(
         optimizer: TrialOptimizer,
         budget: Int,
-        evaluate: (BanditSample) -> BenchmarkEvaluation,
+        evaluate: (DecisionSample) -> BenchmarkEvaluation,
         context: Context = Context.Empty,
         batchSize: Int = 1,
         outcome: OutcomeSpec = OutcomeSpec(),

@@ -1,8 +1,8 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.unframed
@@ -26,7 +26,7 @@ import kotlin.random.Random
 /** One acquisition-search outcome, preserving budget status and work diagnostics. */
 class CandidateSelection(
     /** Highest-scoring feasible point found, or null on a complete miss. */
-    val sample: BanditSample?,
+    val sample: DecisionSample?,
     /** Witness-generation termination; a returned incumbent remains valid on budget exhaustion. */
     val termination: WitnessTermination,
     /** Number of acquisition evaluations, including local-search neighbors. */
@@ -143,7 +143,7 @@ class LocalAndRandomSearch(
             if (valid.isEmpty()) return
             for (point in valid) explored[point.assignmentKey()] = point
             val rows = valid.map {
-                DenseVector.of(projection.encode(BanditSample(it), request.context).toDoubleArray())
+                DenseVector.of(projection.encode(DecisionSample(it), request.context).toDoubleArray())
             }
             val scores = acquisition.evaluate(featureRows(rows, projection.featureSize))
             require(scores.size == valid.size)
@@ -248,7 +248,7 @@ class LocalAndRandomSearch(
         } else {
             generated.termination
         }
-        return CandidateSelection(best?.let(::BanditSample), termination, evaluations)
+        return CandidateSelection(best?.let(::DecisionSample), termination, evaluations)
     }
 }
 

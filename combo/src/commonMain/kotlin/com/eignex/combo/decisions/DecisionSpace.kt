@@ -17,9 +17,8 @@ private fun directGateOf(expr: BoolExpr): String = when (expr) {
 }
 
 /**
- * Top-level schema for a bandit. Inherits decision declarators (`boolVar`, `intVar`,
- * `nominal`, `constraint { … }`, `decisionSpace { … }`, `optionalDecisionSpace { … }`) from
- * [SubSpace], and adds declarators for *context* variables and *interactions*.
+ * Top-level schema for contextual bandits and Bayesian optimization.
+ * Extends [SubSpace] with context variables and interactions.
  *
  * Two ways to consume:
  *  - [definition] — the unified, klause-compatible [DecisionSpaceDef]. Use this when

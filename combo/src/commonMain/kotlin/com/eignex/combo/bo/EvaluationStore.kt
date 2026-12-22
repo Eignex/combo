@@ -1,7 +1,7 @@
 package com.eignex.combo.bo
 
-import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 
 /** Identity of a reproducible external measurement, separate from model features and statistical weight. */
 data class EvaluationKey(
@@ -39,7 +39,7 @@ data class EvaluationTask(
     /** Underlying BO configuration trial identifier. */
     val configurationId: Long,
     /** Feasible original assignment. */
-    val sample: BanditSample,
+    val sample: DecisionSample,
     /** Fixed hard context of this race. */
     val context: Context,
     /** Paired measurement identity. */
