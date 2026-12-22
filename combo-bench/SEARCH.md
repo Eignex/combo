@@ -135,3 +135,21 @@ matrix packing and score extraction. They exclude fitting and candidate
 generation. The probe checks every score against a single full-batch call
 to absolute tolerance 1e-8. Use the same JDK and CPU placement for each
 revision. The JVM must expose thread CPU and allocation counters.
+
+## Isolate GP covariance construction
+
+Run `./gradlew -q :combo:benchmarkCovariance > "$out/covariance.csv"` for each
+fresh JVM. The task runs in Combo's JVM test source set so it can exercise the
+production kernel without exposing benchmark methods in the library API.
+It uses the same feature rows, coordinate scales and kernel function for both
+methods. Zero queries denotes symmetric training covariance. A batch of 32
+queries measures rectangular cross-covariance.
+
+The Gram variant scales the rows, accumulates squared norms and calls Koblas
+SYRK or GEMM. Near cancellation and nonfinite intermediate results trigger a
+direct coordinate calculation. Setup checks the maximum absolute difference
+against the direct implementation, including a near-duplicate pair, at 1e-12.
+Timing includes all per-call allocation, scaling and kernel evaluation.
+After six warmup pairs, ten measured pairs alternate execution order. Compare
+median calling-thread CPU nanoseconds and allocated bytes per matrix by shape
+and family. These measurements exclude Cholesky, prediction and search.

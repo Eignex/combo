@@ -20,7 +20,6 @@ import com.eignex.util.linalg.DenseVector
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.ln
-import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Stationary covariance families for numeric search coordinates. */
@@ -360,48 +359,6 @@ internal class GaussianProcessModel private constructor(
             return GaussianProcessModel(data, config, fittedParameters, factor, alpha, jitter, likelihood, penalty)
         }
     }
-}
-
-private fun covariance(
-    left: DenseMatrix,
-    right: DenseMatrix,
-    kernel: GaussianKernel,
-    parameters: GaussianProcessParameters,
-): DenseMatrix {
-    val result = DenseMatrix.zero(left.rows, right.rows)
-    if (left.rows == 0 || right.rows == 0) return result
-    val symmetric = left === right
-    // Accumulate in feature order, traversing each column contiguously. The
-    // result owns its storage, so it can also hold the squared distances.
-    val values = result.values
-    for (j in 0 until right.rows) {
-        val start = j * left.rows
-        val first = if (symmetric) j + 1 else 0
-        for (column in 0 until left.cols) {
-            val scale = parameters.lengthScales[column]
-            val x = right[j, column]
-            val offset = left.offset + column * left.leadingDimension
-            for (i in first until left.rows) {
-                val distance = (left.values[offset + i] - x) / scale
-                values[start + i] += distance * distance
-            }
-        }
-        if (symmetric) values[start + j] = parameters.signalVariance
-        for (i in first until left.rows) {
-            val value = kernelValue(values[start + i], kernel, parameters.signalVariance)
-            values[start + i] = value
-            if (symmetric) values[i * left.rows + j] = value
-        }
-    }
-    return result
-}
-
-private fun kernelValue(square: Double, kernel: GaussianKernel, variance: Double): Double {
-    if (!square.isFinite()) return 0.0
-    if (kernel == GaussianKernel.Rbf) return variance * exp(-0.5 * square)
-    val radius = sqrt(5.0) * sqrt(square)
-    if (radius > 745.0) return 0.0
-    return variance * (1.0 + radius + radius * radius / 3.0) * exp(-radius)
 }
 
 private fun stabilized(

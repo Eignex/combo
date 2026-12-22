@@ -112,3 +112,13 @@ dependencies {
         }
     }
 }
+
+tasks.register<JavaExec>("benchmarkCovariance") {
+    group = "benchmark"
+    description = "Compare direct GP kernel construction with Koblas Gram products on identical points."
+    val tests = kotlin.targets.getByName("jvm").compilations.getByName("test")
+    classpath(tests.output.allOutputs, tests.runtimeDependencyFiles)
+    mainClass.set("com.eignex.combo.bo.model.CovarianceBenchmark")
+    javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+    jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector", "-Xbatch", "-XX:ActiveProcessorCount=1")
+}

@@ -132,3 +132,30 @@ eight-dimensional GP/EI workloads with seeds 3101–3103. The longer runs reused
 the first two smooth histories for 100 evaluations. Each of the 500 paired
 suggestions matched in coordinates and cumulative evaluations. These local
 checks do not establish an end-to-end speedup or change the rollout decision.
+
+## Direct distances and Koblas Gram products
+
+The [covariance replay](SEARCH.md#isolate-gp-covariance-construction) compared
+Combo's column-wise differences with Koblas SYRK for training covariance and
+GEMM for 32-query batches. Five local JVMs used JDK 25, the owned Koblas
+backend with the Vector API enabled, and synchronous compilation. Results
+below are ratios of median calling-thread CPU times per matrix, taking the
+median of ten passes within each JVM before aggregating across JVMs. A ratio
+below one favors the Gram calculation.
+
+| Features | Training rows | Matérn training | Matérn queries | RBF training | RBF queries |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 32 | 0.99 | 1.09 | 0.97 | 1.06 |
+| 8 | 128 | 1.00 | 1.05 | 0.96 | 1.00 |
+| 8 | 512 | 1.02 | 1.09 | 0.97 | 1.01 |
+| 64 | 32 | 0.51 | 0.39 | 0.39 | 0.36 |
+| 64 | 128 | 0.36 | 0.38 | 0.31 | 0.33 |
+| 64 | 512 | 0.32 | 0.37 | 0.27 | 0.32 |
+
+At 64 features the Gram calculation won every JVM comparison. It allocated
+more in every shape, including 200,128 versus 32,816 bytes for 128 training
+rows and 32 queries at 64 features. Maximum absolute entry disagreement was
+3.78e-15 across the tested matrices. These local results cover normalized
+inputs and one CPU backend. They leave the crossover dimension, posterior
+sensitivity and end-to-end effects open. Combo keeps the direct calculation
+in production. The alternative uses existing Koblas operations in the benchmark.
