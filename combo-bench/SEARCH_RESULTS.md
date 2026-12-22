@@ -207,3 +207,44 @@ The original uncentered prototype showed up to 1.36e-7 scalar versus batch
 mean disagreement on coordinates translated by 1,000. Centering both blocks
 on the same training point reduced this to 2.49e-14 on those inputs. Across
 the ten checks, centered and direct batch means differed by at most 3.82e-14.
+
+## Four-axis Klause replay
+
+The [box replay](SEARCH.md#replay-klauses-four-axis-search-on-real-boxes)
+used Combo `1b02458517`, Klause `e031298f56`, a single pinned JVM thread
+on a shared Linux x86-64 host and JDK 25. Each dimension used one frozen
+32-row pilot GP, seven search seeds and a 448-row target. The following
+medians use ordinary sample batches. Higher returned GP-UCB is better.
+CPU is calling-thread time per search in milliseconds.
+
+| Dimensions | Stock CBLS | Compact | Seeded | Four sequential | Dense | General | Seeded CPU | Dense CPU | General CPU |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 1.140 | 2.623 | 2.642 | 2.306 | 2.524 | 2.612 | 1.99 | 1.38 | 98.60 |
+| 16 | 0.758 | 4.743 | 4.733 | 3.560 | 4.347 | 4.507 | 2.55 | 1.72 | 199.65 |
+| 32 | 1.050 | 3.731 | 3.779 | 2.918 | 3.360 | 3.748 | 3.44 | 2.62 | 352.99 |
+
+At 16 and 32 dimensions the stock real-step scan exhausted the budget
+before the first descent step. In all 14 cases it made two scalar calls
+and seven batches. Replacing the move source alone won 16 of 21 pairs
+against dense multistart. Starting that walk from the best of 64 proposals
+won 20 of 21 GP pairs and all 21 cheap quadratic pairs. The seeded GP runs
+charged 448–462 rows, including scalar rechecks, versus 448 distinct dense
+rows. Comparing only the best scores in the first 448 rows also gave the
+seeded walk 20 GP wins. Its median paired CPU cost was 1.43 times dense
+search. Four sequential starts lost all 21 GP pairs. They divided an already
+small budget across walks and could not batch their proposals together.
+
+A second JVM run enabled an experimental Klause callback that packs
+factor-free real neighbors into a borrowed matrix. All 252 shared results
+matched across runs on rows, calls, scalar counts, returned coordinates,
+returned score and best score in the first 448 rows. Within that run the
+42 paired stock controls also matched. The median paired reduction in stock
+GP allocations was 26%, 31% and 39% at 8, 16 and 32 dimensions. For the
+seeded walk the corresponding cross-run estimates were 16%, 19% and 22%.
+Small time differences between JVM runs are inconclusive.
+
+The shortest path to a study is the seeded source with ordinary batch
+scoring. Keep the matrix callback optional. The replay has no pending
+points, exclusions, constraints or model updates. It measures acquisition
+maximization on a single history per dimension and cannot qualify a change
+to the production default.

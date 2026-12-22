@@ -123,6 +123,49 @@ one. The traces omit initial points, so this audit covers the suggested sequence
 only. Target-time ratios use only pairs where both arms reached the target.
 Read them together with the hit-rate difference.
 
+## Replay Klause's four-axis search on real boxes
+
+Use a local Klause checkout with scored real moves (tested at `e031298f56`).
+The published dependency used by normal builds predates that API. From the
+Combo root, set `KLAUSE` to the checkout's absolute path and run
+
+```bash
+mkdir -p build/search
+./gradlew -q -Pklause.local="$KLAUSE" :combo-bench:replayKlauseBox > build/search/ordinary.csv
+```
+
+The optional `-Pklause.packed` flag requires the experimental
+`RealBatchObjective` patch in that checkout. It adds a paired control and
+routes the short neighborhoods through the matrix callback. The ordinary
+run needs only Klause's existing `BatchObjective` and `MoveSource` APIs.
+Neither build changes production optimizer selection.
+
+| Arm | Search |
+| --- | --- |
+| cbls | Klause's standard `Cbls()` with sample batches. |
+| packed | Same strategy with borrowed real matrices. The replay checks that scores, points and work counts match cbls. |
+| compact | Replace only the move sources with 12 coordinate perturbations and four interpolations per pick. Keep scoring, feasible descent and scheduling. |
+| seeded | Start compact at the best of 64 random proposals, charging all proposals to the budget. |
+| four | Split the remaining budget across four sequential compact walks from the top distinct proposals. |
+| multistart | Combo's dense box optimizer, scoring proposals from four walks together. |
+| general | Combo's general local and random search with a fresh hybrid descent session. |
+
+Each arm sees the same smooth quadratic or frozen 32-observation GP-UCB
+per dimension. The replay rotates the arm order and discards four warmups
+before measuring seven seeds. Pass `--args=1` for one measured seed.
+Timers include search and scoring and exclude fitting, solver construction,
+exact sample validation and the independent scalar rescore. Use a JDK with
+thread CPU and allocation counters.
+
+Compare `returned` (higher is better) and actual `rows`. Klause requests
+cancellation after 448 scored rows, including repeated points and scalar
+confirmations. It can finish an in-flight batch without committing a move.
+`best_prefix` tracks the best score among the first 448 rows, including
+uncommitted proposals. Dense search scores 448 distinct points. General
+search uses its production attempt schedule. This is a local diagnostic
+on unit boxes without exclusions. Only the paired study campaigns above
+can establish an effect on regret.
+
 ## Isolate acquisition scoring
 
 Run `"$cli" score-batches > "$out/scores.csv"` after installing the distribution.

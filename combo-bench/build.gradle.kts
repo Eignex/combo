@@ -76,3 +76,19 @@ tasks.register("prepareDiagnosticFixtures") {
         file.writeBytes(bytes)
     }
 }
+
+// This experiment needs the real-valued search API from Klause's local development build.
+if (providers.gradleProperty("klause.local").isPresent) {
+    val klauseBox = sourceSets.create("klauseBox")
+    val packed = providers.gradleProperty("klause.packed").isPresent
+    if (packed) kotlin.sourceSets.named("klauseBox") { kotlin.srcDir("src/klausePacked/kotlin") }
+    configurations[klauseBox.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+    tasks.register<JavaExec>("replayKlauseBox") {
+        group = "benchmark"
+        description = "Compare Klause CBLS and Combo search on identical unit-box scores."
+        classpath(klauseBox.runtimeClasspath, tasks.processResources)
+        mainClass.set("com.eignex.combo.bench." + if (packed) "PackedReplay" else "BoxReplayKt")
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+        jvmArgs(numericalJvmArgs + listOf("-Xmx1g", "-Xbatch", "-XX:CompileThresholdScaling=0.1", "-XX:ActiveProcessorCount=1"))
+    }
+}
