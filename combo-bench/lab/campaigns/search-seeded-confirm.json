@@ -1,0 +1,24 @@
+{
+  "name": "combo-search-seeded-confirm",
+  "repository": "Eignex/combo",
+  "base": {
+    "ref": "REPLACE_WITH_FULL_TESTED_COMMIT_SHA"
+  },
+  "sessionVcpus": 8,
+  "bench": {
+    "manifest": "combo-bench/lab/bench.json",
+    "request": {
+      "parameters": {
+        "study": "search",
+        "phase": "loop",
+        "workloads": "smooth,rotated,multimodal,boundary,sparse,noisy,plateau",
+        "dimensions": "8",
+        "seeds": "6101,6102,6103,6104,6105,6106,6107,6108,6109,6110,6111,6112,6113,6114,6115,6116,6117,6118,6119,6120,6121,6122,6123,6124,6125,6126,6127,6128,6129,6130",
+        "budget": "100",
+        "model": "gp-ei",
+        "arms": "general,multistart,seeded"
+      }
+    }
+  },
+  "description": "Confirm seeded Klause CBLS on qualifying families with fresh histories and both paired references."
+}

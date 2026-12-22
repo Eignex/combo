@@ -73,16 +73,39 @@ def interval(values):
 def summarize(request, snapshot):
     rows, arms = read_rows(request, snapshot)
     params = request["bench"]["request"]["parameters"]
+    report = compare(rows, params, arms[1:], "general")
+    output = {"groups": report}
+    if params["phase"] == "loop":
+        seeded = request.get("name") in {"combo-search-seeded-screen", "combo-search-seeded-confirm"}
+        if seeded:
+            if arms != ["general", "multistart", "seeded"]:
+                raise ValueError("Expected both paired references for the seeded study")
+            candidate = "seeded"
+            output["vs_multistart"] = compare(rows, params, [candidate], "multistart")
+        else:
+            candidate = min(arms[1:], key=lambda arm: statistics.fmean(g[arm]["mean_delta"] for g in report.values()))
+        output["candidate"] = candidate
+        output["qualifying"] = [name for name, g in report.items()
+                                if g[candidate]["seeds"] >= 10 and g[candidate]["mean_delta"] <= 0.02
+                                and g[candidate]["p95_ratio"] <= 1.10]
+        if (len(arms) == 2 or seeded) and int(params["budget"]) == 100:
+            output["confirmed"] = [name for name in output["qualifying"]
+                                   if report[name][candidate]["seeds"] >= 30
+                                   and report[name][candidate]["area_ci95"][1] < 0.02]
+    return output
+
+
+def compare(rows, params, candidates, baseline):
     loop = params["phase"] == "loop"
     report = {}
     for (family, dim), seeds in sorted(rows.items()):
         results = report[f"{family}/{dim}"] = {}
-        for arm in arms[1:]:
+        for arm in candidates:
             def paired(metric, ratio=False):
-                def compare(row):
-                    a, b = row[f"{arm}.{metric}"], row[f"general.{metric}"]
+                def difference(row):
+                    a, b = row[f"{arm}.{metric}"], row[f"{baseline}.{metric}"]
                     return a / b if ratio else a - b
-                return [statistics.fmean(map(compare, seeds[k])) for k in sorted(seeds)]
+                return [statistics.fmean(map(difference, seeds[k])) for k in sorted(seeds)]
             effect = paired("area" if loop else "score")
             stats = results[arm] = {
                 "seeds": len(seeds),
@@ -97,8 +120,8 @@ def summarize(request, snapshot):
                     stats["hit_rate_delta"] = statistics.fmean(paired("hit-target"))
                     both = []
                     for reps in seeds.values():
-                        ratios = [r[f"{arm}.target-ms"] / r["general.target-ms"] for r in reps
-                                  if f"{arm}.target-ms" in r and "general.target-ms" in r]
+                        ratios = [r[f"{arm}.target-ms"] / r[f"{baseline}.target-ms"] for r in reps
+                                  if f"{arm}.target-ms" in r and f"{baseline}.target-ms" in r]
                         if ratios:
                             both.append(statistics.fmean(ratios))
                     stats["paired_target_hits"] = len(both)
@@ -108,18 +131,7 @@ def summarize(request, snapshot):
                 for at in (25, 50, 100):
                     if int(params["budget"]) >= at:
                         stats[f"regret_delta_{at}"] = statistics.fmean(paired(f"regret-{at}"))
-    output = {"groups": report}
-    if loop:
-        candidate = min(arms[1:], key=lambda arm: statistics.fmean(g[arm]["mean_delta"] for g in report.values()))
-        output["candidate"] = candidate
-        output["qualifying"] = [name for name, g in report.items()
-                                if g[candidate]["seeds"] >= 10 and g[candidate]["mean_delta"] <= 0.02
-                                and g[candidate]["p95_ratio"] <= 1.10]
-        if len(arms) == 2 and int(params["budget"]) == 100:
-            output["confirmed"] = [name for name in output["qualifying"]
-                                   if report[name][candidate]["seeds"] >= 30
-                                   and report[name][candidate]["area_ci95"][1] < 0.02]
-    return output
+    return report
 
 
 if __name__ == "__main__":
@@ -133,13 +145,18 @@ if __name__ == "__main__":
         result = summarize(request, stream)
     print(json.dumps(result, indent=2))
     if args.confirmation:
-        if request["name"] != "combo-search-screen" or not result.get("qualifying"):
+        seeded = request["name"] == "combo-search-seeded-screen"
+        if not (seeded or request["name"] == "combo-search-screen") or not result.get("qualifying"):
             raise SystemExit("No qualifying screening decision")
-        template = Path(__file__).resolve().parents[1] / "lab/campaigns/search-confirm.json"
+        filename = "search-seeded-confirm.json" if seeded else "search-confirm.json"
+        template = Path(__file__).resolve().parents[1] / "lab/campaigns" / filename
         campaign = json.loads(template.read_text())
         campaign["base"]["ref"] = request["base"]["ref"]
         p = campaign["bench"]["request"]["parameters"]
-        p["arms"] = "general," + result["candidate"]
+        if not seeded:
+            p["arms"] = "general," + result["candidate"]
+        if set(p["seeds"].split(",")) & set(request["bench"]["request"]["parameters"]["seeds"].split(",")):
+            raise ValueError("Screening and confirmation histories overlap")
         p["workloads"] = ",".join(g.split("/")[0] for g in result["qualifying"])
         with args.confirmation.open("x") as stream:
             json.dump(campaign, stream, indent=2)

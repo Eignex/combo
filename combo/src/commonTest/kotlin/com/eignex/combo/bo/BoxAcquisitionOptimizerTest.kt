@@ -151,6 +151,19 @@ class BoxAcquisitionOptimizerTest {
     }
 
     @Test
+    fun `seeded walk respects exclusions even on a box with two representable points`() {
+        val hi = Double.fromBits(1.0.toBits() + 1)
+        val search = BoxAcquisitionOptimizer(SearchTransform(box(1.0, hi)), BoxSearchStrategy.Seeded, evaluations = 80)
+        val anchors = listOf(point(1.0), point(hi))
+        val partial = search.maximize(linear, AcquisitionRequest(Context.Empty, listOf(point(hi)), anchors), Random(7))
+        assertEquals(1.0, assertNotNull(partial.sample).sample.reals.single())
+        val full = search.maximize(linear, AcquisitionRequest(Context.Empty, anchors, anchors), Random(7))
+        assertNull(full.sample)
+        assertEquals(2, full.evaluations)
+        assertEquals(WitnessTermination.BudgetExhausted, full.termination)
+    }
+
+    @Test
     fun `pending reservations survive restore and deterministic completions remain excluded`() {
         val projection = SearchTransform(box())
         val search = BoxAcquisitionOptimizer(projection, evaluations = 96)

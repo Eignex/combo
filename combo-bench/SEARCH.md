@@ -53,6 +53,23 @@ Their score deltas are candidate minus general, so higher is better. Each pilot
 dimension reuses a single posterior. Consecutive timing samples use consecutive
 search seeds and can overlap across pilot rows.
 
+## Seeded four-axis study
+
+For the preselected Klause recipe use `search-seeded-screen.json` in the
+commands above. Keep all three arms together in both stages. The analyzer
+uses seeded versus general for the same qualification and confirmation
+thresholds. It reports seeded versus dense multistart separately under
+`vs_multistart`. Screening uses seeds 5101–5110 and the generated subset of
+`search-seeded-confirm.json` uses 6101–6130. Both stages start with eight
+common observations in eight dimensions and use GP expected improvement.
+
+The opt-in `BoxSearchStrategy.Seeded` starts with up to 64 fresh proposals
+and skips historical guides. The same decoded point always reads its cached
+score within a search. All 448 distinct evaluations, including neighbors
+scored in the last partial batch, are eligible subject to exclusions and
+source validation. This differs from the original mechanism replay below,
+which charged scalar confirmations and used the solver's committed incumbent.
+
 ## Local probes
 
 Use JDK 25, jq and the repository's standard Gradle environment. The pilot
@@ -119,14 +136,15 @@ after `"$LAB" fetch "$job" build/search/screen-out` for a loop campaign.
 This checks step counts, unit bounds, latent losses, incumbent consistency, final
 regret and work counts. It reports repeats of decoded coordinates within each
 arm. An exact rational assignment can share a binary64 projection with another
-one. The traces omit initial points, so this audit covers the suggested sequence
-only. Target-time ratios use only pairs where both arms reached the target.
+one. New loop traces include `initial.csv`, allowing the audit to check
+exclusions against the initial history and recompute normalized regret area.
+Older traces cover only the suggested sequence. Target-time ratios use only pairs where both arms reached the target.
 Read them together with the hit-rate difference.
 
 ## Replay Klause's four-axis search on real boxes
 
 Use a local Klause checkout with scored real moves (tested at `e031298f56`).
-The published dependency used by normal builds predates that API. From the
+The replay task is registered for local Klause builds. From the
 Combo root, set `KLAUSE` to the checkout's absolute path and run
 
 ```bash

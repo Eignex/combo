@@ -829,7 +829,14 @@ the repeat policy excludes it. The optimizer deduplicates decoded assignments
 and checks the finalist against the original Klause problem. A miss means the
 search exhausted its budget. It says nothing about infeasibility.
 
-The alternatives are `BoxSearchStrategy.Uniform` and `BoxSearchStrategy.Population`.
+Use `BoxSearchStrategy.Seeded` for one Klause CBLS walk from the best of up
+to 64 fresh proposals. It skips historical guides and keeps the same exclusions.
+Each pick proposes 12 coordinate moves and four interpolations in normalized
+coordinates. Klause handles scoring order, acceptance and restarts. Combo caches
+each distinct score, including scalar rechecks, and can return a validated
+neighbor from the last partial batch. The remaining strategies are
+`BoxSearchStrategy.Uniform` and `BoxSearchStrategy.Population`.
+
 `search.lastFallbackReason` is null after a dense search. A context, constraint,
 custom encoder, unsupported coordinate or unknown acquisition delegates to
 general search before drawing random numbers. Expected improvement and posterior

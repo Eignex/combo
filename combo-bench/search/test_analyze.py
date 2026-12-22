@@ -41,6 +41,22 @@ class AnalysisTest(unittest.TestCase):
         self.assertAlmostEqual(stats["mean_delta"], 0.015)
         self.assertEqual(result["qualifying"], [])
 
+    def test_seeded_candidate_is_fixed_even_when_multistart_wins(self):
+        request = campaign(10)
+        request["name"] = "combo-search-seeded-screen"
+        request["bench"]["request"]["parameters"]["arms"] += ",seeded"
+        rows = []
+        for seed in range(10):
+            data = json.loads(row(seed, delta=-0.05))
+            metrics = data["record"]["labBench"]["metrics"]
+            metrics.extend([dict(m, name=m["name"].replace("general.", "seeded."))
+                            for m in metrics if m["name"].startswith("general.")])
+            rows.append(json.dumps(data))
+        result = summarize(request, rows)
+        self.assertEqual(result["candidate"], "seeded")
+        self.assertEqual(result["qualifying"], ["smooth/d8"])
+        self.assertAlmostEqual(result["vs_multistart"]["smooth/d8"]["seeded"]["mean_delta"], 0.05)
+
     def test_confirmation_requires_upper_bound(self):
         passed = summarize(campaign(30, budget=100), [row(s, delta=0.01, budget=100) for s in range(30)])
         self.assertEqual(passed["confirmed"], ["smooth/d8"])

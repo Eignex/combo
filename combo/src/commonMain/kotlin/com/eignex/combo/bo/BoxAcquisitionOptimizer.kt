@@ -7,6 +7,7 @@ import com.eignex.combo.decisions.NumericDomain
 import com.eignex.combo.decisions.Scale
 import com.eignex.combo.search.BatchedBoxSearch
 import com.eignex.combo.search.WitnessValidator
+import com.eignex.combo.search.seededBoxSolver
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.klause.solver.Sample
@@ -25,6 +26,9 @@ enum class BoxSearchStrategy {
 
     /** Perturb a population using attraction, repulsion and random restarts. */
     Population,
+
+    /** Run Klause CBLS from the best of up to 64 fresh proposals, with a short real neighborhood. */
+    Seeded,
 }
 
 /**
@@ -53,6 +57,9 @@ class BoxAcquisitionOptimizer(
 ) : AcquisitionOptimizer {
     private val domains = boxDomains(projection)
     private val validator = WitnessValidator(projection.space)
+    private val seeded by lazy(LazyThreadSafetyMode.NONE) {
+        seededBoxSolver(projection.space.problem, checkNotNull(domains))
+    }
 
     /** First reason for general search in the latest call, or null for a dense search. */
     var lastFallbackReason: String? = null
@@ -87,12 +94,13 @@ class BoxAcquisitionOptimizer(
             budget = evaluations,
             batchSize = batchSize,
         )
-        val method = when (strategy) {
-            BoxSearchStrategy.Uniform -> BatchedBoxSearch.Method.Uniform
-            BoxSearchStrategy.Multistart -> BatchedBoxSearch.Method.Multistart
-            BoxSearchStrategy.Population -> BatchedBoxSearch.Method.Population
+        val anchors = request.anchors.asSequence().map { it.reals }
+        when (strategy) {
+            BoxSearchStrategy.Uniform -> run.search(BatchedBoxSearch.Method.Uniform, populationSize, anchors)
+            BoxSearchStrategy.Multistart -> run.search(BatchedBoxSearch.Method.Multistart, populationSize, anchors)
+            BoxSearchStrategy.Population -> run.search(BatchedBoxSearch.Method.Population, populationSize, anchors)
+            BoxSearchStrategy.Seeded -> run.searchSeeded(seeded)
         }
-        run.search(method, populationSize, request.anchors.asSequence().map { it.reals })
         lastAttempts = run.attempts
         val winner = run.select(request.excluded.asSequence().map { it.reals }) { source, units ->
             val sample = Sample(

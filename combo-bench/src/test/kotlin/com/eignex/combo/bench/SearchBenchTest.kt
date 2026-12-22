@@ -43,14 +43,15 @@ class SearchBenchTest {
             val probes = dir.resolve("first/report/multistart-probes.txt").readLines()
             assertEquals(0.8688462061490959, probes[2].toDouble(), 1e-8)
             assertEquals(96.0, result.metrics.single { it.name == "multistart.evaluations" }.value)
-            val loop = plan("phase" to "loop", "arms" to "multistart,population", "scores" to "75",
+            val loop = plan("phase" to "loop", "arms" to "multistart,population,seeded", "scores" to "75",
                 "batch" to "4", "budget" to "5", "dimensions" to "2", "recommend" to "true").single()
             val first = ComboLabSuite.run(loop, BenchContext(dir.resolve("loop")))
             val second = ComboLabSuite.run(loop, BenchContext(dir.resolve("replay")))
-            assertEquals(2, first.metrics.count { it.name.endsWith(".recommend-regret") })
+            assertEquals(3, first.metrics.count { it.name.endsWith(".recommend-regret") })
+            assertEquals(375.0, first.metrics.single { it.name == "seeded.evaluations" }.value)
             val areas = first.metrics.filter { it.name.endsWith(".area") }
             assertEquals(areas, second.metrics.filter { it.name.endsWith(".area") })
-            assertTrue(areas.size == 2 && areas.all { it.value in 0.0..1.0 })
+            assertTrue(areas.size == 3 && areas.all { it.value in 0.0..1.0 })
             assertEquals(6, dir.resolve("loop/report/population.csv").readLines().size)
         } finally { dir.toFile().deleteRecursively() }
     }

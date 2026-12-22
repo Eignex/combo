@@ -1,5 +1,10 @@
 package com.eignex.combo.search
 
+import com.eignex.klause.localsearch.LocalSearchParams
+import com.eignex.klause.localsearch.LocalSearchSolver
+import com.eignex.klause.solver.Sample
+import com.eignex.klause.solver.objective.BatchObjective
+import com.eignex.klause.util.ExecutionControl
 import kotlin.random.Random
 
 // Identity is the decoded binary64 assignment. Canonicalize signed zero before hashing.
@@ -76,12 +81,10 @@ internal class BatchedBoxSearch(
         pending.clear()
     }
 
-    fun search(strategy: Method, populationSize: Int, anchors: Sequence<DoubleArray>) {
-        // Reserve room for fresh proposals even when all observations are excluded.
-        for (anchor in anchors.take(budget / 2)) offer(anchor.copyOf())
-        val initial = minOf(remaining, if (strategy == Method.Population) populationSize else 64)
+    private fun initialize(count: Int, corners: Boolean) {
+        val initial = minOf(remaining, count)
         repeat(initial) {
-            val units = if (strategy != Method.Uniform && random.nextInt(4) == 0) {
+            val units = if (corners && random.nextInt(4) == 0) {
                 DoubleArray(dimensions) { if (random.nextBoolean()) 1.0 else 0.0 }
             } else {
                 uniform()
@@ -89,6 +92,46 @@ internal class BatchedBoxSearch(
             propose(units)
         }
         score()
+    }
+
+    // The acquisition is frozen for this call. Reuse its first score for every repeated
+    // assignment, including Klause's scalar confirmations. Only fresh rows spend budget.
+    fun searchSeeded(solver: LocalSearchSolver) {
+        initialize(64, corners = true)
+        if (remaining == 0) return
+        val start = history.shuffled(random).maxBy { it.score }
+        val objective = object : BatchObjective {
+            override val batchLimit = batchSize
+
+            override fun evaluate(sample: Sample): Double {
+                val member = offer(sample.reals) ?: return Double.POSITIVE_INFINITY
+                if (pending.isNotEmpty()) score()
+                return -member.score
+            }
+
+            override fun evaluateBatch(samples: List<Sample>, scores: DoubleArray) {
+                val members = samples.map { offer(it.reals) }
+                if (pending.isNotEmpty()) score()
+                for (i in members.indices) scores[i] = members[i]?.score?.unaryMinus() ?: Double.POSITIVE_INFINITY
+            }
+        }
+        // The last scan can be interrupted. select() considers all scored rows, including
+        // uncommitted neighbors, and independently validates the best non-excluded point.
+        solver.minimize(
+            objective,
+            LocalSearchParams(
+                randomSeed = random.nextLong(),
+                initialAssignment = Sample(booleanArrayOf(), longArrayOf(), start.point.source),
+                maxFlips = budget.toLong(),
+                cancellation = ExecutionControl { remaining == 0 || attempts >= budget * 4 },
+            ),
+        )
+    }
+
+    fun search(strategy: Method, populationSize: Int, anchors: Sequence<DoubleArray>) {
+        // Reserve room for fresh proposals even when all observations are excluded.
+        for (anchor in anchors.take(budget / 2)) offer(anchor.copyOf())
+        initialize(if (strategy == Method.Population) populationSize else 64, strategy != Method.Uniform)
         val ranked = history.shuffled(random).sortedByDescending { it.score }
         val walks = ranked.take(if (strategy == Method.Population) populationSize else 4).map { Walk(it) }
         // Tiny intervals may have fewer representable values than the score budget.

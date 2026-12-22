@@ -719,6 +719,7 @@ public final class com/eignex/combo/bo/BoxAcquisitionOptimizer : com/eignex/comb
 public final class com/eignex/combo/bo/BoxSearchStrategy : java/lang/Enum {
 	public static final field Multistart Lcom/eignex/combo/bo/BoxSearchStrategy;
 	public static final field Population Lcom/eignex/combo/bo/BoxSearchStrategy;
+	public static final field Seeded Lcom/eignex/combo/bo/BoxSearchStrategy;
 	public static final field Uniform Lcom/eignex/combo/bo/BoxSearchStrategy;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/eignex/combo/bo/BoxSearchStrategy;

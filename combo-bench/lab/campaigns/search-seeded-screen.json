@@ -1,0 +1,24 @@
+{
+  "name": "combo-search-seeded-screen",
+  "repository": "Eignex/combo",
+  "base": {
+    "ref": "REPLACE_WITH_FULL_TESTED_COMMIT_SHA"
+  },
+  "sessionVcpus": 8,
+  "bench": {
+    "manifest": "combo-bench/lab/bench.json",
+    "request": {
+      "parameters": {
+        "study": "search",
+        "phase": "loop",
+        "workloads": "smooth,rotated,multimodal,boundary,sparse,noisy,plateau",
+        "dimensions": "8",
+        "seeds": "5101,5102,5103,5104,5105,5106,5107,5108,5109,5110",
+        "budget": "25",
+        "model": "gp-ei",
+        "arms": "general,multistart,seeded"
+      }
+    }
+  },
+  "description": "Screen seeded Klause CBLS against general search with dense multistart as a paired reference."
+}

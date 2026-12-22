@@ -29,7 +29,7 @@ internal object SearchBench {
         "arms", "budget", "scores", "batch", "model", "width", "population", "warmup", "samples", "anchors",
         "timeout-seconds", "memory-mib", "deadline-ms", "recommend")
     private val families = setOf("pilot", "smooth", "rotated", "multimodal", "boundary", "sparse", "noisy", "plateau")
-    private val strategies = setOf("general", "uniform", "multistart", "population")
+    private val strategies = setOf("general", "uniform", "multistart", "population", "seeded")
 
     fun plan(request: BenchRequest): List<BenchCase> {
         val p = request.parameters
@@ -90,6 +90,7 @@ internal object SearchBench {
         val report = Files.createDirectory(context.reportPath())
         Files.writeString(report.resolve("runtime.txt"), "$p\n${backendIdentity()}\n${runtimeInventory()}\n")
         val row = SearchRow(p)
+        if (p["phase"] == "loop") row.writeInitial(report)
         val arms = p.getValue("arms").split(',')
         val offset = (p.getValue("repetitions").toInt() - 1 + row.seed.mod(arms.size)) % arms.size
         val metrics = (arms.drop(offset) + arms.take(offset)).flatMap { row.run(it, report) }
@@ -123,6 +124,10 @@ private class SearchRow(private val p: Map<String, String>) {
         val rng = Random(seed xor 0x757675)
         List(n) { DoubleArray(d) { rng.nextDouble() } }
     }
+    fun writeInitial(report: Path) {
+        Files.write(report.resolve("initial.csv"), initial.map { it.joinToString(";") })
+    }
+
     private val noise = if (family == "noisy") 0.03 else 0.0
     private val center = DoubleArray(d) { j -> if (family == "boundary") (j % 2).toDouble() else 0.17 + 0.66 * j / (d - 1) }
     private val rewards = DoubleArray(n) { -loss(initial[it]) }.also {

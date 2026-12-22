@@ -64,6 +64,7 @@ final enum class com.eignex.combo.bo/AcquisitionTieBreak : kotlin/Enum<com.eigne
 final enum class com.eignex.combo.bo/BoxSearchStrategy : kotlin/Enum<com.eignex.combo.bo/BoxSearchStrategy> { // com.eignex.combo.bo/BoxSearchStrategy|null[0]
     enum entry Multistart // com.eignex.combo.bo/BoxSearchStrategy.Multistart|null[0]
     enum entry Population // com.eignex.combo.bo/BoxSearchStrategy.Population|null[0]
+    enum entry Seeded // com.eignex.combo.bo/BoxSearchStrategy.Seeded|null[0]
     enum entry Uniform // com.eignex.combo.bo/BoxSearchStrategy.Uniform|null[0]
 
     final val entries // com.eignex.combo.bo/BoxSearchStrategy.entries|#static{}entries[0]
