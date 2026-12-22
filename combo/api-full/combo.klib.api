@@ -1100,7 +1100,7 @@ final class com.eignex.combo.bo.model/ForestMoments { // com.eignex.combo.bo.mod
 }
 
 final class com.eignex.combo.bo.model/GaussianProcessConfig { // com.eignex.combo.bo.model/GaussianProcessConfig|null[0]
-    constructor <init>(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ...) // com.eignex.combo.bo.model/GaussianProcessConfig.<init>|<init>(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int){}[0]
+    constructor <init>(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Boolean = ...) // com.eignex.combo.bo.model/GaussianProcessConfig.<init>|<init>(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Boolean){}[0]
 
     final val factorizationAttempts // com.eignex.combo.bo.model/GaussianProcessConfig.factorizationAttempts|{}factorizationAttempts[0]
         final fun <get-factorizationAttempts>(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.factorizationAttempts.<get-factorizationAttempts>|<get-factorizationAttempts>(){}[0]
@@ -1122,9 +1122,12 @@ final class com.eignex.combo.bo.model/GaussianProcessConfig { // com.eignex.comb
         final fun <get-noiseVariance>(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.noiseVariance.<get-noiseVariance>|<get-noiseVariance>(){}[0]
     final val signalVariance // com.eignex.combo.bo.model/GaussianProcessConfig.signalVariance|{}signalVariance[0]
         final fun <get-signalVariance>(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.signalVariance.<get-signalVariance>|<get-signalVariance>(){}[0]
+    final val useGramCovariance // com.eignex.combo.bo.model/GaussianProcessConfig.useGramCovariance|{}useGramCovariance[0]
+        final fun <get-useGramCovariance>(): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.useGramCovariance.<get-useGramCovariance>|<get-useGramCovariance>(){}[0]
 
     final fun component1(): com.eignex.combo.bo.model/GaussianKernel // com.eignex.combo.bo.model/GaussianProcessConfig.component1|component1(){}[0]
     final fun component10(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.component10|component10(){}[0]
+    final fun component11(): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.component11|component11(){}[0]
     final fun component2(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.component2|component2(){}[0]
     final fun component3(): kotlin.collections/List<kotlin/Double>? // com.eignex.combo.bo.model/GaussianProcessConfig.component3|component3(){}[0]
     final fun component4(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.component4|component4(){}[0]
@@ -1133,7 +1136,7 @@ final class com.eignex.combo.bo.model/GaussianProcessConfig { // com.eignex.comb
     final fun component7(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.component7|component7(){}[0]
     final fun component8(): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.component8|component8(){}[0]
     final fun component9(): kotlin/Double // com.eignex.combo.bo.model/GaussianProcessConfig.component9|component9(){}[0]
-    final fun copy(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ...): com.eignex.combo.bo.model/GaussianProcessConfig // com.eignex.combo.bo.model/GaussianProcessConfig.copy|copy(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int){}[0]
+    final fun copy(com.eignex.combo.bo.model/GaussianKernel = ..., kotlin/Double = ..., kotlin.collections/List<kotlin/Double>? = ..., kotlin/Double = ..., kotlin/Double = ..., kotlin/Double? = ..., kotlin/Int = ..., kotlin/Boolean = ..., kotlin/Double = ..., kotlin/Int = ..., kotlin/Boolean = ...): com.eignex.combo.bo.model/GaussianProcessConfig // com.eignex.combo.bo.model/GaussianProcessConfig.copy|copy(com.eignex.combo.bo.model.GaussianKernel;kotlin.Double;kotlin.collections.List<kotlin.Double>?;kotlin.Double;kotlin.Double;kotlin.Double?;kotlin.Int;kotlin.Boolean;kotlin.Double;kotlin.Int;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.eignex.combo.bo.model/GaussianProcessConfig.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.eignex.combo.bo.model/GaussianProcessConfig.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.eignex.combo.bo.model/GaussianProcessConfig.toString|toString(){}[0]

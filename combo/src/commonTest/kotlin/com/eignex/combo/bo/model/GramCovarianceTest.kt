@@ -4,7 +4,17 @@ import com.eignex.util.linalg.DenseMatrix
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class CovarianceBenchmarkTest {
+class GramCovarianceTest {
+    @Test
+    fun `overflow while centering falls back to scaled coordinate differences`() {
+        val points = DenseMatrix.wrap(2, 1, doubleArrayOf(Double.MAX_VALUE, -Double.MAX_VALUE))
+        val parameters = GaussianProcessParameters(listOf(Double.MAX_VALUE), 1.0, 0.0, 0.0)
+        val kernel = GaussianKernel.Matern52
+
+        val expected = directCovariance(points, points, kernel, parameters)
+        assertEquals(expected, gramCovariance(points, points, kernel, parameters))
+    }
+
     @Test
     fun `Gram products agree with direct kernels on strided and nearly coincident rows`() {
         val points = DenseMatrix.wrap(
@@ -19,7 +29,7 @@ class CovarianceBenchmarkTest {
 
         for (kernel in GaussianKernel.entries) {
             for (queries in listOf(points, points.view(rows = 2))) {
-                val expected = covariance(points, queries, kernel, parameters)
+                val expected = directCovariance(points, queries, kernel, parameters)
                 val actual = gramCovariance(points, queries, kernel, parameters)
 
                 assertEquals(expected, actual)
@@ -33,7 +43,7 @@ class CovarianceBenchmarkTest {
         val parameters = GaussianProcessParameters(listOf(0.5, 2.0), 1.5, 0.0, 0.0)
         for (kernel in GaussianKernel.entries) {
             for (queries in listOf(points, points.view(rows = 2))) {
-                val expected = covariance(points, queries, kernel, parameters)
+                val expected = directCovariance(points, queries, kernel, parameters)
                 val actual = gramCovariance(points, queries, kernel, parameters)
 
                 for (i in expected.values.indices) assertEquals(expected.values[i], actual.values[i], 1e-14)

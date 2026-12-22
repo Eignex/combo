@@ -53,6 +53,8 @@ data class GaussianProcessConfig(
     val jitter: Double = 1e-10,
     /** Maximum factorization attempts, increasing numerical jitter tenfold after each failed pivot. */
     val factorizationAttempts: Int = 6,
+    /** Use centered Koblas products for at least 64 features and 32 rows on both axes. Uses extra workspace. */
+    val useGramCovariance: Boolean = false,
 ) {
     init {
         require(lengthScale > 0.0 && lengthScale.isFinite())
@@ -95,12 +97,7 @@ internal class GaussianProcessModel private constructor(
         require(features.allFinite()) { "GP features must be finite" }
     }
 
-    private fun cross(features: DenseMatrix): DenseMatrix = covariance(
-        data.features,
-        features,
-        config.kernel,
-        parameters,
-    )
+    private fun cross(features: DenseMatrix): DenseMatrix = config.covariance(data.features, features, parameters)
 
     fun predict(features: DenseMatrix): PredictiveMoments {
         validate(features)
@@ -126,7 +123,7 @@ internal class GaussianProcessModel private constructor(
         koblas.gemv(cross.rows, cross.cols, 1.0, cross.values, alpha, 0.0, means, transpose = true)
         for (i in means.indices) means[i] += parameters.mean
         val solved = factor.solveLower(cross)
-        val result = covariance(features, features, config.kernel, parameters)
+        val result = config.covariance(features, features, parameters)
         koblas.gemm(
             result.rows, result.cols, solved.rows,
             -1.0, solved.values, true, solved.values, false, 1.0, result.values,
@@ -143,7 +140,7 @@ internal class GaussianProcessModel private constructor(
             override val covarianceScale = parameters.signalVariance
             override fun predict(features: DenseMatrix): JointPosteriorPrediction {
                 val (candidates, solved) = jointFeatures(features)
-                val cross = covariance(fixed, features, config.kernel, parameters)
+                val cross = config.covariance(fixed, features, parameters)
                 koblas.gemm(
                     cross.rows, cross.cols, baselineSolved.rows,
                     -1.0, baselineSolved.values, true, solved.values, false, 1.0, cross.values,
@@ -158,11 +155,8 @@ internal class GaussianProcessModel private constructor(
         validateWeights(temporary)
         if (temporary.features.rows == 0) return this
         val joined = DenseMatrix.zero(size + temporary.features.rows, dimensions)
-        for (i in 0 until joined.rows) {
-            for (j in 0 until dimensions) {
-                joined[i, j] = if (i < size) data.features[i, j] else temporary.features[i - size, j]
-            }
-        }
+        joined.view(rows = size).copyFrom(data.features)
+        joined.view(rowOffset = size).copyFrom(temporary.features)
         val all = TrainingData(
             joined,
             DenseVector.of(data.responses.toDoubleArray() + temporary.responses.toDoubleArray()),
@@ -177,7 +171,24 @@ internal class GaussianProcessModel private constructor(
                 },
             ),
         )
-        return build(all, config, parameters, retainedPenalty = logParameterPenalty)
+        return build(all, config, parameters, base = this)
+    }
+
+    private fun extend(all: TrainingData): Pair<CholeskyFactor, Double>? {
+        if (size == 0) return null
+        // Every diagonal must carry the same jitter as a fresh fit of the augmented data.
+        val maxNoise = (0 until all.features.rows).maxOf { all.noiseAt(it, parameters) }
+        val jitter = (parameters.signalVariance + maxNoise) * config.jitter
+        if (jitter != numericalJitter) return null
+        val added = all.features.view(rowOffset = size)
+        val diagonal = config.trainingCovariance(added, all, size, parameters)
+        for (i in 0 until diagonal.rows) diagonal[i, i] += jitter
+        return try {
+            factor.extended(cross(added), diagonal) to jitter
+        } catch (_: NotPositiveDefinite) {
+            // Retry from the original jitter schedule on the whole matrix.
+            null
+        }
     }
 
     fun drawFunction(random: Random): SampledFunction {
@@ -327,15 +338,13 @@ internal class GaussianProcessModel private constructor(
             profileMean: Boolean = false,
             regularization: GaussianProcessRegularization? = null,
             noiseCenter: Double? = null,
-            retainedPenalty: Double = 0.0,
+            base: GaussianProcessModel? = null,
         ): GaussianProcessModel {
-            val matrix = covariance(data.features, data.features, config.kernel, parameters)
-            for (i in 0 until matrix.rows) {
-                matrix[i, i] += data.noiseVariances?.get(
-                    i,
-                )?.takeUnless { it.isNaN() } ?: parameters.noiseVariance
-            }
-            val (factor, jitter) = stabilized(matrix, config, parameters.signalVariance)
+            val (factor, jitter) = base?.extend(data) ?: stabilized(
+                config.trainingCovariance(data.features, data, 0, parameters),
+                config,
+                parameters.signalVariance,
+            )
             val fittedParameters = if (profileMean && data.responses.size > 0) {
                 parameters.copy(mean = estimateCorrelatedMean(data.responses, factor).mean)
             } else {
@@ -355,10 +364,24 @@ internal class GaussianProcessModel private constructor(
                         )
             }
             require(likelihood.isFinite() && alpha.all { it.isFinite() }) { "Nonfinite GP fit; rescale responses" }
-            val penalty = retainedPenalty + (regularization?.penalty(fittedParameters, noiseCenter) ?: 0.0)
+            val penalty = base?.logParameterPenalty ?: regularization?.penalty(fittedParameters, noiseCenter) ?: 0.0
             return GaussianProcessModel(data, config, fittedParameters, factor, alpha, jitter, likelihood, penalty)
         }
     }
+}
+
+private fun TrainingData.noiseAt(index: Int, parameters: GaussianProcessParameters): Double =
+    noiseVariances?.get(index)?.takeUnless { it.isNaN() } ?: parameters.noiseVariance
+
+private fun GaussianProcessConfig.trainingCovariance(
+    features: DenseMatrix,
+    data: TrainingData,
+    offset: Int,
+    parameters: GaussianProcessParameters,
+): DenseMatrix {
+    val matrix = covariance(features, features, parameters)
+    for (i in 0 until matrix.rows) matrix[i, i] += data.noiseAt(offset + i, parameters)
+    return matrix
 }
 
 private fun stabilized(

@@ -135,7 +135,8 @@ checks do not establish an end-to-end speedup or change the rollout decision.
 
 ## Direct distances and Koblas Gram products
 
-The [covariance replay](SEARCH.md#isolate-gp-covariance-construction) compared
+The [covariance replay](SEARCH.md#isolate-gp-covariance-construction) at
+[d7e6fce](https://github.com/Eignex/combo/commit/d7e6fce101443645829ca47ca39e65699de65355) compared
 Combo's column-wise differences with Koblas SYRK for training covariance and
 GEMM for 32-query batches. Five local JVMs used JDK 25, the owned Koblas
 backend with the Vector API enabled, and synchronous compilation. Results
@@ -155,7 +156,54 @@ below one favors the Gram calculation.
 At 64 features the Gram calculation won every JVM comparison. It allocated
 more in every shape, including 200,128 versus 32,816 bytes for 128 training
 rows and 32 queries at 64 features. Maximum absolute entry disagreement was
-3.78e-15 across the tested matrices. These local results cover normalized
-inputs and one CPU backend. They leave the crossover dimension, posterior
-sensitivity and end-to-end effects open. Combo keeps the direct calculation
-in production. The alternative uses existing Koblas operations in the benchmark.
+3.78e-15 across the tested matrices. These local timings cover the original
+uncentered Gram prototype on normalized inputs and one CPU backend. The
+conditioning study below measures the centered implementation and includes
+fitting and acquisition search.
+
+## Sequential GP conditioning and centered covariance
+
+Three seeded local studies per case compared full refactorization at
+[d7e6fce](https://github.com/Eignex/combo/commit/d7e6fce101443645829ca47ca39e65699de65355),
+block Cholesky extension, and extension with `useGramCovariance = true`.
+Each case used five batches of four suggestions per seed on a smooth unit-box
+objective. Each batch did one base fit and 768 acquisition evaluations with
+dense multistart search. The timer covered `suggest(4)` through reservation,
+excluding completion. All three versions returned identical coordinates for
+all 660 measured suggestions across 11 cases, including exclusion-only controls.
+
+The table reports median paired changes in calling-thread CPU time per batch
+across seeds 1901–1903 and five rounds. Negative values mean lower cost.
+Extension compares with full refactorization. Gram compares with extension
+alone. At eight features both configurations use direct distances.
+
+| Features | Initial rows | Fantasy | Hyperparameter trials | Extension | Additional Gram effect |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 8 | 32 | Mean | 0 | +5.6% | — |
+| 8 | 128 | Mean | 0 | −15.6% | — |
+| 8 | 128 | Mean | 24 | −5.6% | — |
+| 8 | 128 | Constant | 0 | −20.2% | — |
+| 8 | 512 | Mean | 0 | −40.2% | — |
+| 64 | 32 | Mean | 0 | −3.5% | −16.7% |
+| 64 | 128 | Mean | 0 | −17.9% | −37.8% |
+| 64 | 128 | Mean | 24 | −3.1% | −48.6% |
+| 64 | 128 | Constant | 0 | −14.1% | −35.5% |
+
+With 512 rows, extension also reduced allocated bytes by 37.7%. With 64
+features, the opt-in Gram path increased allocation by 15.6–28.3% over
+extension alone. With 64 features, 128 rows, mean fantasies and 24 trials,
+the two optimizations together reduced CPU time by 52.3% and increased
+allocation by 23.3% compared with full refactorization.
+
+The measurements used a shared Linux x86-64 host with JDK 25, the owned
+Koblas backend, the Vector API and synchronous compilation. The original
+baseline ran in a separate pass. At 128 rows, exclusion-only controls varied
+by 4.6–6.8% between the baseline and extension with no conditioning work.
+Small changes are inconclusive. Wall times were sensitive to contention.
+
+A second check compared 40 predictions from each 128-row fit for Matérn and
+RBF across ordinary, translated, clustered, repeated and noise-free inputs.
+The original uncentered prototype showed up to 1.36e-7 scalar versus batch
+mean disagreement on coordinates translated by 1,000. Centering both blocks
+on the same training point reduced this to 2.49e-14 on those inputs. Across
+the ten checks, centered and direct batch means differed by at most 3.82e-14.

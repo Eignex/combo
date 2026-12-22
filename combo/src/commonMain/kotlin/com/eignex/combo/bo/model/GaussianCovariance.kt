@@ -1,10 +1,21 @@
 package com.eignex.combo.bo.model
 
+import com.eignex.koblas.koblas
 import com.eignex.util.linalg.DenseMatrix
 import kotlin.math.exp
 import kotlin.math.sqrt
 
-internal fun covariance(
+internal fun GaussianProcessConfig.covariance(
+    left: DenseMatrix,
+    right: DenseMatrix,
+    parameters: GaussianProcessParameters,
+): DenseMatrix = if (useGramCovariance && left.cols >= 64 && left.rows >= 32 && right.rows >= 32) {
+    gramCovariance(left, right, kernel, parameters)
+} else {
+    directCovariance(left, right, kernel, parameters)
+}
+
+internal fun directCovariance(
     left: DenseMatrix,
     right: DenseMatrix,
     kernel: GaussianKernel,
@@ -68,4 +79,58 @@ internal fun scaledSquare(
         sum += distance * distance
     }
     return sum
+}
+
+private class ScaledPoints(val values: DoubleArray, val norms: DoubleArray)
+
+private fun scaled(points: DenseMatrix, origin: DenseMatrix, scales: List<Double>): ScaledPoints? {
+    val values = DoubleArray(points.rows * points.cols)
+    val norms = DoubleArray(points.rows)
+    for (k in scales.indices) {
+        val scale = scales[k]
+        // A shared origin keeps distances invariant under large translations of the feature space.
+        val center = origin[0, k]
+        for (i in 0 until points.rows) {
+            val x = (points[i, k] - center) / scale
+            values[k * points.rows + i] = x
+            norms[i] += x * x
+        }
+    }
+    return if (norms.all { it.isFinite() }) ScaledPoints(values, norms) else null
+}
+
+internal fun gramCovariance(
+    left: DenseMatrix,
+    right: DenseMatrix,
+    kernel: GaussianKernel,
+    parameters: GaussianProcessParameters,
+): DenseMatrix {
+    if (left.rows == 0 || right.rows == 0) return DenseMatrix.zero(left.rows, right.rows)
+    val symmetric = left === right
+    val x = scaled(left, left, parameters.lengthScales) ?: return directCovariance(left, right, kernel, parameters)
+    val y = if (symmetric) x else scaled(right, left, parameters.lengthScales)
+        ?: return directCovariance(left, right, kernel, parameters)
+    val result = DenseMatrix.zero(left.rows, right.rows)
+    if (symmetric) {
+        koblas.syrk(left.rows, left.cols, -2.0, x.values, false, 0.0, result.values, lower = true)
+    } else {
+        koblas.gemm(left.rows, right.rows, left.cols, -2.0, x.values, false, y.values, true, 0.0, result.values)
+    }
+    for (j in 0 until right.rows) {
+        if (symmetric) result[j, j] = parameters.signalVariance
+        for (i in (if (symmetric) j + 1 else 0) until left.rows) {
+            val norm = x.norms[i] + y.norms[j]
+            val square = result[i, j] + norm
+            // The Gram identity loses accuracy for nearly coincident rows.
+            val distance = if (square.isFinite() && square > maxOf(1e-6, 1e-6 * norm)) {
+                square
+            } else {
+                scaledSquare(left, i, right, j, parameters.lengthScales)
+            }
+            val entry = kernelValue(distance, kernel, parameters.signalVariance)
+            result[i, j] = entry
+            if (symmetric) result[j, i] = entry
+        }
+    }
+    return result
 }

@@ -13,7 +13,7 @@ class GaussianCovarianceTest {
         val parameters = GaussianProcessParameters(listOf(Double.MAX_VALUE), 1.0, 0.0, 0.0)
         val points = DenseMatrix.wrap(2, 1, doubleArrayOf(Double.MAX_VALUE, -Double.MAX_VALUE))
 
-        val matrix = covariance(points, points, GaussianKernel.Rbf, parameters)
+        val matrix = directCovariance(points, points, GaussianKernel.Rbf, parameters)
 
         assertEquals(exp(-2.0), matrix[1, 0])
         assertEquals(matrix[1, 0], matrix[0, 1])

@@ -145,8 +145,11 @@ It uses the same feature rows, coordinate scales and kernel function for both
 methods. Zero queries denotes symmetric training covariance. A batch of 32
 queries measures rectangular cross-covariance.
 
-The Gram variant scales the rows, accumulates squared norms and calls Koblas
-SYRK or GEMM. Near cancellation and nonfinite intermediate results trigger a
+The Gram variant subtracts a shared origin, scales the rows, accumulates
+squared norms and calls Koblas SYRK or GEMM. This probe forces both methods
+at every size. In a study, `GaussianProcessConfig(useGramCovariance = true)`
+uses the Gram method only when both inputs have at least 32 points and there
+are at least 64 features. Near cancellation and nonfinite intermediate results trigger a
 direct coordinate calculation. Setup checks the maximum absolute difference
 against the direct implementation, including a near-duplicate pair, at 1e-12.
 Timing includes all per-call allocation, scaling and kernel evaluation.

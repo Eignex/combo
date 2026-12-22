@@ -38,7 +38,7 @@ internal object CovarianceBenchmark {
         for (k in 0 until dimensions) right[1, k] = left[0, k] + 1e-10
         val scales = List(dimensions) { (0.25 + it % 4 * 0.05) * sqrt(dimensions.toDouble()) }
         val parameters = GaussianProcessParameters(scales, 1.5, 0.0, 0.0)
-        val expected = covariance(left, right, kernel, parameters).values
+        val expected = directCovariance(left, right, kernel, parameters).values
         val actual = gramCovariance(left, right, kernel, parameters).values
         val error = expected.indices.maxOf { abs(expected[it] - actual[it]) }
         check(error < 1e-12) { "Maximum absolute covariance error $error" }
@@ -52,7 +52,7 @@ internal object CovarianceBenchmark {
                     sink = if (gram) {
                         gramCovariance(left, right, kernel, parameters)
                     } else {
-                        covariance(left, right, kernel, parameters)
+                        directCovariance(left, right, kernel, parameters)
                     }
                 }
                 val time = (clock.currentThreadCpuTime - start) / count
@@ -64,55 +64,4 @@ internal object CovarianceBenchmark {
             }
         }
     }
-}
-
-private class ScaledPoints(val values: DoubleArray, val norms: DoubleArray)
-
-private fun scaled(points: DenseMatrix, scales: List<Double>): ScaledPoints {
-    val values = DoubleArray(points.rows * points.cols)
-    val norms = DoubleArray(points.rows)
-    for (k in scales.indices) {
-        val scale = scales[k]
-        for (i in 0 until points.rows) {
-            val x = points[i, k] / scale
-            values[k * points.rows + i] = x
-            norms[i] += x * x
-        }
-    }
-    return ScaledPoints(values, norms)
-}
-
-internal fun gramCovariance(
-    left: DenseMatrix,
-    right: DenseMatrix,
-    kernel: GaussianKernel,
-    parameters: GaussianProcessParameters,
-): DenseMatrix {
-    val result = DenseMatrix.zero(left.rows, right.rows)
-    if (left.rows == 0 || right.rows == 0) return result
-    val symmetric = left === right
-    val x = scaled(left, parameters.lengthScales)
-    val y = if (symmetric) x else scaled(right, parameters.lengthScales)
-    if (symmetric) {
-        koblas.syrk(left.rows, left.cols, -2.0, x.values, false, 0.0, result.values, lower = true)
-    } else {
-        koblas.gemm(left.rows, right.rows, left.cols, -2.0, x.values, false, y.values, true, 0.0, result.values)
-    }
-    for (j in 0 until right.rows) {
-        if (symmetric) result[j, j] = parameters.signalVariance
-        for (i in (if (symmetric) j + 1 else 0) until left.rows) {
-            val norm = x.norms[i] + y.norms[j]
-            val square = result[i, j] + norm
-            // The Gram identity loses accuracy for nearly coincident rows.
-            val distance = if (square.isFinite() && square > 1e-8 * norm) {
-                square
-            } else {
-                scaledSquare(left, i, right, j, parameters.lengthScales)
-            }
-            val entry = kernelValue(distance, kernel, parameters.signalVariance)
-            result[i, j] = entry
-            if (symmetric) result[j, i] = entry
-        }
-    }
-    return result
 }

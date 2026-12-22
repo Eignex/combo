@@ -494,6 +494,13 @@ for rows whose variance is unspecified. Supplied row variances remain fixed. Set
 `hyperparameterTrials = 0` to fix kernel/noise parameters. Mean and variance configuration
 uses training-response units, after any requested standardization or response transform.
 
+Set `GaussianProcessConfig(useGramCovariance = true)` to use centered Koblas
+products when there are at least 64 features and at least 32 points on each
+side of the covariance matrix. This opt-in path trades extra workspace for faster
+large matrix construction. It recomputes nearly coincident pairs with direct
+coordinate differences. Smaller matrices use direct differences, as does the
+default configuration. Roundoff can vary with batch shape.
+
 Optional fitting policies are configured separately, preserving the default empirical mean and
 unregularized coordinate search:
 
@@ -534,9 +541,11 @@ censored outcomes, and multi-fidelity scheduling are outside this first GP imple
 
 `predictJoint` supplies latent covariance when supported and returns null for marginal-only
 models; `predictLogJoint` preserves Gaussian log-response covariance through transforms.
-Conditioning freezes fitted parameters and re-factorizes augmented data. Function draws
-sample latent points jointly and cache their values across repeated, reordered, and later
-queries. First visits to unseen coordinates determine seeded random assignment order;
+Conditioning freezes fitted parameters and extends the Cholesky factor with the
+new covariance blocks. A change in the required diagonal jitter or failure of
+the block factorization triggers a full factorization of the augmented history.
+Function draws sample latent points jointly and cache their values across repeated,
+reordered, and later queries. First visits to unseen coordinates determine seeded random assignment order;
 a draw retains those points and its conditioning cost grows with them. Fantasies remain
 outside recorded history. Joint acquisition uses joint moments directly rather than growing a function draw.
 

@@ -2,6 +2,8 @@ package com.eignex.combo.bo
 
 import com.eignex.combo.bo.model.GaussianKernel
 import com.eignex.combo.bo.model.GaussianProcessConfig
+import com.eignex.combo.bo.model.GaussianProcessFitting
+import com.eignex.combo.bo.model.GaussianProcessRegularization
 import com.eignex.klause.schema.le
 import com.eignex.util.linalg.DenseMatrix
 import com.eignex.util.linalg.DenseVector
@@ -157,12 +159,108 @@ class GaussianProcessSurrogateTest {
         val before = fitted.predict(rows(0.3)).means[0]
         val conditioned = fitted.condition(data(rows(1.0), doubleArrayOf(3.0), doubleArrayOf(0.2)))
         val combined = fit(data(rows(0.0, 1.0), doubleArrayOf(1.0, 3.0), doubleArrayOf(0.1, 0.2)))
+        assertTrue(conditioned.numericalJitter > fitted.numericalJitter)
+        assertEquals(combined.numericalJitter, conditioned.numericalJitter)
         val actual = conditioned.predictJoint(rows(0.3, 0.7))
         val expected = combined.predictJoint(rows(0.3, 0.7))
         assertEquals(expected.means.toDoubleArray().toList(), actual.means.toDoubleArray().toList())
         assertEquals(expected.covariance.values.toList(), actual.covariance.values.toList())
         assertEquals(before, fitted.predict(rows(0.3)).means[0])
         assertEquals(fitted.parameters, conditioned.parameters)
+    }
+
+    @Test
+    fun `block and successive extensions preserve joint predictions and the likelihood`() {
+        val x = DoubleArray(70) { sin(it * 0.21) }
+        val y = DoubleArray(x.size) { sin(x[it] * 2.0) }
+        val noise = DoubleArray(x.size) { if (it % 3 == 0) 0.03 else Double.NaN }
+        val padded = rows(Double.NaN, *x, Double.NaN)
+        fun block(start: Int, end: Int) = data(
+            padded.view(rowOffset = start + 1, rows = end - start),
+            y.copyOfRange(start, end),
+            noise.copyOfRange(start, end),
+        )
+        val queries = rows(-0.9, 0.0, 0.65)
+        for (kernel in GaussianKernel.entries) {
+            val config = fixed.copy(kernel = kernel, noiseVariance = 0.01)
+            val fitting = GaussianProcessFitting(regularization = GaussianProcessRegularization())
+            val gp = GaussianProcessSurrogate(fitting, config)
+            val base = gp.fit(block(0, 64), Random(5))
+            val full = gp.fit(block(0, 70), Random(5))
+            val expected = full.predictJoint(queries)
+            val batch = base.condition(block(64, 70))
+            val chained = base.condition(block(64, 66)).condition(block(66, 70))
+            for (model in listOf(batch, chained)) {
+                assertEquals(full.numericalJitter, model.numericalJitter)
+                assertEquals(full.logMarginalLikelihood, model.logMarginalLikelihood, 1e-9)
+                assertEquals(full.logFitScore, model.logFitScore, 1e-9)
+                val actual = model.predictJoint(queries)
+                for (i in 0 until queries.rows) assertEquals(expected.means[i], actual.means[i], 1e-10)
+                for (i in expected.covariance.values.indices) {
+                    assertEquals(expected.covariance.values[i], actual.covariance.values[i], 1e-10)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `singular extension retries the full jitter schedule without changing the base`() {
+        val config = fixed.copy(jitter = 1e-18, factorizationAttempts = 6)
+        val single = data(rows(0.5), doubleArrayOf(1.0))
+        val base = fit(single, config)
+        val conditioned = base.condition(single)
+        val full = fit(data(rows(0.5, 0.5), doubleArrayOf(1.0, 1.0)), config)
+
+        assertEquals(config.jitter, base.numericalJitter)
+        assertTrue(conditioned.numericalJitter > base.numericalJitter)
+        assertEquals(full.numericalJitter, conditioned.numericalJitter)
+        assertEquals(full.logMarginalLikelihood, conditioned.logMarginalLikelihood)
+    }
+
+    @Test
+    fun `conditioning an empty prior owns appended inputs and accepts empty updates`() {
+        val empty = data(DenseMatrix.zero(0, 1), doubleArrayOf())
+        val prior = fit(empty)
+        val input = data(rows(0.1), doubleArrayOf(0.8), doubleArrayOf(0.2))
+        val fitted = prior.condition(input).condition(empty)
+        val before = fitted.predict(rows(0.1)).means[0]
+        input.features[0, 0] = 9.0
+        (input.responses as DenseVector)[0] = 11.0
+        (input.noiseVariances as DenseVector)[0] = 4.0
+
+        assertEquals(before, fitted.predict(rows(0.1)).means[0])
+        assertEquals(0.0, prior.predict(rows(0.1)).means[0])
+    }
+
+    @Test
+    fun `centered Gram predictions agree with direct fits after translating features and conditioning`() {
+        val random = Random(107)
+        fun points(n: Int) = DenseMatrix.wrap(n, 64, DoubleArray(64 * n) { 1000.0 + random.nextDouble() })
+        val x = points(67)
+        val y = DoubleArray(x.rows) { sin(x[it, 0]) }
+        val original = x.copy()
+        val queries = points(35)
+        val first = data(x.view(rows = 64), y.copyOfRange(0, 64))
+        val added = data(x.view(rowOffset = 64), y.copyOfRange(64, 67))
+        for (kernel in GaussianKernel.entries) {
+            val config = fixed.copy(kernel = kernel, lengthScale = 3.2, noiseVariance = 1e-6)
+            val direct = fit(data(x, y), config)
+            val gram = fit(first, config.copy(useGramCovariance = true)).condition(added)
+            val expected = direct.predictJoint(queries)
+            val actual = gram.predictJoint(queries)
+
+            assertEquals(direct.logMarginalLikelihood, gram.logMarginalLikelihood, 1e-9)
+            for (i in 0 until queries.rows) {
+                val scalar = gram.predict(queries.view(rowOffset = i, rows = 1))
+                assertEquals(expected.means[i], actual.means[i], 1e-10)
+                assertEquals(scalar.means[0], actual.means[i], 1e-10)
+                assertEquals(scalar.variances[0], actual.covariance[i, i], 1e-10)
+            }
+            for (i in expected.covariance.values.indices) {
+                assertEquals(expected.covariance.values[i], actual.covariance.values[i], 1e-10)
+            }
+        }
+        assertEquals(original, x)
     }
 
     @Test
