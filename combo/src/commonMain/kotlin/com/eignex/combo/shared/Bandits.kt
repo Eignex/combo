@@ -1,6 +1,8 @@
 package com.eignex.combo.shared
 
 import com.eignex.combo.decisions.BanditSample
+import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.klause.compile.CompiledSchema
 import com.eignex.klause.solver.Solver
 import com.eignex.kumulant.core.PairedStat
@@ -10,19 +12,38 @@ import com.eignex.kumulant.core.SeriesStat
 class NoFeasibleSampleException(message: String) : RuntimeException(message)
 
 /**
- * Per-learner state that survives import/export. Concrete subtypes can be `@Serializable`
- * data classes registered with a kotlinx-serialization `SerializersModule` when
- * polymorphic round-trips are needed; the interface itself is intentionally open so
- * downstream learners can ship their own data without cross-package sealed-hierarchy
- * pain.
- *
- * Subtypes typically wrap kumulant `Result` snapshots: a [LearnerData] is the union
- * of "what stats does this learner hold" plus "which klause slot each one keys on",
- * and [remap] rewrites the latter when the schema changes.
+ * One decision at a time, with the caller responsible for matching feedback to choices.
+ * Use [com.eignex.combo.bo.TrialOptimizer] to reserve experiments and complete them by ID.
  */
+interface ContextualLearner {
+    /** Select a feasible decision for [context] without reserving it. */
+    fun chooseOrThrow(context: Context): DecisionSample
+
+    /** Return null if search finds no feasible decision within its budget. */
+    fun choose(context: Context): DecisionSample? = feasibleOrNull { chooseOrThrow(context) }
+
+    /** Recommend a decision under the learned policy without reserving it. */
+    fun optimalOrThrow(context: Context): DecisionSample
+
+    /** Return null if search finds no feasible recommendation within its budget. */
+    fun optimal(context: Context): DecisionSample? = feasibleOrNull { optimalOrThrow(context) }
+
+    /** Report one unit-weight outcome with the original [sample] and [context]. */
+    fun update(sample: DecisionSample, context: Context, reward: Double)
+}
+
+private inline fun feasibleOrNull(search: () -> DecisionSample): DecisionSample? = try {
+    search()
+} catch (_: NoFeasibleSampleException) {
+    null
+}
+
+/** A learner snapshot is tied to the decision space and feature layout that produced it. */
 interface LearnerData {
-    /** Rewrite this data against a new schema. Stats whose slot is dropped should be discarded. */
-    fun remap(slots: SlotRemap): LearnerData
+    /** A slot mapping alone cannot recreate a fitted model's feature layout. */
+    @Deprecated("Rebuild the learner and replay observations when the feature layout changes.")
+    fun remap(slots: SlotRemap): LearnerData =
+        throw UnsupportedOperationException("Rebuild the learner for the new feature layout.")
 }
 
 /**
@@ -56,18 +77,10 @@ interface SlotRemap {
  */
 interface Learner<D : LearnerData> {
     fun chooseOrThrow(): BanditSample
-    fun choose(): BanditSample? = try {
-        chooseOrThrow()
-    } catch (_: NoFeasibleSampleException) {
-        null
-    }
+    fun choose(): BanditSample? = feasibleOrNull { chooseOrThrow() }
 
     fun optimalOrThrow(): BanditSample
-    fun optimal(): BanditSample? = try {
-        optimalOrThrow()
-    } catch (_: NoFeasibleSampleException) {
-        null
-    }
+    fun optimal(): BanditSample? = feasibleOrNull { optimalOrThrow() }
 
     fun update(sample: BanditSample, reward: Double, weight: Double = 1.0)
     fun updateAll(samples: List<BanditSample>, rewards: DoubleArray, weights: DoubleArray? = null) {

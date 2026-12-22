@@ -103,19 +103,38 @@ open-domain and exact-result semantics.
 
 ## Choosing a learner
 
-Choose a learner based on how much history you need and who tracks outstanding evaluations.
+For one decision at a time, use `ContextualLearner`. The same loop works with
+`ListBandit`, `LinearBandit`, `RandomForestBandit`, `StreamingLinearOptimizer` and
+`BayesianOptimizer`. Keep the original context until you report the outcome.
+`ListBandit` and `RandomForestBandit` take discrete contexts. For native
+problems with exact real context values, use `BayesianOptimizer` or
+`StreamingLinearOptimizer` with native witness search.
 
-| Use case | Start with | Feedback |
+```kotlin
+import com.eignex.combo.bandit.dt.RandomForestBandit
+import com.eignex.combo.shared.ContextualLearner
+
+val learner: ContextualLearner = RandomForestBandit.build(space, randomSeed = 42)
+val choice = learner.chooseOrThrow(given)
+val workers = space.coordinates.decode(pool.workers, choice.sample)
+learner.update(choice, given, reward = -(120.0 / workers + 4.0 * workers))
+val recommendation = learner.optimalOrThrow(given)
+```
+
+Use `choose` and `optimal` for nullable results when a bounded search finds no
+decision. The shared loop records one unit of feedback and creates no reservation.
+Concrete learners also support weighted feedback.
+
+For batches, choose who keeps track of outstanding work.
+
+| Owner | API | Feedback |
 | --- | --- | --- |
-| Learn from a stream of individual decisions | `RandomForestBandit` or `LinearBandit` | `choose` and `update` with the original context |
-| Draw a batch from a linear model and track results yourself | `StreamingLinearOptimizer` | `propose` and `observe` with each sample and its context |
-| Reserve parallel experiments and refit from history | `BayesianOptimizer`, for example `RandomForestOptimizer.smac` | `suggest`, then `complete`, `fail` or `cancel` by trial ID |
+| Your application | `StreamingLinearOptimizer.propose` | `observe` with the sample and original context |
+| Combo | `TrialOptimizer.suggest` on a `BayesianOptimizer` | `complete`, `fail` or `cancel` by trial ID |
 
-[Klause](https://github.com/Eignex/klause) finds feasible assignments.
-[Kumulant](https://github.com/Eignex/kumulant) supplies streaming models,
-statistical summaries and posterior sampling. Combo connects those pieces
-through feature encoders, contextual search and feedback. For Bayesian
-optimization it also fits models from history and optimizes acquisition functions.
+Learner snapshots depend on their feature layout. If that layout changes,
+rebuild the learner and replay observations. The deprecated `LearnerData.remap`
+cannot migrate a fitted model.
 
 ## Streaming linear optimization
 

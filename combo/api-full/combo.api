@@ -1,10 +1,10 @@
-public final class com/eignex/combo/bandit/ListBandit : com/eignex/combo/shared/Learner {
+public final class com/eignex/combo/bandit/ListBandit : com/eignex/combo/shared/ContextualLearner, com/eignex/combo/shared/Learner {
 	public fun <init> (Ljava/util/List;Lcom/eignex/kumulant/bandit/univariate/BanditPolicy;Lcom/eignex/combo/decisions/CompiledDecisionSpace;IZLcom/eignex/kumulant/core/SeriesStat;)V
 	public synthetic fun <init> (Ljava/util/List;Lcom/eignex/kumulant/bandit/univariate/BanditPolicy;Lcom/eignex/combo/decisions/CompiledDecisionSpace;IZLcom/eignex/kumulant/core/SeriesStat;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun choose ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun chooseOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun exportData ()Lcom/eignex/combo/bandit/ListBanditData;
 	public synthetic fun exportData ()Lcom/eignex/combo/shared/LearnerData;
 	public fun getMaximize ()Z
@@ -16,10 +16,12 @@ public final class com/eignex/combo/bandit/ListBandit : com/eignex/combo/shared/
 	public fun importData (Lcom/eignex/combo/bandit/ListBanditData;)V
 	public synthetic fun importData (Lcom/eignex/combo/shared/LearnerData;)V
 	public fun optimal ()Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun optimalOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public final fun snapshot ()Ljava/util/List;
 	public fun update (Lcom/eignex/combo/decisions/BanditSample;DD)V
+	public fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;D)V
 	public final fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DD)V
 	public static synthetic fun update$default (Lcom/eignex/combo/bandit/ListBandit;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
 	public fun updateAll (Ljava/util/List;[D[D)V
@@ -205,14 +207,14 @@ public final class com/eignex/combo/bandit/dt/PathStep {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/eignex/combo/bandit/dt/RandomForestBandit : com/eignex/combo/shared/PredictionLearner {
+public final class com/eignex/combo/bandit/dt/RandomForestBandit : com/eignex/combo/shared/ContextualLearner, com/eignex/combo/shared/PredictionLearner {
 	public static final field Companion Lcom/eignex/combo/bandit/dt/RandomForestBandit$Companion;
 	public fun <init> (Lcom/eignex/combo/decisions/CompiledDecisionSpace;Lcom/eignex/kumulant/bandit/univariate/BanditPolicy;Lkotlin/jvm/functions/Function2;Lcom/eignex/kumulant/stat/regression/tree/RandomForestRegressionStat;Lcom/eignex/combo/bandit/dt/TreeVectorLayout;Lkotlin/jvm/functions/Function2;Lcom/eignex/combo/shared/DescentSession;IZLcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/kumulant/core/PairedStat;)V
 	public synthetic fun <init> (Lcom/eignex/combo/decisions/CompiledDecisionSpace;Lcom/eignex/kumulant/bandit/univariate/BanditPolicy;Lkotlin/jvm/functions/Function2;Lcom/eignex/kumulant/stat/regression/tree/RandomForestRegressionStat;Lcom/eignex/combo/bandit/dt/TreeVectorLayout;Lkotlin/jvm/functions/Function2;Lcom/eignex/combo/shared/DescentSession;IZLcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/kumulant/core/PairedStat;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun choose ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun chooseOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun exportData ()Lcom/eignex/combo/bandit/dt/ForestData;
 	public synthetic fun exportData ()Lcom/eignex/combo/shared/LearnerData;
 	public final fun getBagging ()Z
@@ -232,9 +234,9 @@ public final class com/eignex/combo/bandit/dt/RandomForestBandit : com/eignex/co
 	public fun importData (Lcom/eignex/combo/bandit/dt/ForestData;)V
 	public synthetic fun importData (Lcom/eignex/combo/shared/LearnerData;)V
 	public fun optimal ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun optimalOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun predict (Lcom/eignex/combo/decisions/BanditSample;)D
 	public final fun predict (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;)D
 	public fun train (Lcom/eignex/combo/decisions/BanditSample;DD)V
@@ -242,6 +244,7 @@ public final class com/eignex/combo/bandit/dt/RandomForestBandit : com/eignex/co
 	public static synthetic fun train$default (Lcom/eignex/combo/bandit/dt/RandomForestBandit;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
 	public fun trainAll (Ljava/util/List;[D[D)V
 	public fun update (Lcom/eignex/combo/decisions/BanditSample;DD)V
+	public fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;D)V
 	public final fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DD)V
 	public static synthetic fun update$default (Lcom/eignex/combo/bandit/dt/RandomForestBandit;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
 	public fun updateAll (Ljava/util/List;[D[D)V
@@ -324,13 +327,13 @@ public final class com/eignex/combo/bandit/dt/TreeVectorLayout {
 	public final fun predicate (Lcom/eignex/kumulant/stat/regression/tree/Split;)Lcom/eignex/combo/bandit/dt/Split;
 }
 
-public final class com/eignex/combo/bandit/glm/LinearBandit : com/eignex/combo/shared/PredictionLearner {
+public final class com/eignex/combo/bandit/glm/LinearBandit : com/eignex/combo/shared/ContextualLearner, com/eignex/combo/shared/PredictionLearner {
 	public fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;DLkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function3;)V
 	public synthetic fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/kumulant/core/RegressionStat;Lcom/eignex/kumulant/stat/regression/glm/LinearPosterior;DLkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/kumulant/core/PairedStat;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun choose ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun chooseOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun exportData ()Lcom/eignex/combo/bandit/glm/LinearLearnerData;
 	public synthetic fun exportData ()Lcom/eignex/combo/shared/LearnerData;
 	public final fun getContextOptimizer ()Lkotlin/jvm/functions/Function3;
@@ -348,9 +351,9 @@ public final class com/eignex/combo/bandit/glm/LinearBandit : com/eignex/combo/s
 	public fun importData (Lcom/eignex/combo/bandit/glm/LinearLearnerData;)V
 	public synthetic fun importData (Lcom/eignex/combo/shared/LearnerData;)V
 	public fun optimal ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun optimalOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun predict (Lcom/eignex/combo/decisions/BanditSample;)D
 	public final fun predict (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;)D
 	public fun train (Lcom/eignex/combo/decisions/BanditSample;DD)V
@@ -358,6 +361,7 @@ public final class com/eignex/combo/bandit/glm/LinearBandit : com/eignex/combo/s
 	public static synthetic fun train$default (Lcom/eignex/combo/bandit/glm/LinearBandit;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
 	public fun trainAll (Ljava/util/List;[D[D)V
 	public fun update (Lcom/eignex/combo/decisions/BanditSample;DD)V
+	public fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;D)V
 	public final fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DD)V
 	public static synthetic fun update$default (Lcom/eignex/combo/bandit/glm/LinearBandit;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
 	public fun updateAll (Ljava/util/List;[D[D)V
@@ -426,20 +430,25 @@ public final class com/eignex/combo/bandit/glm/LinearLearning$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
-public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer {
+public final class com/eignex/combo/bandit/glm/LinearTrialOptimizer : com/eignex/combo/shared/ContextualLearner {
 	public static final field Companion Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer$Companion;
 	public fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/combo/bandit/glm/LinearLearning;Lcom/eignex/combo/shared/WitnessSearch;Lkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lkotlin/jvm/functions/Function3;)V
 	public synthetic fun <init> (Lcom/eignex/combo/shared/LinearFeatureProjection;Lcom/eignex/combo/bandit/glm/LinearLearning;Lcom/eignex/combo/shared/WitnessSearch;Lkotlin/jvm/functions/Function2;IZLcom/eignex/kumulant/core/SeriesStat;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public final fun exportState ()Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;
 	public final fun getObservationCount ()J
 	public final fun getProjection ()Lcom/eignex/combo/shared/LinearFeatureProjection;
 	public final fun observe (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DD)V
 	public static synthetic fun observe$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDILjava/lang/Object;)V
+	public fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public final fun predict (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;)D
 	public final fun propose (ILcom/eignex/combo/decisions/Context;)Ljava/util/List;
 	public static synthetic fun propose$default (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizer;ILcom/eignex/combo/decisions/Context;ILjava/lang/Object;)Ljava/util/List;
 	public final fun recommend (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public final fun restoreState (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;)V
+	public fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;D)V
 	public final fun validateState (Lcom/eignex/combo/bandit/glm/LinearTrialOptimizerState;)V
 }
 
@@ -528,14 +537,14 @@ public final class com/eignex/combo/bo/BatchSelector$DefaultImpls {
 	public static fun selectJoint (Lcom/eignex/combo/bo/BatchSelector;ILcom/eignex/combo/bo/JointAcquisitionFactory;Lcom/eignex/combo/bo/JointAcquisitionOptimizer;)Lcom/eignex/combo/bo/ProposalBatch;
 }
 
-public class com/eignex/combo/bo/BayesianOptimizer : com/eignex/combo/bo/TrialOptimizer, com/eignex/combo/shared/PredictionLearner {
+public class com/eignex/combo/bo/BayesianOptimizer : com/eignex/combo/bo/TrialOptimizer, com/eignex/combo/shared/ContextualLearner, com/eignex/combo/shared/PredictionLearner {
 	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/bo/Surrogate;Lcom/eignex/combo/bo/Study;Lcom/eignex/combo/bo/AcquisitionFactory;Lcom/eignex/combo/bo/AcquisitionOptimizer;Lcom/eignex/combo/bo/BatchPolicy;Lcom/eignex/combo/bo/OutcomeSpec;Lcom/eignex/combo/bo/InitialDesign;ZILcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/shared/WitnessSearch;)V
 	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/bo/Surrogate;Lcom/eignex/combo/bo/Study;Lcom/eignex/combo/bo/AcquisitionFactory;Lcom/eignex/combo/bo/AcquisitionOptimizer;Lcom/eignex/combo/bo/BatchPolicy;Lcom/eignex/combo/bo/OutcomeSpec;Lcom/eignex/combo/bo/InitialDesign;ZILcom/eignex/kumulant/core/SeriesStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/kumulant/core/PairedStat;Lcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/shared/WitnessSearch;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun bestObserved (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/bo/ObservedBest;
 	public static synthetic fun bestObserved$default (Lcom/eignex/combo/bo/BayesianOptimizer;Lcom/eignex/combo/decisions/Context;ILjava/lang/Object;)Lcom/eignex/combo/bo/ObservedBest;
 	public fun cancel (JLjava/lang/String;)V
 	public fun choose ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun chooseOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
 	public final fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun complete (JDDLjava/lang/Double;)V
@@ -569,7 +578,7 @@ public class com/eignex/combo/bo/BayesianOptimizer : com/eignex/combo/bo/TrialOp
 	public fun importData (Lcom/eignex/combo/bo/HistoryData;)V
 	public synthetic fun importData (Lcom/eignex/combo/shared/LearnerData;)V
 	public fun optimal ()Lcom/eignex/combo/decisions/BanditSample;
-	public final fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun optimalOrThrow ()Lcom/eignex/combo/decisions/BanditSample;
 	public final fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
 	public fun predict (Lcom/eignex/combo/decisions/BanditSample;)D
@@ -585,6 +594,7 @@ public class com/eignex/combo/bo/BayesianOptimizer : com/eignex/combo/bo/TrialOp
 	public static synthetic fun train$default (Lcom/eignex/combo/bo/BayesianOptimizer;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDLjava/lang/Double;ILjava/lang/Object;)V
 	public fun trainAll (Ljava/util/List;[D[D)V
 	public fun update (Lcom/eignex/combo/decisions/BanditSample;DD)V
+	public final fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;D)V
 	public final fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDLjava/lang/Double;)V
 	public static synthetic fun update$default (Lcom/eignex/combo/bo/BayesianOptimizer;Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;DDLjava/lang/Double;ILjava/lang/Object;)V
 	public fun updateAll (Ljava/util/List;[D[D)V
@@ -2367,6 +2377,19 @@ public abstract class com/eignex/combo/decisions/SubSpace {
 	public static synthetic fun realVar$default (Lcom/eignex/combo/decisions/SubSpace;DDLcom/eignex/combo/decisions/Scale;ILjava/lang/Object;)Lkotlin/properties/PropertyDelegateProvider;
 }
 
+public abstract interface class com/eignex/combo/shared/ContextualLearner {
+	public fun choose (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public abstract fun chooseOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public fun optimal (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public abstract fun optimalOrThrow (Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public abstract fun update (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/decisions/Context;D)V
+}
+
+public final class com/eignex/combo/shared/ContextualLearner$DefaultImpls {
+	public static fun choose (Lcom/eignex/combo/shared/ContextualLearner;Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+	public static fun optimal (Lcom/eignex/combo/shared/ContextualLearner;Lcom/eignex/combo/decisions/Context;)Lcom/eignex/combo/decisions/BanditSample;
+}
+
 public abstract interface class com/eignex/combo/shared/DescentSession {
 	public abstract fun getDepth ()I
 	public abstract fun pop ()V
@@ -2429,7 +2452,11 @@ public final class com/eignex/combo/shared/Learner$DefaultImpls {
 }
 
 public abstract interface class com/eignex/combo/shared/LearnerData {
-	public abstract fun remap (Lcom/eignex/combo/shared/SlotRemap;)Lcom/eignex/combo/shared/LearnerData;
+	public fun remap (Lcom/eignex/combo/shared/SlotRemap;)Lcom/eignex/combo/shared/LearnerData;
+}
+
+public final class com/eignex/combo/shared/LearnerData$DefaultImpls {
+	public static fun remap (Lcom/eignex/combo/shared/LearnerData;Lcom/eignex/combo/shared/SlotRemap;)Lcom/eignex/combo/shared/LearnerData;
 }
 
 public final class com/eignex/combo/shared/LinearFeatureLayout {

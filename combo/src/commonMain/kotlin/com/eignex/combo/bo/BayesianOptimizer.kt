@@ -3,6 +3,7 @@ package com.eignex.combo.bo
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
+import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.combo.shared.PredictionLearner
@@ -83,6 +84,7 @@ open class BayesianOptimizer(
     val repeatPolicy: RepeatPolicy = RepeatPolicy.NoisyOnly,
     val exploration: WitnessSearch = HybridDescentSession.klause(projection.space),
 ) : PredictionLearner<HistoryData>,
+    ContextualLearner,
     TrialOptimizer {
     /** Original decision space, used exclusively for feasibility and decoding. */
     val space get() = projection.space
@@ -268,20 +270,11 @@ open class BayesianOptimizer(
     override fun chooseOrThrow(): DecisionSample = chooseOrThrow(Context.Empty)
 
     /** Choose without reserving an evaluation, still excluding outstanding study trials. */
-    fun chooseOrThrow(context: Context): DecisionSample {
+    final override fun chooseOrThrow(context: Context): DecisionSample {
         val result = propose(study.beginRound(), 1, context)
         return result.samples.firstOrNull() ?: throw NoFeasibleSampleException(
             "acquisition search: ${result.termination}",
         )
-    }
-
-    /** Contextual nullable compatibility wrapper. */
-    fun choose(context: Context): DecisionSample? = try {
-        chooseOrThrow(
-            context,
-        )
-    } catch (_: NoFeasibleSampleException) {
-        null
     }
 
     /** Recommend a feasible configuration by posterior mean, which may not have been evaluated. */
@@ -313,16 +306,7 @@ open class BayesianOptimizer(
     override fun optimalOrThrow(): DecisionSample = recommendOrThrow()
 
     /** Compatibility alias for model recommendation; use bestObserved for evaluated configurations. */
-    fun optimalOrThrow(context: Context): DecisionSample = recommendOrThrow(context)
-
-    /** Contextual nullable compatibility wrapper. */
-    fun optimal(context: Context): DecisionSample? = try {
-        recommendOrThrow(
-            context,
-        )
-    } catch (_: NoFeasibleSampleException) {
-        null
-    }
+    final override fun optimalOrThrow(context: Context): DecisionSample = recommendOrThrow(context)
 
     internal fun fittedModel(): FittedSurrogate = learning.model(store.snapshot())
 
@@ -369,6 +353,9 @@ open class BayesianOptimizer(
         reward,
         weight,
     )
+
+    final override fun update(sample: DecisionSample, context: Context, reward: Double) =
+        update(sample, context, reward, weight = 1.0)
 
     /** Record an observation and reward/error metrics in original units. */
     fun update(

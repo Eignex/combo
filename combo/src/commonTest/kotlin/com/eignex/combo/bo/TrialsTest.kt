@@ -1,7 +1,10 @@
 package com.eignex.combo.bo
 
+import com.eignex.combo.bandit.dt.RandomForestBandit
+import com.eignex.combo.bandit.glm.StreamingLinearOptimizer
 import com.eignex.combo.decisions.DecisionSpace
 import com.eignex.combo.decisions.context
+import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.kumulant.core.PairedStat
@@ -20,6 +23,26 @@ class TrialsTest {
         val b by boolVar()
         val c by boolVar()
         val premium by contextBool()
+    }
+
+    @Test
+    fun `one contextual loop trains streaming and history learners without reserving trials`() {
+        val model = Toggles()
+        val space = model.compileSpace()
+        val given = context { set(model.premium, true) }
+        val linear = StreamingLinearOptimizer.build(space, seed = 42)
+        val forest = RandomForestBandit.build(space, randomSeed = 42)
+        val optimizer = RandomForestOptimizer.smac(space, randomSeed = 42)
+        for (learner in listOf<ContextualLearner>(linear, forest, optimizer)) {
+            val choice = learner.chooseOrThrow(given)
+            assertTrue(space.matches(choice.sample, given))
+            learner.update(choice, given, 1.0)
+            assertTrue(space.matches(learner.optimalOrThrow(given).sample, given))
+        }
+        assertEquals(1L, linear.observationCount)
+        assertEquals(1L, optimizer.store.revision)
+        assertEquals(1L, optimizer.nextTrialId)
+        assertTrue(optimizer.pendingTrials.isEmpty())
     }
 
     @Test

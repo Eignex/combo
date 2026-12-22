@@ -8,7 +8,8 @@ bench=combo-bench/build/install/combo-bench/bin/combo-bench
 "$pair" quadratic,noisy main feature gp |
   jq -e '.repeats == 3 and .repeatOrder == "pass" and
     [.configs[].ref] == ["main","feature"] and [.configs[]."param.algorithms"] == ["gp","gp"] and
-    .bench.request.parameters == {workloads:"quadratic,noisy"} and (has("tags") | not)' >/dev/null
+    .bench.request.parameters == {workloads:"quadratic,noisy"} and
+    (has("tags") or has("vcpus") or has("sessionVcpus") | not)' >/dev/null
 "$pair" all main feature |
   jq -e '.bench.request.parameters == {} and
     all(.configs[]; ."param.algorithms" == "gp,forest,random")' >/dev/null
@@ -20,7 +21,8 @@ jq -se '.[0].buildTasks == [":combo-bench:installDist"] and
   (.[0] | .buildTasks += [":combo-bench:prepareDiagnosticFixtures"] |
     .planInputs += ["combo-bench/build/fixtures/gp-fitting-validation.csv.gz"]) == .[1]' \
   combo-bench/lab/bench.json combo-bench/lab/historical.json >/dev/null
-jq -se 'all(.[]; .bench.manifest == (if .bench.request.parameters.phase == "historical"
+jq -se 'all(.[]; (has("vcpus") | not) and .sessionVcpus == 8 and
+  .bench.manifest == (if .bench.request.parameters.phase == "historical"
   then "combo-bench/lab/historical.json" else "combo-bench/lab/bench.json" end))' \
   combo-bench/lab/campaigns/*.json >/dev/null
 

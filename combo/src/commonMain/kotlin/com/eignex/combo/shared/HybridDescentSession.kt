@@ -313,7 +313,10 @@ class HybridDescentSession(
             val model = space.conditionedProblem(context)
             val base = space.discreteAssumptionsFor(context)
             fun search(rng: Random, pins: Assumptions, randomize: Boolean): SampleResult {
-                val objective = if (randomize) {
+                // A symbolic pin can make a random objective require transcendental
+                // optimization. Candidate generation only needs a feasible witness.
+                val symbolic = context.exactRealValues.isNotEmpty()
+                val objective = if (randomize && !symbolic) {
                     LinearObjective(
                         boolWeights = LongArray(model.numBoolVars) { if (rng.nextBoolean()) 1L else -1L },
                         intCoefficients = LongArray(model.numIntVars) { if (rng.nextBoolean()) 1L else -1L },
@@ -333,20 +336,15 @@ class HybridDescentSession(
                         proposed = proposed.withInt(id, domain.randomValue(rng))
                     }
                 }
-                val result = model.sourceMinimize(
-                    objective,
-                    params.copy(randomSeed = rng.nextLong(), assumptions = proposed),
-                ).sampleResult()
-                if (result is SampleResult.Found) return result
-                val fallback = if (proposed === requested) {
-                    result
-                } else {
-                    model.sourceMinimize(
-                        objective,
-                        params.copy(randomSeed = rng.nextLong(), assumptions = requested),
-                    ).sampleResult()
+                fun attempt(assumptions: Assumptions): SampleResult {
+                    val options = params.copy(randomSeed = rng.nextLong(), assumptions = assumptions)
+                    return if (symbolic) model.sourceSolve(options).sampleResult()
+                    else model.sourceMinimize(objective, options).sampleResult()
                 }
-                return if (fallback is SampleResult.Unknown) {
+                val result = attempt(proposed)
+                if (result is SampleResult.Found) return result
+                val fallback = if (proposed === requested) result else attempt(requested)
+                return if (!symbolic && fallback is SampleResult.Unknown) {
                     model.sourceSolve(
                         params.copy(randomSeed = rng.nextLong(), assumptions = requested),
                     ).sampleResult()

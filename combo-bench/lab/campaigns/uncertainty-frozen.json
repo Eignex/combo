@@ -4,7 +4,7 @@
   "base": {
     "ref": "REPLACE_WITH_FULL_TESTED_COMMIT_SHA"
   },
-  "vcpus": 8,
+  "sessionVcpus": 8,
   "bench": {
     "manifest": "combo-bench/lab/bench.json",
     "request": {

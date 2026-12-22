@@ -3,6 +3,7 @@ package com.eignex.combo.bandit.dt
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.DescentSession
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.NoFeasibleSampleException
@@ -111,7 +112,7 @@ class RandomForestBandit(
     override val rewards: SeriesStat<*>? = null,
     override val trainScore: PairedStat<*>? = null,
     override val testScore: PairedStat<*>? = null,
-) : PredictionLearner<ForestData> {
+) : PredictionLearner<ForestData>, ContextualLearner {
 
     init {
         require(regression.featureSize == layout.featureSize) { "forest and feature layout sizes differ" }
@@ -135,24 +136,10 @@ class RandomForestBandit(
     override fun optimalOrThrow(): BanditSample = optimalOrThrow(Context.Empty)
 
     /** Choose an exploratory configuration with every contextual variable pinned. */
-    fun chooseOrThrow(context: Context): BanditSample = descend(context, thompson = true)
-
-    /** Choose with context, returning null when no witness is found within the search budget. */
-    fun choose(context: Context): BanditSample? = try {
-        chooseOrThrow(context)
-    } catch (_: NoFeasibleSampleException) {
-        null
-    }
+    override fun chooseOrThrow(context: Context): BanditSample = descend(context, thompson = true)
 
     /** Recommend a configuration using posterior means with the supplied context pinned. */
-    fun optimalOrThrow(context: Context): BanditSample = descend(context, thompson = false)
-
-    /** Recommend with context, returning null when the search cannot produce a witness. */
-    fun optimal(context: Context): BanditSample? = try {
-        optimalOrThrow(context)
-    } catch (_: NoFeasibleSampleException) {
-        null
-    }
+    override fun optimalOrThrow(context: Context): BanditSample = descend(context, thompson = false)
 
     /**
      * Primary path: klause session-based iterative descent (when a [descentSession] is
@@ -464,6 +451,9 @@ class RandomForestBandit(
         requireContext(sample, context)
         train(sample, reward, weight)
     }
+
+    override fun update(sample: BanditSample, context: Context, reward: Double) =
+        update(sample, context, reward, weight = 1.0)
 
     /** Record a contextual observation and update its forest posteriors. */
     fun update(sample: BanditSample, context: Context, reward: Double, weight: Double = 1.0) {
