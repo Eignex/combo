@@ -122,3 +122,16 @@ arm. An exact rational assignment can share a binary64 projection with another
 one. The traces omit initial points, so this audit covers the suggested sequence
 only. Target-time ratios use only pairs where both arms reached the target.
 Read them together with the hit-rate difference.
+
+## Isolate acquisition scoring
+
+Run `"$cli" score-batches > "$out/scores.csv"` after installing the distribution.
+This local JVM probe replays the same 768 eight-dimensional queries through
+GP and forest expected improvement at 32 and 128 observations. Each pass
+shuffles the order of eight batch widths from 1 to 64. Discard negative
+rounds and summarize the remaining seven rounds separately per width and
+history. Calling-thread CPU nanoseconds and allocated bytes per row include
+matrix packing and score extraction. They exclude fitting and candidate
+generation. The probe checks every score against a single full-batch call
+to absolute tolerance 1e-8. Use the same JDK and CPU placement for each
+revision. The JVM must expose thread CPU and allocation counters.

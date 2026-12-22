@@ -27,8 +27,11 @@ import java.nio.file.Files
 import kotlin.random.Random
 
 fun main(args: Array<String>) {
-    if (args.firstOrNull() == "analyze") com.eignex.combo.bench.diagnostics.AnalyzeDiagnostics.execute(args.drop(1).toTypedArray())
-    else BenchCli.execute(ComboLabSuite, args)
+    when {
+        args.singleOrNull() == "score-batches" -> ScoreReplay.run()
+        args.firstOrNull() == "analyze" -> com.eignex.combo.bench.diagnostics.AnalyzeDiagnostics.execute(args.drop(1).toTypedArray())
+        else -> BenchCli.execute(ComboLabSuite, args)
+    }
 }
 
 internal object ComboLabSuite : BenchSuite {

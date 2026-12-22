@@ -106,3 +106,25 @@ seven measured passes, width 32 reduced median GP time per point from 5.46 to
 Use available batches without delaying complete-search incumbents. GP
 evaluation varied by up to 1.73e-14 across batch shapes, so recheck candidates
 with the canonical scalar scorer before exchanging incumbents or deriving bounds.
+
+## GP covariance follow-up
+
+A separate local experiment against [cbe40b2](https://github.com/Eignex/combo/commit/cbe40b2224c82df52e9076142e99b7b23b7bc706)
+measured column-wise distance accumulation and symmetric matrix construction.
+With JDK 25, a single logical CPU and `-Xbatch`, the median calling-thread CPU
+time per GP/EI score at width 32 fell from 3.45 to 2.26 microseconds for 32
+observations and from 12.26 to 8.28 microseconds for 128. These are medians
+of three JVM medians, with seven measured passes per JVM. Allocated bytes per
+row were unchanged at that width. The [scoring replay](SEARCH.md#isolate-acquisition-scoring)
+uses the same queries and batch schedule. An independent rerun through that
+command reduced CPU time per score by 33.5% and 30.7%, respectively.
+
+Short studies showed a tradeoff. In six fresh-JVM pairs with default
+compilation, the median paired change in median suggestion latency was +7.6%.
+The change in total suggestion time was +0.6%. With synchronous compilation,
+the same short suite measured +10.4% in median latency. Two longer synchronous
+pairs measured −12.0%. The short suite used 25 evaluations on smooth and rotated
+eight-dimensional GP/EI workloads with seeds 3101–3103. The longer runs reused
+the first two smooth histories for 100 evaluations. Each of the 500 paired
+suggestions matched in coordinates and cumulative evaluations. These local
+checks do not establish an end-to-end speedup or change the rollout decision.
