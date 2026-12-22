@@ -14,9 +14,11 @@ import kotlin.random.Random
  * for numeric BO. Optional fitting policies profile a constant mean, penalize covariance parameters,
  * or split the fitting budget over seeded starts. Unit statistical weights are required;
  * noise variances and replicate rows are explicit.
- * Repeated fits can reuse noiseless covariance entries for unchanged feature prefixes. Each surrogate
- * retains at most one feature snapshot and up to 8 MiB of packed kernel values, plus parameter keys.
- * Factorization costs O(n³) time and O(n²) space. Hyperparameter uncertainty is not integrated out.
+ * With fixed positive noise and no per-row variances, tuning can extend candidate Cholesky factors
+ * for an unchanged feature prefix. The selected posterior always uses a full factorization. Candidate
+ * scores can round differently near ties. Each surrogate retains one feature snapshot and parameter
+ * keys with up to 16 MiB of factors or 8 MiB of packed noiseless covariance values.
+ * Full factorization costs O(n³) time and O(n²) space. Hyperparameter uncertainty is not integrated out.
  *
  * @property config Mean, kernel, observation-noise, and numerical stabilization configuration.
  */

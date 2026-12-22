@@ -1,35 +1,63 @@
 package com.eignex.combo.bo.model
 
+import com.eignex.combo.bo.TrainingData
+import com.eignex.kumulant.math.CholeskyFactor
 import com.eignex.util.linalg.DenseMatrix
 import kotlin.concurrent.Volatile
 
 private const val MAX_KERNELS = 64
 private const val MAX_PACKED_VALUES = 1_048_576
 
-/** One generation of noiseless training kernels per surrogate. Published snapshots are read-only. */
+// Kumulant factors own a full square matrix. Keep roughly the same number of candidate keys.
+private const val MAX_FACTOR_VALUES = 2 * MAX_PACKED_VALUES
+
+/** One generation of candidate factors or noiseless kernels per surrogate. Published snapshots are read-only. */
 internal class TrainingKernels {
     @Volatile
     private var previous: Snapshot? = null
 
-    fun begin(points: DenseMatrix, config: GaussianProcessConfig): Refit? {
+    fun begin(data: TrainingData, config: GaussianProcessConfig): Refit? {
+        val points = data.features
         // Gram products can round differently as the matrix changes shape.
         if (config.useGramCovariance || points.rows < 2) return null
         val size = points.rows.toLong() * (points.rows - 1) / 2
         if (size > MAX_PACKED_VALUES) return null
-        return Refit(points, config.kernel, size.toInt())
+        return Refit(data, config, size.toInt())
     }
 
-    inner class Refit(points: DenseMatrix, kernel: GaussianKernel, packedSize: Int) {
-        private val old = previous?.takeIf { it.kernel == kernel && it.isPrefixOf(points) }
-        private val next = Snapshot(points, kernel, packedSize)
+    inner class Refit(
+        private val data: TrainingData,
+        private val config: GaussianProcessConfig,
+        packedSize: Int,
+    ) {
+        private val points = data.features
+        private val old = previous?.takeIf { it.kernel == config.kernel && it.isPrefixOf(points) }
+        private val next = Snapshot(points, config.kernel, packedSize)
+
+        // A single, fixed observation variance makes the complete old diagonal reproducible.
+        // Explicit row noise can change with response normalization, so only cache kernels there.
+        private val useFactors = config.hyperparameterTrials > 0 && !config.learnNoise &&
+            config.noiseVariance > 0.0 && next.factorCapacity > 0 &&
+            data.noiseVariances?.let { values -> (0 until values.size).all { values[it].isNaN() } } != false
+
+        fun extend(parameters: GaussianProcessParameters): Pair<CholeskyFactor, Double>? {
+            if (!useFactors || old == null) return null
+            val (factor, jitter) = old.factors[parameters.factorKey()] ?: return null
+            return factor.extendTraining(old.points, data, config, parameters, jitter)
+        }
+
+        fun rememberFactor(parameters: GaussianProcessParameters, training: Pair<CholeskyFactor, Double>) {
+            if (!useFactors) return
+            val key = parameters.factorKey()
+            if (next.factors.size < next.factorCapacity || key in next.factors) next.factors[key] = training
+        }
 
         /** Returns private storage for Cholesky. Only the lower triangle is defined. */
         fun matrix(parameters: GaussianProcessParameters): DenseMatrix {
             val key = Key(parameters.lengthScales, parameters.signalVariance)
-            val points = next.points
             val result = old?.restore(key, points, parameters)
                 ?: directCovariance(points, points, next.kernel, parameters)
-            next.remember(key, result)
+            if (!useFactors) next.remember(key, result)
             return result
         }
 
@@ -38,9 +66,13 @@ internal class TrainingKernels {
         }
     }
 
-    private data class Key(val scales: List<Double>, val variance: Double)
+    private data class Key(val scales: List<Double>, val variance: Double, val noise: Double? = null)
+
+    private fun GaussianProcessParameters.factorKey() = Key(lengthScales, signalVariance, noiseVariance)
 
     private class Snapshot(val points: DenseMatrix, val kernel: GaussianKernel, private val packedSize: Int) {
+        val factors = mutableMapOf<Key, Pair<CholeskyFactor, Double>>()
+        val factorCapacity = minOf(MAX_KERNELS, MAX_FACTOR_VALUES / (points.rows * points.rows))
         private val entries = mutableMapOf<Key, DoubleArray>()
         private val capacity = minOf(MAX_KERNELS, MAX_PACKED_VALUES / packedSize)
 

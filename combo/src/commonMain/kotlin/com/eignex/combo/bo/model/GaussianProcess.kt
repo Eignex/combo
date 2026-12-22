@@ -87,6 +87,7 @@ internal class GaussianProcessModel private constructor(
     val numericalJitter: Double,
     val logMarginalLikelihood: Double,
     private val logParameterPenalty: Double,
+    private val incremental: Boolean,
 ) {
     val logFitScore: Double get() = logMarginalLikelihood + logParameterPenalty
     private val size get() = data.features.rows
@@ -174,23 +175,6 @@ internal class GaussianProcessModel private constructor(
         return build(all, config, parameters, base = this)
     }
 
-    private fun extend(all: TrainingData): Pair<CholeskyFactor, Double>? {
-        if (size == 0) return null
-        // Every diagonal must carry the same jitter as a fresh fit of the augmented data.
-        val maxNoise = (0 until all.features.rows).maxOf { all.noiseAt(it, parameters) }
-        val jitter = (parameters.signalVariance + maxNoise) * config.jitter
-        if (jitter != numericalJitter) return null
-        val added = all.features.view(rowOffset = size)
-        val diagonal = config.trainingCovariance(added, all, size, parameters)
-        for (i in 0 until diagonal.rows) diagonal[i, i] += jitter
-        return try {
-            factor.extended(cross(added), diagonal) to jitter
-        } catch (_: NotPositiveDefinite) {
-            // Retry from the original jitter schedule on the whole matrix.
-            null
-        }
-    }
-
     fun drawFunction(random: Random): SampledFunction {
         val generator = Random(random.nextLong())
         val cache = mutableMapOf<List<Double>, Double>()
@@ -262,8 +246,8 @@ internal class GaussianProcessModel private constructor(
                 config.mean ?: estimate?.mean ?: 0.0,
             )
             val noiseCenter = initial.noiseVariance.takeIf { learnNoise }
-            val refit = kernels?.begin(data.features, config)
-            fun candidate(parameters: GaussianProcessParameters): GaussianProcessModel = build(
+            val refit = kernels?.begin(data, config)
+            fun candidate(parameters: GaussianProcessParameters, cache: TrainingKernels.Refit? = refit) = build(
                 data,
                 config,
                 parameters,
@@ -271,7 +255,7 @@ internal class GaussianProcessModel private constructor(
                     fitting.meanEstimation == GaussianMeanEstimation.CovarianceWeighted,
                 regularization = fitting.regularization,
                 noiseCenter = noiseCenter,
-                refit = refit,
+                refit = cache,
             )
             var best = candidate(initial)
             if (data.features.rows == 0) return best
@@ -303,6 +287,11 @@ internal class GaussianProcessModel private constructor(
                     if (proposal.logFitScore > local.logFitScore) local = proposal
                     if (proposal.logFitScore > best.logFitScore) best = proposal
                 }
+            }
+            // Keep the published posterior on the same arithmetic path as a fresh fit.
+            if (best.incremental) {
+                best = candidate(best.parameters, null)
+                refit?.rememberFactor(best.parameters, best.factor to best.numericalJitter)
             }
             refit?.commit()
             return best
@@ -345,11 +334,16 @@ internal class GaussianProcessModel private constructor(
             base: GaussianProcessModel? = null,
             refit: TrainingKernels.Refit? = null,
         ): GaussianProcessModel {
-            val (factor, jitter) = base?.extend(data) ?: stabilized(
+            val cached = refit?.extend(parameters)
+            val training = cached ?: base?.factor?.extendTraining(
+                base.data.features, data, config, parameters, base.numericalJitter,
+            ) ?: stabilized(
                 config.trainingCovariance(data.features, data, 0, parameters, refit),
                 config,
                 parameters.signalVariance,
             )
+            refit?.rememberFactor(parameters, training)
+            val (factor, jitter) = training
             val fittedParameters = if (profileMean && data.responses.size > 0) {
                 parameters.copy(mean = estimateCorrelatedMean(data.responses, factor).mean)
             } else {
@@ -370,8 +364,35 @@ internal class GaussianProcessModel private constructor(
             }
             require(likelihood.isFinite() && alpha.all { it.isFinite() }) { "Nonfinite GP fit; rescale responses" }
             val penalty = base?.logParameterPenalty ?: regularization?.penalty(fittedParameters, noiseCenter) ?: 0.0
-            return GaussianProcessModel(data, config, fittedParameters, factor, alpha, jitter, likelihood, penalty)
+            return GaussianProcessModel(
+                data, config, fittedParameters, factor, alpha, jitter, likelihood, penalty,
+                incremental = cached != null,
+            )
         }
+    }
+}
+
+internal fun CholeskyFactor.extendTraining(
+    previous: DenseMatrix,
+    all: TrainingData,
+    config: GaussianProcessConfig,
+    parameters: GaussianProcessParameters,
+    numericalJitter: Double,
+): Pair<CholeskyFactor, Double>? {
+    if (size == 0) return null
+    // Every diagonal must carry the same jitter as a fresh fit of the augmented data.
+    val maxNoise = (0 until all.features.rows).maxOf { all.noiseAt(it, parameters) }
+    val jitter = (parameters.signalVariance + maxNoise) * config.jitter
+    if (jitter != numericalJitter) return null
+    if (all.features.rows == size) return this to jitter
+    val added = all.features.view(rowOffset = size)
+    val diagonal = config.trainingCovariance(added, all, size, parameters)
+    for (i in 0 until diagonal.rows) diagonal[i, i] += jitter
+    return try {
+        extended(config.covariance(previous, added, parameters), diagonal) to jitter
+    } catch (_: NotPositiveDefinite) {
+        // Retry from the original jitter schedule on the whole matrix.
+        null
     }
 }
 

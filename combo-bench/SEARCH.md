@@ -76,7 +76,7 @@ Replaying the earlier single-start experiment requires its recorded revision.
 
 ## GP refitting probes
 
-To replay the [incremental fitting comparison](SEARCH_RESULTS.md#reusing-gp-training-covariance),
+To replay the [factor reuse comparison](SEARCH_RESULTS.md#extending-cholesky-factors-during-gp-tuning),
 use the local adapter below with these request parameters and run every planned case.
 
 ```json

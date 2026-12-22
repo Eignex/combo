@@ -37,6 +37,33 @@ class GaussianProcessRefitTest {
     }
 
     @Test
+    fun `incremental candidate search returns a freshly factored posterior`() {
+        val fitting = GaussianProcessFitting(meanEstimation = GaussianMeanEstimation.CovarianceWeighted)
+        for (kernel in GaussianKernel.entries) {
+            val gp = GaussianProcessSurrogate(fitting, GaussianProcessConfig(kernel = kernel))
+            for ((step, n) in listOf(6, 7, 9, 10, 10, 13).withIndex()) {
+                val rows = history(n, shift = 0.1 * step)
+                checkRefit(gp, TrainingData(rows.features, rows.responses, rows.weights))
+            }
+        }
+    }
+
+    @Test
+    fun `a changed prefix or observed noise invalidates candidate factors`() {
+        val gp = GaussianProcessSurrogate()
+        val rows = history(12)
+        val data = TrainingData(rows.features, rows.responses, rows.weights)
+        val before = checkRefit(gp, data)
+        val queries = history(5).features
+        val prediction = before.predict(queries)
+        rows.features[1, 0] = 0.91
+        checkRefit(gp, data)
+        checkRefit(gp, rows)
+        checkRefit(gp, data)
+        assertContentEquals(prediction.means.toDoubleArray(), before.predict(queries).means.toDoubleArray())
+    }
+
+    @Test
     fun `appends and response or noise changes agree exactly with independent fits`() {
         val fitting = GaussianProcessFitting(
             meanEstimation = GaussianMeanEstimation.CovarianceWeighted,

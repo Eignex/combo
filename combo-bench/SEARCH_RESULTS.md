@@ -1,5 +1,76 @@
 # Classic BO search results
 
+## Extending Cholesky factors during GP tuning
+
+The baseline is the [covariance cache](https://github.com/Eignex/combo/commit/a0851ad32886090e24f99dfee0df8228b204fa4b).
+The default GP still scores 25 candidates. When feature rows are appended,
+a candidate with matching kernel, length scales, signal variance, observation
+noise and jitter can reuse its previous factor. Kumulant solves for the
+cross block and factors the Schur complement. Appending one point to a
+matching factor costs quadratic time in the size of the history. The fit
+recomputes the mean, response solve and likelihood on the new data.
+
+The selected model always uses a full factorization. If an extended candidate
+wins, the fitter rebuilds that candidate and caches its fresh factor. This
+keeps prediction arithmetic consistent for fixed parameters. Candidate
+scores can still round differently near ties. A failed extension falls back
+to full factorization with the original jitter schedule.
+
+The surrogate retains one generation of at most 64 candidate entries.
+Kumulant stores dense factors, so the factor cache allows 16 MiB of matrix
+storage. This holds 25 factors through 289 observations and eight at 512.
+The previous and next generations can coexist during a fit. Learned noise,
+explicit row variances, zero noise and fixed hyperparameters use the 8 MiB
+packed covariance cache. The optional Gram path bypasses both caches.
+
+### Full BO replay
+
+The [GP/EI replay](SEARCH.md#gp-refitting-probes) used the seeded Klause arm
+on smooth and rotated objectives, seeds 9301–9303, eight initial points and
+200 suggestions at 448 scores each. All 3,600 suggestions matched the
+baseline in coordinates, loss, running best and score count. Regret and
+normalized area were identical. Of 103,999 batch maxima, 25 differed by
+less than 10⁻¹⁷ in absolute value.
+
+Each dimension ran two JDK 25 JVMs on the same logical CPU, alternating
+which build ran first per pair. These are median paired changes across
+six runs, including the first run in each JVM. CPU and allocated bytes
+cover the calling thread. Suggestion time includes fitting and acquisition
+search. The shared Linux host had variable load, so wall time is less
+reliable than CPU time.
+
+| Dimensions | Fit CPU | Suggestion CPU | Suggestion wall time | Allocated bytes per suggestion |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | −78.1% | −49.4% | −37.2% | −50.0% |
+| 32 | −73.1% | −38.9% | −24.2% | −45.5% |
+| 64 | −68.6% | −29.8% | −26.4% | −40.4% |
+
+At 64 dimensions, the median fraction of suggestion CPU spent fitting fell
+from 45% to 20%. The frozen Eagle benchmark excludes fitting.
+
+### Appending observations
+
+The [fit-only probe](#memory-and-longer-histories) used two random uniform
+histories per shape, with four successive single-row appends after each
+initial fit. Times are medians across the eight appends. Each pair matched
+on log marginal likelihood and parameter hash. The advantage narrowed as
+fewer factors fit in memory.
+
+| Dimensions | Initial rows | Covariance cache | Factor cache | CPU change |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 200 | 39.7 ms | 7.4 ms | −81.4% |
+| 32 | 200 | 39.8 ms | 8.6 ms | −78.4% |
+| 64 | 200 | 61.2 ms | 33.9 ms | −44.6% |
+| 128 | 200 | 133.3 ms | 116.1 ms | −12.9% |
+| 64 | 408 | 409.7 ms | 283.8 ms | −30.7% |
+| 64 | 512 | 724.8 ms | 623.8 ms | −13.9% |
+| 128 | 512 | 1,049.6 ms | 975.1 ms | −7.1% |
+
+In a separate check, five seeded uniform histories (70–74) grew from 24 to
+36 observations at each of 2, 8, 32, 64, 128 and 256 dimensions. All 390
+fits matched independently fitted models exactly on parameters and log
+marginal likelihood.
+
 ## Reusing GP training covariance
 
 The default GP evaluates the same 25 candidates as
