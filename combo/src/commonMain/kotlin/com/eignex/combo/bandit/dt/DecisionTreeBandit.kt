@@ -3,8 +3,8 @@ package com.eignex.combo.bandit.dt
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.learning.LearningFeedback
 import com.eignex.combo.learning.MergeableEvidence
-import com.eignex.combo.shared.LearningFeedback
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.combo.shared.PredictionLearner
 import com.eignex.combo.util.RandomSequence

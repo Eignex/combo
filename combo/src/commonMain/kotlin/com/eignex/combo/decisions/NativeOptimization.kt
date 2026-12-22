@@ -1,7 +1,5 @@
 package com.eignex.combo.decisions
 
-import com.eignex.combo.shared.sourceMinimize
-import com.eignex.combo.shared.sourceSolve
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.solver.SolveResult
 import com.eignex.klause.solver.objective.LinearObjective

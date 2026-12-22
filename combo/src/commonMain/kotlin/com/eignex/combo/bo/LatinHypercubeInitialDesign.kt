@@ -2,10 +2,10 @@ package com.eignex.combo.bo
 
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.DecisionSample
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.util.linalg.DenseVector
 import kotlin.random.Random
 

@@ -4,13 +4,13 @@ import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.learning.MergeableEvidence
+import com.eignex.combo.learning.RegressionLearning
+import com.eignex.combo.search.integerObjective
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.DescentSession
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.combo.shared.PredictionLearner
-import com.eignex.combo.shared.RegressionLearning
-import com.eignex.combo.shared.integerObjective
 import com.eignex.combo.util.RandomSequence
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.localsearch.LocalSearchParams

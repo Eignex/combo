@@ -4,7 +4,6 @@ import com.eignex.combo.bo.SearchTransform
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessRequest
-import com.eignex.combo.shared.assignmentKey
 import com.eignex.klause.arithmetic.json.ExactRealJson
 import com.eignex.klause.arithmetic.real.compareExactly
 import com.eignex.klause.formats.json.ProblemJson

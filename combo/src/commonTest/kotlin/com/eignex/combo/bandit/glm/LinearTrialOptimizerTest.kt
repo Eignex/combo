@@ -86,8 +86,15 @@ class LinearTrialOptimizerTest {
             native to Context.Empty,
         )) {
             var polls = 0
-            val params = BacktrackParams(maxDecisions = 100, cancellation = ExecutionControl { polls++; false })
-            val learner = StreamingLinearOptimizer.build(target, HybridDescentSession.klause(target), backtrack = params)
+            val control = ExecutionControl {
+                polls++
+                false
+            }
+            val learner = StreamingLinearOptimizer.build(
+                target,
+                HybridDescentSession.klause(target),
+                backtrack = BacktrackParams(maxDecisions = 100, cancellation = control),
+            )
             val sample = learner.chooseOrThrow(given)
             assertTrue(target.matches(sample.sample, given))
             assertTrue(polls > 0, "the objective solver must receive the supplied cancellation control")

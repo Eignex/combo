@@ -6,11 +6,11 @@ import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.Scale
 import com.eignex.combo.decisions.SubSpace
 import com.eignex.combo.decisions.context
-import com.eignex.combo.shared.ScaledWitnessProposals
+import com.eignex.combo.search.ScaledWitnessProposals
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.combo.shared.WitnessBatch
 import com.eignex.combo.shared.WitnessSearch
 import com.eignex.combo.shared.WitnessTermination
-import com.eignex.combo.shared.WitnessValidator
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions

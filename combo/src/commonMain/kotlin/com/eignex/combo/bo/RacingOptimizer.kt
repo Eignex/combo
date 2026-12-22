@@ -1,9 +1,9 @@
 package com.eignex.combo.bo
 
+import com.eignex.combo.decisions.AssignmentKey
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
-import com.eignex.combo.shared.AssignmentKey
-import com.eignex.combo.shared.assignmentKey
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.kumulant.stat.summary.estimateMean
 import com.eignex.kumulant.stat.summary.pairedMeanDifference
 import com.eignex.util.linalg.DenseVector

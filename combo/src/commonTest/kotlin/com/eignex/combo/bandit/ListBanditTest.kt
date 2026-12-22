@@ -89,7 +89,6 @@ class ListBanditTest {
         }
     }
 
-
     @Test
     fun `recorded rewards select the better arm without a convergence run`() {
         val space = TinyBoolSpace().compileSpace()

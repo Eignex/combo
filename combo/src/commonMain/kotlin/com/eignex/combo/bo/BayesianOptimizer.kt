@@ -3,17 +3,17 @@ package com.eignex.combo.bo
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.learning.Checkpointable
 import com.eignex.combo.learning.MergeableEvidence
+import com.eignex.combo.learning.validateOptional
+import com.eignex.combo.search.WitnessValidator
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.combo.shared.PredictionLearner
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
-import com.eignex.combo.shared.WitnessValidator
-import com.eignex.combo.shared.assignmentKey
-import com.eignex.combo.shared.validateOptional
 import com.eignex.kumulant.core.PairedStat
 import com.eignex.kumulant.core.SeriesStat
 import com.eignex.util.linalg.Vector
@@ -375,7 +375,7 @@ open class BayesianOptimizer(
      * statistics' states. The surrogate is refit from the history, and random streams are not part of
      * the state. Real coordinates and exact real contexts are rounded to `Double`.
      */
-    override fun exportState(): BayesianOptimizerState = BayesianOptimizerState(
+    final override fun exportState(): BayesianOptimizerState = BayesianOptimizerState(
         store.snapshot().observations.map { it.toState(space) },
         study.exportPending(),
         study.nextTrialId,
@@ -388,7 +388,7 @@ open class BayesianOptimizer(
      * Check that [state] fits this optimizer's decision space, outcome and statistics without
      * changing anything. Throws [IllegalArgumentException] on a mismatch.
      */
-    override fun validateState(state: BayesianOptimizerState) {
+    final override fun validateState(state: BayesianOptimizerState) {
         restorable(state)
     }
 
@@ -398,7 +398,7 @@ open class BayesianOptimizer(
      * Closed trials are dropped; pending trials keep their identifiers and can still be completed.
      * Suggestions continue from this optimizer's own random streams.
      */
-    override fun restoreState(state: BayesianOptimizerState) {
+    final override fun restoreState(state: BayesianOptimizerState) {
         val (observations, pending) = restorable(state)
         store.restore(observations)
         study.restoreTrials(pending, state.nextTrialId)
@@ -421,9 +421,9 @@ open class BayesianOptimizer(
     }
 
     override fun exportData(): HistoryData = study.exportData()
-    override fun importData(data: HistoryData) = mergeData(data)
+    final override fun mergeData(data: HistoryData) = importData(data)
 
-    override fun mergeData(data: HistoryData) {
+    override fun importData(data: HistoryData) {
         require(outcome.responseScale != ResponseScale.Log || data.history.observations.all { it.reward > 0.0 })
         study.importData(data)
     }

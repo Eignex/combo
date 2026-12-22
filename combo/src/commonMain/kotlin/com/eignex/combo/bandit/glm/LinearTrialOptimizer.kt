@@ -4,12 +4,13 @@ import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.learning.Checkpointable
+import com.eignex.combo.learning.validateOptional
+import com.eignex.combo.search.minimizeLinear
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
 import com.eignex.combo.shared.WitnessRequest
 import com.eignex.combo.shared.WitnessSearch
-import com.eignex.combo.shared.validateOptional
 import com.eignex.klause.backtrack.BacktrackParams
 import com.eignex.klause.backtrack.BacktrackSolver
 import com.eignex.klause.propagation.Assumptions
@@ -154,7 +155,7 @@ class LinearTrialOptimizer(
     companion object {
         /**
          * Build a streaming optimizer with Bayesian regression and Gaussian posterior sampling.
-         * Set [maximize] to false for costs. Use the overload accepting a witness search to customize the solver or prior.
+         * Set [maximize] to false for costs. Supply a witness search to customize the solver or prior.
          */
         fun build(
             space: CompiledDecisionSpace,

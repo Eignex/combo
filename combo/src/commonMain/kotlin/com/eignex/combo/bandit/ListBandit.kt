@@ -2,19 +2,19 @@
 
 package com.eignex.combo.bandit
 
+import com.eignex.combo.decisions.AssignmentKey
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.assignmentKey
 import com.eignex.combo.learning.Checkpointable
-import com.eignex.combo.shared.AssignmentKey
+import com.eignex.combo.learning.validateOptional
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.Learner
 import com.eignex.combo.shared.LearnerData
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.combo.shared.SlotRemap
 import com.eignex.combo.util.RandomSequence
-import com.eignex.combo.shared.assignmentKey
-import com.eignex.combo.shared.validateOptional
 import com.eignex.klause.solver.Sample
 import com.eignex.kumulant.bandit.univariate.BanditPolicy
 import com.eignex.kumulant.core.Result
@@ -138,9 +138,8 @@ class ListBandit<R : Result>(
     }
 
     @Deprecated("ListBanditData has no arm statistics. Use restoreState with a ListBanditState.")
-    override fun importData(data: ListBanditData) {
+    override fun importData(data: ListBanditData): Unit =
         throw UnsupportedOperationException("ListBanditData contains no evidence. Use restoreState.")
-    }
 
     @Deprecated("Use exportState to save the arm statistics.", ReplaceWith("exportState()"))
     override fun exportData(): ListBanditData =
