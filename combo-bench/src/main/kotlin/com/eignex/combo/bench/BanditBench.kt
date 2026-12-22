@@ -14,6 +14,7 @@ import com.eignex.klause.propagation.bake
 import com.eignex.klause.schema.ge
 import com.eignex.kumulant.schema.spec.BayesianRegression
 import com.eignex.kumulant.stat.regression.glm.MultivariateGaussian
+import com.eignex.kumulant.stat.regression.tree.RegressionTreeConfig
 import com.eignex.lab.bench.BenchMetric
 import com.eignex.lab.bench.MetricDirection
 import java.nio.file.Files
@@ -22,7 +23,10 @@ import kotlin.random.Random
 
 internal object BanditBench {
     val workloads = setOf("changing-load", "delayed", "drift", "nonlinear")
-    val algorithms = setOf("linear", "online-forest", "random", "linear-low", "linear-tight", "forest-small", "forest-wide")
+    val algorithms = setOf(
+        "linear", "online-forest", "random", "linear-low", "linear-tight", "linear-shrink",
+        "forest-small", "forest-wide", "forest-early",
+    )
 
     private class Pool : DecisionSpace() {
         val workers by intVar(1, 8)
@@ -38,11 +42,17 @@ internal object BanditBench {
             "online-forest" -> RandomForestBandit.build(space, randomSeed = seed)
             "forest-small", "forest-wide" -> RandomForestBandit.build(space, randomSeed = seed,
                 candidateBatchSize = if (algorithm == "forest-small") 2 else 16)
-            "linear-low", "linear-tight" -> {
+            "forest-early" -> RandomForestBandit.build(space, randomSeed = seed, config = RegressionTreeConfig(tau = 0.2))
+            "linear-low", "linear-tight", "linear-shrink" -> {
                 val projection = LinearFeatureProjection(space)
                 val solver = BacktrackSolver(space.problem.bake())
+                val variance = when (algorithm) {
+                    "linear-tight" -> 0.1
+                    "linear-shrink" -> 0.01
+                    else -> 1.0
+                }
                 val learning = LinearLearning(
-                    BayesianRegression(projection.featureSize, priorVariance = if (algorithm == "linear-tight") 0.1 else 1.0),
+                    BayesianRegression(projection.featureSize, priorVariance = variance),
                     MultivariateGaussian, exploration = if (algorithm == "linear-low") 0.25 else 1.0,
                 )
                 learning.materialize(projection, { objective, pins ->

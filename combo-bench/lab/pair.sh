@@ -15,7 +15,7 @@ jq -n --arg workloads "${1:?}" --arg a "${2:?}" --arg b "${3:?}" \
   ["changing-load", "delayed", "drift", "nonlinear"] as $contexts |
   ($workloads == "bandit" or ($contexts | index($workloads | split(",")[0]) != null)) as $bandit |
   (if $bandit then ["linear", "online-forest", "random"] else ["gp", "forest", "random"] end) as $defaults |
-  ($defaults + (if $bandit then ["linear-low", "linear-tight", "forest-small", "forest-wide"] else [] end)) as $allowed |
+  ($defaults + (if $bandit then ["linear-low", "linear-tight", "linear-shrink", "forest-small", "forest-wide", "forest-early"] else [] end)) as $allowed |
   (if $am == "" then $defaults | join(",") else $am | selection($allowed) end) as $base |
   {
     name: "combo-ab", repository: "Eignex/combo",
