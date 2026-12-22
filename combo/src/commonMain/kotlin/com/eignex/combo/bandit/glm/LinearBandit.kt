@@ -6,6 +6,7 @@ import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.conditionedProblem
 import com.eignex.combo.decisions.minimizeNative
 import com.eignex.combo.decisions.unframed
+import com.eignex.combo.learning.MergeableEvidence
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
@@ -59,7 +60,7 @@ class LinearBandit<R : LinearRegressionResult>(
     override val testScore: PairedStat<*>? = null,
     /** Optional conditioned optimizer for preserving caller budgets with real context. */
     val contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
-) : PredictionLearner<LinearLearnerData>, ContextualLearner {
+) : PredictionLearner<LinearLearnerData>, MergeableEvidence<LinearLearnerData>, ContextualLearner {
 
     val space get() = projection.space
 
@@ -151,7 +152,9 @@ class LinearBandit<R : LinearRegressionResult>(
     override fun chooseOrThrow(): BanditSample = chooseOrThrow(Context.Empty)
     override fun optimalOrThrow(): BanditSample = optimalOrThrow(Context.Empty)
 
-    override fun importData(data: LinearLearnerData) {
+    override fun importData(data: LinearLearnerData) = mergeData(data)
+
+    override fun mergeData(data: LinearLearnerData) {
         @Suppress("UNCHECKED_CAST")
         learning.merge(data.state as R)
     }

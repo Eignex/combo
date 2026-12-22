@@ -2,6 +2,7 @@ package com.eignex.combo.bandit.dt
 
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.DecisionSpace
+import com.eignex.combo.learning.MergeableEvidence
 import com.eignex.klause.schema.and
 import com.eignex.klause.solver.Sample
 import com.eignex.kumulant.bandit.univariate.EpsilonGreedy
@@ -106,7 +107,7 @@ class TreeVectorLayoutTest {
     }
 
     @Test
-    fun `single tree snapshots transfer learned state`() {
+    fun `merging a tree adds evidence to existing observations`() {
         val space = Model().compileSpace()
         val sample = BanditSample(sample(space))
         val original = DecisionTreeBandit(
@@ -120,7 +121,9 @@ class TreeVectorLayoutTest {
             EpsilonGreedy(epsilon = 0.0, priorWeight = 0.0),
             { _, _ -> sample.sample },
         )
-        replica.importData(original.exportData())
-        assertEquals(7.0, replica.predict(sample), 1e-12)
+        replica.train(sample, 1.0)
+        val target: MergeableEvidence<DecisionTreeData> = replica
+        target.mergeData(original.exportData())
+        assertEquals(5.0, replica.predict(sample), 1e-12)
     }
 }

@@ -3,6 +3,7 @@ package com.eignex.combo.bandit.dt
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.learning.MergeableEvidence
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.DescentSession
 import com.eignex.combo.shared.HybridDescentSession
@@ -112,7 +113,7 @@ class RandomForestBandit(
     override val rewards: SeriesStat<*>? = null,
     override val trainScore: PairedStat<*>? = null,
     override val testScore: PairedStat<*>? = null,
-) : PredictionLearner<ForestData>, ContextualLearner {
+) : PredictionLearner<ForestData>, MergeableEvidence<ForestData>, ContextualLearner {
 
     init {
         require(regression.featureSize == layout.featureSize) { "forest and feature layout sizes differ" }
@@ -467,7 +468,9 @@ class RandomForestBandit(
         }
     }
 
-    override fun importData(data: ForestData) {
+    override fun importData(data: ForestData) = mergeData(data)
+
+    override fun mergeData(data: ForestData) {
         require(
             layout.matches(data.splits),
         ) { "forest split layouts differ" }

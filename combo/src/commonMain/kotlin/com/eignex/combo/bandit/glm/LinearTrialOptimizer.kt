@@ -3,6 +3,7 @@ package com.eignex.combo.bandit.glm
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
+import com.eignex.combo.learning.Checkpointable
 import com.eignex.combo.shared.ContextualLearner
 import com.eignex.combo.shared.HybridDescentSession
 import com.eignex.combo.shared.LinearFeatureProjection
@@ -42,7 +43,7 @@ class LinearTrialOptimizer(
     maximize: Boolean = true,
     private val rewards: SeriesStat<*>? = null,
     contextOptimizer: ((LinearObjective, Assumptions, Context) -> Sample?)? = null,
-) : ContextualLearner {
+) : ContextualLearner, Checkpointable<StreamingLinearOptimizerState> {
     init {
         require(!projection.hasNonlinearScales) { "streaming linear proposals require linear scales" }
     }
@@ -121,7 +122,7 @@ class LinearTrialOptimizer(
      * Observations are not retained; the posterior summarizes them. Random streams are not part of
      * the state.
      */
-    fun exportState(): StreamingLinearOptimizerState = StreamingLinearOptimizerState(
+    override fun exportState(): StreamingLinearOptimizerState = StreamingLinearOptimizerState(
         learner.regression.exportState(),
         observationCount,
         rewards?.exportState(),
@@ -131,7 +132,7 @@ class LinearTrialOptimizer(
      * Check that [state] fits this optimizer's regression and reward statistic without changing
      * anything. Throws [IllegalArgumentException] on a mismatch.
      */
-    fun validateState(state: StreamingLinearOptimizerState) {
+    override fun validateState(state: StreamingLinearOptimizerState) {
         require(state.observations >= 0L) { "observation count must be nonnegative" }
         learner.regression.validateState(state.regression)
         rewards.validateOptional(state.rewards, "rewards")
@@ -142,7 +143,7 @@ class LinearTrialOptimizer(
      * validated first, so a mismatched state throws [IllegalArgumentException] and leaves this
      * optimizer unchanged.
      */
-    fun restoreState(state: StreamingLinearOptimizerState) {
+    override fun restoreState(state: StreamingLinearOptimizerState) {
         validateState(state)
         learner.regression.restoreState(state.regression)
         state.rewards?.let { requireNotNull(rewards).restoreState(it) }

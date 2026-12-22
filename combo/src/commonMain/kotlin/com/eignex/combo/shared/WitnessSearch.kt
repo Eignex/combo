@@ -4,6 +4,7 @@ import com.eignex.klause.arithmetic.json.ExactRealJson
 import com.eignex.klause.propagation.Assumptions
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.solver.exactRealValue
+import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
 /** Why a bounded witness request stopped; a short batch alone never establishes infeasibility. */
@@ -58,10 +59,11 @@ fun interface WitnessSearch {
     fun witnesses(request: WitnessRequest, random: Random): WitnessBatch
 }
 
-internal data class AssignmentKey(val bools: List<Boolean>, val ints: List<String>, val reals: List<Any>)
+@Serializable
+internal data class AssignmentKey(val bools: List<Boolean>, val ints: List<String>, val reals: List<String>)
 
 internal fun Sample.assignmentKey(): AssignmentKey = AssignmentKey(
     bools.toList(),
     List(numIntVars) { exactIntValue(it).toString() },
-    List(numRealVars) { ExactRealJson.encodeToJsonElement(exactRealValue(it)) },
+    List(numRealVars) { ExactRealJson.encodeToString(exactRealValue(it)) },
 )

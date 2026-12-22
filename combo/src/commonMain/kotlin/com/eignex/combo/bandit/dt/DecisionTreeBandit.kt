@@ -3,6 +3,7 @@ package com.eignex.combo.bandit.dt
 import com.eignex.combo.decisions.BanditSample
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.learning.MergeableEvidence
 import com.eignex.combo.shared.LearningFeedback
 import com.eignex.combo.shared.NoFeasibleSampleException
 import com.eignex.combo.shared.PredictionLearner
@@ -47,7 +48,7 @@ class DecisionTreeBandit(
     override val rewards: SeriesStat<*>? = null,
     override val trainScore: PairedStat<*>? = null,
     override val testScore: PairedStat<*>? = null,
-) : PredictionLearner<DecisionTreeData> {
+) : PredictionLearner<DecisionTreeData>, MergeableEvidence<DecisionTreeData> {
 
     private val randomSequence = RandomSequence(randomSeed)
     private val projection = TreeFeatureProjection(space)
@@ -98,7 +99,9 @@ class DecisionTreeBandit(
     override fun train(sample: BanditSample, reward: Double, weight: Double) =
         feedback.train(sample, Context.Empty, reward, weight)
 
-    override fun importData(data: DecisionTreeData) {
+    override fun importData(data: DecisionTreeData) = mergeData(data)
+
+    override fun mergeData(data: DecisionTreeData) {
         require(
             tree.layout.matches(data.splits),
         ) { "tree split layouts differ" }
