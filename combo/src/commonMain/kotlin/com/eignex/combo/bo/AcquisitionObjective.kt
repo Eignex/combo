@@ -16,10 +16,20 @@ import com.eignex.util.numbers.fitsLong
 import kotlin.random.Random
 
 // A box has no discrete columns or constraints and all coordinates are binary64.
-private class BoxKey(sample: Sample) {
-    val values = sample.reals.also { x -> for (i in x.indices) if (x[i] == 0.0) x[i] = 0.0 }
-    private val hash = values.contentHashCode()
-    override fun equals(other: Any?) = other is BoxKey && values.contentEquals(other.values)
+private class BoxKey(private val sample: Sample) {
+    // Sample owns an immutable snapshot. Reading it directly avoids copying every probe and lookup.
+    operator fun get(i: Int): Double = sample.approximateRealValue(i) + 0.0 // canonicalize -0.0
+
+    private val hash = run {
+        var result = 1
+        for (i in 0 until sample.numRealVars) result = 31 * result + get(i).toRawBits().hashCode()
+        result
+    }
+
+    override fun equals(other: Any?): Boolean = other is BoxKey &&
+        sample.numRealVars == other.sample.numRealVars &&
+        (sample === other.sample || (0 until sample.numRealVars).all { get(it) == other[it] })
+
     override fun hashCode() = hash
 }
 
@@ -50,6 +60,8 @@ internal class AcquisitionObjective(
             sample.symbolicReals == null && sample.algebraicReals == null
         ) {
             val x = sample.reals
+            // Exact rational zero rounds to +0.0. Klause checks the sign bit of this projection.
+            for (i in x.indices) if (x[i] == 0.0) x[i] = 0.0
             return Sample(
                 sample.bools,
                 if (sample.exactInts?.any { !it.fitsLong() } == true) longArrayOf() else sample.ints,
@@ -71,17 +83,13 @@ internal class AcquisitionObjective(
     override fun evaluateBatch(samples: List<Sample>, scores: DoubleArray) {
         attempts += samples.size
         val keys = samples.map(::key)
-        val fresh = LinkedHashMap<Any, DoubleArray>(samples.size)
+        val fresh = LinkedHashMap<Any, DoubleArray?>(samples.size)
         for (i in samples.indices) {
             if (costs.size + fresh.size >= limit) break
             val key = keys[i]
             if (key in costs || key in fresh) continue
             if (box != null) {
-                val x = (key as BoxKey).values
-                // ofRows copies the coordinates into its own matrix storage.
-                fresh[key] = if (unitBox) x else DoubleArray(box.size) { j ->
-                    (x[j] - box[j].min) / (box[j].max - box[j].min)
-                }
+                fresh[key] = null // Pack the coordinates directly from the key below.
             } else {
                 // Engines may probe infeasible states. Never feed one to a user encoder.
                 val sample = source(samples[i])
@@ -91,7 +99,12 @@ internal class AcquisitionObjective(
             }
         }
         for (rows in fresh.entries.chunked(batchLimit)) {
-            val values = acquisition.evaluate(DenseMatrix.ofRows(Array(rows.size) { rows[it].value }))
+            val features = if (box == null) {
+                DenseMatrix.ofRows(Array(rows.size) { requireNotNull(rows[it].value) })
+            } else {
+                boxFeatures(rows, box)
+            }
+            val values = acquisition.evaluate(features)
             require(values.size == rows.size)
             for (i in rows.indices) {
                 require(values[i].isFinite()) { "acquisition returned a nonfinite score" }
@@ -99,6 +112,24 @@ internal class AcquisitionObjective(
             }
         }
         for (i in keys.indices) scores[i] = costs[keys[i]] ?: Double.POSITIVE_INFINITY
+    }
+
+    private fun boxFeatures(
+        rows: List<Map.Entry<Any, DoubleArray?>>,
+        domains: List<NumericDomain>,
+    ): DenseMatrix {
+        val matrix = DenseMatrix.zero(rows.size, domains.size)
+        for (i in rows.indices) {
+            val key = rows[i].key as BoxKey
+            for (j in domains.indices) {
+                val x = key[j]
+                matrix.values[i + j * rows.size] = if (unitBox) x else {
+                    val domain = domains[j]
+                    (x - domain.min) / (domain.max - domain.min)
+                }
+            }
+        }
+        return matrix
     }
 
     fun rank(seeds: List<Sample>, tieRandom: Random?): List<Sample> {

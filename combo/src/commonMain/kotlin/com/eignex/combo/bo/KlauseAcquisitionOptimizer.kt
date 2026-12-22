@@ -58,6 +58,10 @@ class KlauseAcquisitionOptimizer(
     }
     private val baked by lazy { space.problem.bake() }
 
+    // Completed observations normally occur in both lists and persist between calls. Sample
+    // owns its coordinates. Only reuse a successful check for the very same immutable object.
+    private var checkedAnchors: List<Sample> = emptyList()
+
     /** Number of rows offered to the objective, including repeated probes. */
     var lastAttempts: Int = 0
         private set
@@ -70,7 +74,7 @@ class KlauseAcquisitionOptimizer(
     override fun maximize(acquisition: Acquisition, request: AcquisitionRequest, random: Random): CandidateSelection {
         val box = domains?.takeIf { bounds ->
             witnesses == null && request.context === Context.Empty && acquisition is PointwiseAcquisition &&
-                (request.excluded.asSequence() + request.anchors.asSequence()).all { it.representable(bounds) }
+                supportsBox(request, bounds)
         }
         val objective = AcquisitionObjective(projection, acquisition, request, validator, box, batchSize, evaluations)
         val anchors = request.anchors.asSequence().filter {
@@ -95,6 +99,22 @@ class KlauseAcquisitionOptimizer(
             generated.termination
         }
         return CandidateSelection(winner, termination, objective.evaluations)
+    }
+
+    private fun supportsBox(request: AcquisitionRequest, bounds: List<NumericDomain>): Boolean {
+        val anchors = request.anchors
+        val excluded = request.excluded
+        val previous = checkedAnchors
+        for ((i, sample) in anchors.withIndex()) {
+            if (previous.getOrNull(i) !== sample && !sample.representable(bounds)) return false
+        }
+        // Pending points precede the completed history in a repeat-free study.
+        val offset = excluded.size - anchors.size
+        for ((i, sample) in excluded.withIndex()) {
+            if (anchors.getOrNull(i - offset) !== sample && !sample.representable(bounds)) return false
+        }
+        checkedAnchors = anchors.take(4096)
+        return true
     }
 
     private fun refine(

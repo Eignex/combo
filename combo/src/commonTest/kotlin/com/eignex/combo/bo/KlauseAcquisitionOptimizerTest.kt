@@ -142,6 +142,35 @@ class KlauseAcquisitionOptimizerTest {
     }
 
     @Test
+    fun `box memo canonicalizes signed zero and survives writes to the feature batch`() {
+        val projection = SearchTransform(box())
+        val search = KlauseAcquisitionOptimizer(projection, maxAttempts = 0, localSteps = 0, evaluations = 10)
+        val negative = Sample(booleanArrayOf(), longArrayOf(), doubleArrayOf(-0.0))
+        val positive = point(0.0)
+        val anchors = mutableListOf(negative, positive, point(0.5))
+        val request = AcquisitionRequest(Context.Empty, listOf(positive), anchors)
+        val rows = mutableListOf<Double>()
+        val score = PointwiseAcquisition { batch ->
+            val values = DoubleArray(batch.rows) { i ->
+                val x = batch[i, 0]
+                rows.add(x)
+                batch[i, 0] = 1.0
+                -x
+            }
+            DenseVector.of(values)
+        }
+        val first = search.maximize(score, request, Random(0))
+        assertEquals(listOf(0.0, 0.5), rows)
+        assertEquals(0.5, assertNotNull(first.sample).sample.approximateRealValue(0))
+        anchors[2] = point(0.75)
+        val next = search.maximize(score, request, Random(0))
+        assertEquals(0.75, assertNotNull(next.sample).sample.approximateRealValue(0))
+        assertEquals(2, next.evaluations)
+        val accepted = search.maximize(score, AcquisitionRequest(Context.Empty, emptyList(), anchors), Random(0))
+        assertEquals(0.0, assertNotNull(accepted.sample).sample.approximateRealValue(0))
+    }
+
+    @Test
     fun `tiny box deduplicates decoded values and never returns reserved guides`() {
         val hi = Double.fromBits(1.0.toBits() + 1)
         val projection = SearchTransform(box(1.0, hi))
