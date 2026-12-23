@@ -10,10 +10,10 @@ from statistics import mean, median
 from analyze import interval
 
 ARMS = ("combo", "vizier")
-REVISIONS = ("candidate", "baseline")
+RECIPES = {"candidate": "mixed", "baseline": "baseline"}
 
 
-def replay(path, task, n, seed, count, metrics, combo_only=False):
+def replay(path, task, n, seed, count, metrics, recipe=None):
     """Recompute incumbents and category distances from a lab fetch directory."""
     from categorical import Mixed
 
@@ -21,8 +21,8 @@ def replay(path, task, n, seed, count, metrics, combo_only=False):
     initial = obj.loss(obj.center)
     scale = initial - obj.minimum
     rows = [json.loads(line) for line in path.read_text().splitlines()]
-    arms = ("combo",) if combo_only else ARMS
-    settings = (None, False, False) if combo_only else (75000, True, True)
+    arms = ("combo",) if recipe else ARMS
+    settings = (None, False, False) if recipe else (75000, True, True)
     if len(rows) != len(arms) * (count - 1):
         raise ValueError(f"Incomplete trace {path}")
 
@@ -41,6 +41,8 @@ def replay(path, task, n, seed, count, metrics, combo_only=False):
                 row["eagle_budget"], row["padding"], row["reuse_optimizer"]) != (
                     arm, trial, task, n, seed, *settings):
                 raise ValueError(f"Unexpected study settings in {path}")
+            if recipe and row.get("recipe") != recipe:
+                raise ValueError(f"Wrong Combo recipe in {path}")
             check(row["initial"], initial)
             check(row["minimum"], obj.minimum)
             x = row["x"]
@@ -78,12 +80,12 @@ def summarize(request, rows, archive=None):
     checkpoints = sorted({25, count})
     if p["study"] != "mixed" or count < 25:
         raise ValueError("Expected a mixed BBOB campaign with at least 25 trials")
-    revisions = p.get("combo-only") == "true"
-    arms = REVISIONS if revisions else ARMS
-    if revisions and [c["label"] for c in request["configs"]] != ["baseline", "candidate"]:
-        raise ValueError("Expected paired baseline and candidate revisions")
+    configs = request.get("configs", [])
+    if configs and (len(configs) != 2 or {c["label"]: c["param.recipe"] for c in configs} != RECIPES):
+        raise ValueError("Expected paired baseline and mixed recipes")
+    arms = tuple(RECIPES) if configs else ARMS
     expected = {(f"mixed/{task}/{n}/{seed}/{count}", label) for task, n, seed, label in product(
-        p["task"].split(","), p["categorical"].split(","), p["seed"].split(","), arms if revisions else (None,))}
+        p["task"].split(","), p["categorical"].split(","), p["seed"].split(","), arms if configs else (None,))}
     paired = defaultdict(dict)
     hosts = {}
     groups = defaultdict(list)
@@ -93,7 +95,7 @@ def summarize(request, rows, archive=None):
             raise ValueError("Incomplete campaign")
         data = record["record"].get("labBench", record["record"])
         case = data["caseId"]
-        label = record["arm"] if revisions else None
+        label = record["arm"] if configs else None
         if data.get("status", "success") != "success" or (case, label) not in expected:
             raise ValueError(f"Failed, duplicate or unplanned case {case}")
         expected.remove((case, label))
@@ -101,13 +103,13 @@ def summarize(request, rows, archive=None):
         metrics = {m["name"]: m["value"] for m in data["metrics"]}
         if len(metrics) != len(data["metrics"]) or not all(map(math.isfinite, metrics.values())):
             raise ValueError(f"Duplicate or invalid measurements in {case}")
-        if revisions:
+        if configs:
             host = record.get("host")
             if not host or hosts.setdefault(case, host) != host or record.get("repeat") != 0:
                 raise ValueError(f"Unpaired workers or repetitions in {case}")
             if metrics["combo.repeats"] or any(not key.startswith("combo.") for key in metrics):
                 raise ValueError(f"Invalid Combo measurements in {case}")
-        for arm in (("combo",) if revisions else ARMS):
+        for arm in (("combo",) if configs else ARMS):
             if metrics[f"{arm}.seconds"] <= 0 or not 0 <= metrics[f"{arm}.repeats"] < count:
                 raise ValueError(f"Invalid timing or repeat count in {case}")
             previous = 1.
@@ -119,8 +121,8 @@ def summarize(request, rows, archive=None):
                 previous = gap
         if archive is not None:
             trace = archive / "cases" / str(int(record["index"])) / "out/report/trajectory.jsonl"
-            replay(trace, task, int(n), int(seed), count, metrics, revisions)
-        if revisions:
+            replay(trace, task, int(n), int(seed), count, metrics, RECIPES.get(label))
+        if configs:
             paired[case].update({key.replace("combo.", label + ".", 1): v for key, v in metrics.items()})
         else:
             groups[task, int(n)].append(metrics)
@@ -134,7 +136,7 @@ def summarize(request, rows, archive=None):
     for (task, n), pairs in sorted(groups.items()):
         group = {"pairs": len(pairs), "median_speedup": median(
             row[f"{reference}.seconds"] / row[f"{first}.seconds"] for row in pairs)}
-        if revisions:
+        if configs:
             group["median_time_ratio"] = median(row["candidate.seconds"] / row["baseline.seconds"] for row in pairs)
         for arm in arms:
             group[arm] = {"median_seconds": median(row[f"{arm}.seconds"] for row in pairs),
@@ -152,7 +154,7 @@ def summarize(request, rows, archive=None):
                 key = f"{metric}-{k}"
                 deltas = [row[f"{first}.{key}"] - row[f"{reference}.{key}"] for row in pairs]
                 group[f"wins-{key}"] = sum(d < 0 for d in deltas)
-                if revisions:
+                if configs:
                     group[f"delta-{key}"] = mean(deltas)
                     group[f"interval-{key}"] = interval(deltas)
         result[f"{task}/{5*n}%"] = group

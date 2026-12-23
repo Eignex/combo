@@ -8,6 +8,22 @@ import kotlin.test.assertTrue
 
 class CategoricalLoopTest {
     @Test
+    fun `mixed comparison selects distinct reproducible recipes within one build`() {
+        fun points(baseline: Boolean): List<List<String>> {
+            val input = "4 3 9401 4 2\n3.0\n2.0\n1.0\n0.0\n"
+            val output = StringWriter()
+            CategoricalLoop.run(input.reader().buffered(), PrintWriter(output, true), baseline)
+            return output.toString().trim().lines().dropLast(1).map { it.split(' ').drop(2) }
+        }
+        val baseline = points(true)
+        val mixed = points(false)
+        assertEquals(3, mixed.distinct().size)
+        assertTrue(baseline != mixed)
+        assertEquals(baseline, points(true))
+        assertEquals(mixed, points(false))
+    }
+
+    @Test
     fun `each study starts at the shared center and emits legal distinct suggestions`() {
         val choices = listOf(2, 5, 2)
         val input = choices.joinToString("") { "8 $it 9301 4 8\n3.0\n2.0\n1.0\n0.0\n" }

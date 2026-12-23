@@ -301,23 +301,23 @@ the Python environment from the full Vizier comparison.
   "build/mixed/job-$id/lab-cases.jsonl" --archive "build/mixed/job-$id"
 ```
 
-### Compare mixed BO revisions
+### Compare mixed BO recipes
 
-Use `combo-only` for two Combo revisions. The Python process still evaluates
-the same shifted Vizier objectives. Each revision gets its own fresh JVM
-on the same worker within the paired attempt. The baseline below adds the
-comparison switch to the merged optimizer. The candidate uses grouped GP
-fitting and mixed Klause moves. Both use a shared center and 99 suggestions.
+Use one build for the two Combo arms so both see the very same packaged
+Python runtime and objectives. Each recipe runs in a fresh JVM on the
+same worker within the paired attempt. The baseline uses the original
+GP and Klause search. The candidate uses grouped GP fitting and mixed
+Klause moves. Both use a shared center and 99 suggestions. Set `REF`
+to a pushed commit with both recipes.
 
 ```bash
 mkdir -p build/regret
-jq --arg old a0e06d0dc00189cfbf0404a5f4b34b4f632d3f23 \
-   --arg new fc6dc9b1ac277da6ed2e7b66283b31ecb67b13df '
-  del(.base) | .name="combo-mixed-regret-screen" |
+jq --arg ref "$REF" '
+  .base.ref=$ref | .name="combo-mixed-regret-screen" |
   .description="Paired mixed GP/EI comparison at 448 scores" |
-  .configs=[{label:"baseline",ref:$old},{label:"candidate",ref:$new}] |
-  .bench.request.parameters += {"combo-only":"true",categorical:"5,10,15",
-                                seed:"9501,9502,9503,9504"}' \
+  .configs=[{label:"baseline","param.recipe":"baseline"},
+            {label:"candidate","param.recipe":"mixed"}] |
+  .bench.request.parameters += {categorical:"5,10,15",seed:"9501,9502,9503,9504"}' \
   combo-bench/lab/campaigns/search-mixed.json > build/regret/screen.json
 jq '.name="combo-mixed-regret-confirm" |
     .bench.request.parameters += {categorical:"10",seed:([range(9601;9611)]|join(","))}' \

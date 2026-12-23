@@ -13,8 +13,8 @@ internal object MixedBench {
 
     fun plan(request: BenchRequest): List<BenchCase> {
         val p = request.parameters
-        require(p.keys - "combo-only" == setOf("study", "task", "categorical", "seed", "trials") && p["study"] == "mixed")
-        p["combo-only"]?.toBooleanStrict()
+        require(p.keys - "recipe" == setOf("study", "task", "categorical", "seed", "trials") && p["study"] == "mixed")
+        require(p["recipe"] in setOf(null, "baseline", "mixed"))
         fun values(key: String) = p.getValue(key).split(',').also { require(it.distinct().size == it.size) }
         val trials = p.getValue("trials").toInt().also { require(it in 2..100) }
         return buildList {
@@ -35,7 +35,7 @@ internal object MixedBench {
         val report = Files.createDirectory(context.reportPath())
         val runtime = Files.createTempDirectory(context.outputDirectory, "vizier-")
         val trace = report.resolve("trajectory.jsonl")
-        val comboOnly = p["combo-only"] == "true"
+        val recipe = p["recipe"]
         try {
             check(context.process(listOf("tar", "-xzf", archive, "-C", runtime.toString()), "report/extract.log") == 0)
             val args = listOf(
@@ -45,7 +45,7 @@ internal object MixedBench {
                 "--classpath", System.getProperty("java.class.path"),
                 "--java", Path.of(System.getProperty("java.home"), "bin", "java").toString(),
             ) + when {
-                comboOnly -> listOf("--combo-only")
+                recipe != null -> listOf("--combo-only", recipe)
                 p.getValue("seed").toInt() % 2 == 0 -> listOf("--pad", "--reuse-optimizer", "--vizier-first")
                 else -> listOf("--pad", "--reuse-optimizer")
             }
@@ -57,11 +57,12 @@ internal object MixedBench {
         }
         val rows = Files.readAllLines(trace).map { Json.parseToJsonElement(it).jsonObject }
         val trials = p.getValue("trials").toInt()
-        val arms = if (comboOnly) listOf("combo") else listOf("combo", "vizier")
+        val arms = if (recipe != null) listOf("combo") else listOf("combo", "vizier")
         check(rows.size == arms.size * (trials - 1))
         val metrics = arms.flatMap { arm ->
             val series = rows.filter { it.getValue("arm").jsonPrimitive.content == arm }
             check(series.map { it.getValue("trial").jsonPrimitive.int } == (2..trials).toList())
+            if (recipe != null) check(series.all { it.getValue("recipe").jsonPrimitive.content == recipe })
             if (arm == "combo") check(series.all {
                 !it.getValue("repeated").jsonPrimitive.boolean && it.getValue("acquisition_evaluations").jsonPrimitive.int in 1..448
             })

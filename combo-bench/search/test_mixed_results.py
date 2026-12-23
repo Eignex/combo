@@ -29,10 +29,10 @@ class MixedResultsTest(unittest.TestCase):
         self.assertEqual(6, result["median_speedup"])
         self.assertEqual(0, result["wins-gap-100"])
 
-    def test_revision_pairs_are_matched_by_case_and_worker(self):
+    def test_recipe_pairs_are_matched_by_case_and_worker(self):
         request = json.loads(json.dumps(self.request))
-        request["bench"]["request"]["parameters"]["combo-only"] = "true"
-        request["configs"] = [{"label": a} for a in ("baseline", "candidate")]
+        request["configs"] = [{"label": "baseline", "param.recipe": "baseline"},
+                              {"label": "candidate", "param.recipe": "mixed"}]
 
         def revision(seed, arm, host):
             candidate = arm == "candidate"
