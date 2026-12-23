@@ -14,7 +14,8 @@ The [mixed recipe](../docs/guide.md) fits two shared length scales and
 a signal variance within those same 24 trials. One of four Klause walks
 starts from the highest-scoring history guide. Each scan can change a
 label atomically or hold all labels fixed while changing real coordinates.
-Completed assignments are still excluded. The GP and the moves are opt-in.
+Completed assignments are still excluded. Both changes now apply automatically
+to the independent mixed spaces in this comparison.
 
 ### Held-out comparison with the original Combo recipe
 
@@ -108,9 +109,9 @@ Among 750 proposals in trials 26–100, the original search reused a full
 categorical assignment zero times, including with grouped GP fitting.
 Mixed moves alone raised this to 738 and worsened Sphere regret.
 Combining the changes gave 77 revisits, compared with Vizier's 69.
-This interaction is why the mixed moves require explicit selection.
-To reproduce the two controls in the categorical runner, use the standard
-GP constructor for moves alone or set `mixedMoves = false` for the GP alone.
+This interaction is why the default pairs the two changes. The
+[historical comparison](SEARCH.md#compare-mixed-bo-recipes) pins the last
+measured build with both arms.
 
 ## Mixed BBOB comparison with Vizier
 

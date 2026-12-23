@@ -24,6 +24,22 @@ internal fun boxDomains(projection: FeatureEncoder<Vector>): List<NumericDomain>
     return projection.linearDomains()
 }
 
+internal fun SearchTransform.isIndependentMixed(): Boolean {
+    val def = space.definition
+    val coordinates = space.coordinates
+    return coordinates.schema != null && space.problem.numRealVars > 0 &&
+        coordinates.nominalIndicators.isNotEmpty() && space.problem.numIntVars == 0 &&
+        def.variables.size == coordinates.realHandles.size + coordinates.nominalIndicators.size &&
+        def.constraints.isEmpty() && def.context.isEmpty() && def.optionalContext.isEmpty() &&
+        def.spaces.isEmpty() && def.optionalSpaces.isEmpty() && def.optionalVariables.isEmpty() &&
+        def.multiples.isEmpty() && space.activeConditions.isEmpty() &&
+        space.numericDomains.values.all { (it.max - it.min).isFinite() }
+}
+
+// Independent log-scaled domains can still draw starts, but cannot use linear moves.
+internal fun SearchTransform.mixedLinearDomains(): List<NumericDomain>? =
+    if (space.coordinates.nominalIndicators.values.any { it.size > 1 }) linearDomains() else null
+
 // Call only after checking that the schema is an independent box or product of labels and reals.
 internal fun SearchTransform.linearDomains(): List<NumericDomain>? {
     val problem = space.problem

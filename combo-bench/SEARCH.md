@@ -249,8 +249,9 @@ Büche–Rastrigin implementations, with the first 5, 10 or 15 parameters
 categorical. The same seed gives the same shift across tasks and mixes.
 The common center has categorical index zero (−5) and continuous value
 zero. Both optimizers minimize cost. Combo fits the negative cost.
-Mixed studies use `SearchTransform.mixedGaussianProcess()` with the standard
-24 tuning trials, EI and 448 acquisition scores. For the original comparison
+Mixed studies use `SearchTransform` with `GaussianProcessSurrogate()` and the
+default Klause search. Grouped fitting and mixed moves apply automatically
+with 24 tuning trials, EI and 448 acquisition scores. For the original comparison
 using independent feature scales, check out the measured revision linked in
 [the results](SEARCH_RESULTS.md#mixed-bbob-comparison-with-vizier).
 
@@ -303,14 +304,16 @@ the Python environment from the full Vizier comparison.
 
 ### Compare mixed BO recipes
 
-Use one build for the two Combo arms so both see the very same packaged
-Python runtime and objectives. Each recipe runs in a fresh JVM on the
+To reproduce the historical comparison, submit the measured revision below.
+The current runner supports only the combined implementation. The historical
+build shares a packaged Python runtime and objectives across both arms.
+Each recipe runs in a fresh JVM on the
 same worker within the paired attempt. The baseline uses the original
 GP and Klause search. The candidate uses grouped GP fitting and mixed
-Klause moves. Both use a shared center and 99 suggestions. Set `REF`
-to a pushed commit with both recipes.
+Klause moves. Both use a shared center and 99 suggestions.
 
 ```bash
+REF=5b296ac53a1e007c487d17f29e38ce7a81e74a70
 mkdir -p build/regret
 jq --arg ref "$REF" '
   .base.ref=$ref | .name="combo-mixed-regret-screen" |

@@ -11,15 +11,13 @@ import kotlin.test.assertTrue
 
 class LabAdapterTest {
     @Test
-    fun `mixed recipes keep the same cases and reject malformed switches`() {
+    fun `mixed studies have one Combo implementation per case`() {
         val p = mapOf("study" to "mixed", "task" to "sphere,bueche", "categorical" to "5,10,15",
             "seed" to "9401,9402", "trials" to "100")
-        val paired = ComboLabSuite.plan(BenchRequest(p + ("recipe" to "mixed")))
-        assertEquals(12, paired.size)
-        assertEquals(ComboLabSuite.plan(BenchRequest(p)).map { it.id }, paired.map { it.id })
-        assertTrue(paired.all { it.parameters["recipe"] == "mixed" })
+        val cases = ComboLabSuite.plan(BenchRequest(p))
+        assertEquals(12, cases.map { it.id }.distinct().size)
         assertFailsWith<IllegalArgumentException> {
-            ComboLabSuite.plan(BenchRequest(p + ("recipe" to "yes")))
+            ComboLabSuite.plan(BenchRequest(p + ("recipe" to "baseline")))
         }
     }
 

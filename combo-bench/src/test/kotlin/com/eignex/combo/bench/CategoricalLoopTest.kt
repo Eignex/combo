@@ -8,19 +8,15 @@ import kotlin.test.assertTrue
 
 class CategoricalLoopTest {
     @Test
-    fun `mixed comparison selects distinct reproducible recipes within one build`() {
-        fun points(baseline: Boolean): List<List<String>> {
-            val input = "4 3 9401 4 2\n3.0\n2.0\n1.0\n0.0\n"
-            val output = StringWriter()
-            CategoricalLoop.run(input.reader().buffered(), PrintWriter(output, true), baseline)
-            return output.toString().trim().lines().dropLast(1).map { it.split(' ').drop(2) }
-        }
-        val baseline = points(true)
-        val mixed = points(false)
-        assertEquals(3, mixed.distinct().size)
-        assertTrue(baseline != mixed)
-        assertEquals(baseline, points(true))
-        assertEquals(mixed, points(false))
+    fun `default optimizer reproduces the validated mixed search trajectory`() {
+        val input = "4 3 9401 4 2\n3.0\n2.0\n1.0\n0.0\n"
+        val output = StringWriter()
+        CategoricalLoop.run(input.reader().buffered(), PrintWriter(output, true))
+        val rows = output.toString().trim().lines().dropLast(1).map { it.split(' ').drop(1) }
+        assertEquals(listOf("448", "1", "2", "5.0", "5.0"), rows.first())
+        assertEquals(3, rows.size)
+        assertEquals(3.1027728699182853, rows[1].last().toDouble(), 1e-10)
+        assertEquals(1.5482227985487393, rows[2].last().toDouble(), 1e-10)
     }
 
     @Test

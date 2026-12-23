@@ -84,7 +84,8 @@ data class GaussianProcessFitting(
     /**
      * Optional group id per feature. Each group shares one fitted multiplier in [0.25, 4]
      * relative to its initial length scales. Groups are visited in first-occurrence order.
-     * With null each feature is tuned independently. Regularization still applies per feature.
+     * Null groups nominal indicators and reals separately in independent linear mixed BO.
+     * Other inputs tune features independently. Regularization still applies per feature.
      */
     val lengthScaleGroups: List<Int>? = null,
 ) {
