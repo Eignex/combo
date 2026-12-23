@@ -388,6 +388,30 @@ PYTHONPATH="$out/packages" "$out/runtime/cpython-3.11.17-linux-x86_64-gnu/bin/py
   --seeds 9701 --trials 5 --combo-only --output "$out/trajectory.jsonl"
 ```
 
+To cross-check the adapter, install the upstream Gym in a separate Python
+3.11 environment. This keeps its ConfigSpace and NumPy versions isolated
+from Vizier. The check compares all three scenarios on eight tasks with
+endpoints and interior points.
+
+```bash
+uv run --python 3.11 --no-project --with yahpo-gym==1.0.2 --with ConfigSpace==0.6.1 \
+  --with numpy==1.26.4 --with onnxruntime==1.22.1 combo-bench/search/check_yahpo.py
+```
+
+With a fetched lab archive and the extracted reference above, the analyzer
+replays every suggestion. The optional aggregate pools complete pairs.
+It omits pooled confidence intervals because several seeds share a dataset.
+Uniform search starts at the same center, with 64 independent draws of
+the remaining trial sequence per task using seeds 10000–10063. Draws use
+the same transformed coordinates and equal probabilities for labels.
+
+```bash
+python="$out/runtime/cpython-3.11.17-linux-x86_64-gnu/bin/python3.11"
+PYTHONPATH="$out/packages" "$python" -B combo-bench/search/mixed_results.py \
+  "$request" "$archive/lab-cases.jsonl" --archive "$archive" --aggregate
+PYTHONPATH="$out/packages" "$python" -B combo-bench/search/yahpo_random.py "$request"
+```
+
 For a paired revision comparison, set `designer` to `combo` and supply
 `baseline` and `candidate` refs in the lab configs. Each arm uses the
 same verified simulator inputs and one JVM per case. Leave `designer`
@@ -402,6 +426,8 @@ mean final HPO error rises by at most 0.002 with median paired time
 at most 1.15× baseline in each campaign. Apply the same criteria on
 fresh shifts 9801–9810 and OpenML tasks 1067, 1489, 1590 and 40981 with
 seeds 9801–9803. Compare task means alongside aggregate results.
+For the second screen, use fresh synthetic shifts 9705–9708 and rbv2
+seeds 9703–9704 with unchanged thresholds and confirmation sets.
 
 ### Search parameters
 

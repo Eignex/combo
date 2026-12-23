@@ -82,45 +82,31 @@ private class SeededBoxMoves(
                 remaining--
             }
         }
-        if (categories.isNotEmpty() && neighbors >= 10) {
-            // Compare both directions at the same scale before committing a step. Keep
-            // a third of the scan for atomic label changes, even on endpoint scans.
-            val start = rng.nextInt(box.size)
-            val radius = if (state.step % 3L == 2L) 0.06 else 0.23
-            val pairs = minOf(box.size, neighbors / 6)
-            repeat(pairs) { k ->
-                val j = (start + k) % box.size
-                sink.addRealSet(j, decode(j, current[j] - radius))
-                sink.addRealSet(j, decode(j, current[j] + radius))
-            }
-            val switches = neighbors / 3
-            repeat(switches) { switchLabel(state, sink) }
-            repeat(remaining - switches - 2 * pairs) { blend(state, sink, false) }
-            return
-        }
         repeat(remaining) { index ->
             val slot = if (categories.isEmpty()) index % 2 else (index + 2) % 3
             if (slot == 2) {
                 switchLabel(state, sink)
             } else if (slot == 0 && peers.isNotEmpty()) {
-                blend(state, sink, index == 0)
+                val peer = peers[rng.nextInt(peers.size)]
+                // On the first mixed interpolation, also probe away from the peer.
+                // Keep the remaining moves inside the segment for interior refinement.
+                val weight = when {
+                    index == 0 -> 0.5
+                    index == 1 && categories.isNotEmpty() -> rng.nextDouble() - 0.5
+                    else -> rng.nextDouble()
+                }
+                fun interpolate(j: Int) = decode(j, current[j] + weight * (peer[j] - current[j]))
+                if (box.size == 1) {
+                    sink.addRealSet(0, interpolate(0))
+                } else {
+                    sink.addCompound(List(box.size) { j -> Move.RealSet(j, interpolate(j)) })
+                }
             } else {
                 val j = rng.nextInt(box.size)
                 val radius = if (index % 4 == 1) 0.25 else 0.05
                 val next = current[j] + rng.nextDouble(-radius, radius)
                 sink.addRealSet(j, decode(j, next))
             }
-        }
-    }
-
-    private fun blend(state: LocalSearchState, sink: MoveSink, midpoint: Boolean) {
-        val peer = peers.random(state.rng)
-        val weight = if (midpoint) 0.5 else state.rng.nextDouble()
-        fun interpolate(j: Int) = decode(j, current[j] + weight * (peer[j] - current[j]))
-        if (box.size == 1) {
-            sink.addRealSet(0, interpolate(0))
-        } else {
-            sink.addCompound(List(box.size) { j -> Move.RealSet(j, interpolate(j)) })
         }
     }
 
