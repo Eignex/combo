@@ -1,5 +1,61 @@
 # Classic BO search results
 
+## Mixed GP fitting and Klause moves
+
+### What changed
+
+The earlier [mixed comparison](#mixed-bbob-comparison-with-vizier) used
+one GP length scale per feature. At 50% categorical, ten one-hot groups
+and ten real variables create 110 features. The 24 coordinate-search
+trials test two directions for just the first 12 features. This leaves
+all real scales and the signal variance at their initial values.
+
+The [mixed recipe](../docs/guide.md) fits two shared length scales and
+a signal variance within those same 24 trials. One of four Klause walks
+starts from the highest-scoring history guide. Each scan can change a
+label atomically or hold all labels fixed while changing real coordinates.
+Completed assignments are still excluded. The GP and the moves are opt-in.
+
+### Same shifts as the Vizier comparison
+
+These are exploratory results on seeds 9401–9405 from job 20572.
+The first two seeds informed the recipe. For each of the 10 histories,
+we first froze EI after 25, 50, 75 and 99 observations. Replacing half of
+the 64 independent starts with real perturbations around high-scoring
+history guides improved the best EI in all 40 searches. Median best EI
+was 6.16 times the original at 448 scores. This diagnostic tested the
+starting points. The combined recipe instead reserves a full walk for
+one guide and keeps all 64 independent starts.
+
+We then reran the BO loops from the common center. The table gives mean
+normalized regret and mean area through trial 100 over five shifts per
+function, with 10 categorical variables out of 20. The original Combo and
+Vizier rows use archived suggestions. The three other rows use local
+reruns of the same objectives, with each change in isolation and together.
+We replayed all 2,970 new suggestions. All used 448 scores and none
+repeated a full point. These runs support a quality comparison only.
+
+| Configuration | Sphere gap | Sphere area | Büche–Rastrigin gap | Büche–Rastrigin area |
+| --- | ---: | ---: | ---: | ---: |
+| Original Combo | 0.3318 | 0.4193 | 0.2368 | 0.4311 |
+| Grouped GP only | 0.2477 | 0.3641 | 0.1485 | 0.3324 |
+| Mixed moves only | 0.4125 | 0.4815 | 0.1629 | 0.3046 |
+| Grouped GP and mixed moves | 0.0925 | 0.2980 | 0.0609 | 0.1745 |
+| Vizier GP-UCB-PE | 0.0603 | 0.2898 | 0.0292 | 0.1466 |
+
+The combined recipe beat the original Combo in nine of ten studies and
+Vizier in three. Vizier retained the lower mean final regret on both
+tasks. On Sphere, the combined recipe also had worse early area than
+the original Combo (0.6693 versus 0.5677 through trial 25).
+
+Among 750 proposals in trials 26–100, the original search reused a full
+categorical assignment zero times, including with grouped GP fitting.
+Mixed moves alone raised this to 738 and worsened Sphere regret.
+Combining the changes gave 77 revisits, compared with Vizier's 69.
+This interaction is why the mixed moves require explicit selection.
+To reproduce the two controls in the categorical runner, use the standard
+GP constructor for moves alone or set `mixedMoves = false` for the GP alone.
+
 ## Mixed BBOB comparison with Vizier
 
 Combo spent less time making suggestions. Vizier achieved lower final

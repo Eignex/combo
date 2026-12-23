@@ -560,12 +560,14 @@ features. A change of category flips two indicators. The initial scales of
 a typical difference between two independent uniform values in the unit interval.
 
 ```kotlin
+import com.eignex.combo.bo.KlauseAcquisitionOptimizer
 import com.eignex.combo.bo.mixedGaussianProcess
 
 val transform = SearchTransform(space)
 val optimizer = BayesianOptimizer(
     transform,
     transform.mixedGaussianProcess(),
+    acquisitionOptimizer = KlauseAcquisitionOptimizer(transform, mixedMoves = true),
     outcome = OutcomeSpec(standardize = true),
 )
 ```
@@ -820,10 +822,12 @@ val optimizer = BayesianOptimizer(
   and validates each one. An unsuccessful mapping falls back to Klause witness
   generation. Explicit witness providers retain control of initialization.
   With nonconstant linear real coordinates and a pointwise acquisition,
-  the default mixed search reserves one walk for the highest-scoring history
+  setting `mixedMoves = true` reserves one walk for the highest-scoring history
   guide when available. It can change the active label in one compound move
   or keep all labels fixed while refining the real coordinates. This recipe
   requires at least three neighbors and a category with multiple labels.
+  Use it with grouped length scales. With short independent scales the walk
+  can focus too heavily on one categorical assignment.
   Ties among initial seeds use seeded random ordering by default.
   `AcquisitionTieBreak.First` preserves their input order. Klause handles move
   acceptance, restarts, and incumbent updates during refinement.

@@ -39,6 +39,8 @@ import kotlin.random.Random
  * @param starts Maximum number of ranked initial assignments passed to CBLS.
  * @param evaluations Overall distinct acquisition row limit including history and initialization.
  * @param batchSize Maximum rows per call to the acquisition.
+ * @param mixedMoves Pair atomic category switches and real moves with a history-guided start on
+ * independent nominal and linear real spaces. Intended for use with [mixedGaussianProcess].
  */
 class KlauseAcquisitionOptimizer(
     private val projection: FeatureEncoder<Vector>,
@@ -51,6 +53,7 @@ class KlauseAcquisitionOptimizer(
     private val starts: Int = 4,
     private val evaluations: Int = candidateCount + localSteps * neighbors * starts,
     private val batchSize: Int = 64,
+    mixedMoves: Boolean = false,
 ) : AcquisitionOptimizer {
     private val space = projection.space
     private val validator = WitnessValidator(space)
@@ -66,9 +69,10 @@ class KlauseAcquisitionOptimizer(
             def.multiples.isEmpty() && space.activeConditions.isEmpty() &&
             space.numericDomains.values.all { (it.max - it.min).isFinite() }
     }
-    private val mixedDomains = mixed?.linearDomains()
-    private val categories = mixed?.space?.coordinates?.nominalIndicators?.values.orEmpty()
-        .filter { it.size > 1 }.map { it.values.toIntArray() }
+    private val mixedDomains = if (mixedMoves) mixed?.linearDomains() else null
+    private val categories = if (mixedDomains == null) emptyList() else {
+        space.coordinates.nominalIndicators.values.filter { it.size > 1 }.map { it.values.toIntArray() }
+    }
     private val initialization by lazy {
         witnesses ?: HybridDescentSession.klause(space, candidateBatchSize = 64, poolCapacity = 256)
     }

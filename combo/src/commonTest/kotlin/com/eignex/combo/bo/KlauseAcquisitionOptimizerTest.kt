@@ -86,6 +86,26 @@ class KlauseAcquisitionOptimizerTest {
     }
 
     @Test
+    fun `mixed GP uses shared label scales independent of the number of labels`() {
+        val space = DecisionSpaceDef(variables = mapOf(
+            "kind" to NominalSpec(listOf("a", "b")), "x" to FloatSpec(-5.0, 5.0),
+            "shape" to NominalSpec(listOf("round", "square", "flat")),
+        )).compileSpace()
+        val transform = SearchTransform(space)
+        val gp = transform.mixedGaussianProcess()
+        val indicators = space.coordinates.nominalIndicators.values.flatMap { it.values }.toSet()
+        assertEquals(5, indicators.size)
+        val labels = assertNotNull(gp.fitting.lengthScaleGroups)
+        val scales = assertNotNull(gp.config.lengthScales)
+        assertEquals(transform.featureSize, labels.size)
+        for (i in labels.indices) {
+            assertEquals(if (i in indicators) 0 else 1, labels[i])
+            assertEquals(if (i in indicators) 3.0 else 1.0, scales[i])
+        }
+        assertFailsWith<IllegalArgumentException> { SearchTransform(box()).mixedGaussianProcess() }
+    }
+
+    @Test
     fun `a mixed walk can change labels atomically and refine an excluded guide in place`() {
         val space = DecisionSpaceDef(variables = mapOf(
             "kind" to NominalSpec(listOf("a", "b")), "x" to FloatSpec(-5.0, 5.0),
@@ -97,7 +117,9 @@ class KlauseAcquisitionOptimizerTest {
         val bools = BooleanArray(space.problem.numBoolVars) { it == a }
         val anchor = Sample(bools, longArrayOf(), doubleArrayOf(0.0), exactReals = listOf(BigFraction.ZERO))
         val request = AcquisitionRequest(Context.Empty, listOf(anchor), listOf(anchor))
-        val search = KlauseAcquisitionOptimizer(transform, maxAttempts = 0, starts = 1, evaluations = 48)
+        val search = KlauseAcquisitionOptimizer(
+            transform, maxAttempts = 0, starts = 1, evaluations = 48, mixedMoves = true,
+        )
         val seen = mutableSetOf<Pair<Double, Double>>()
         val result = search.maximize(
             PointwiseAcquisition { x ->

@@ -1182,8 +1182,8 @@ public final class com/eignex/combo/bo/JointPredictiveMoments {
 }
 
 public final class com/eignex/combo/bo/KlauseAcquisitionOptimizer : com/eignex/combo/bo/AcquisitionOptimizer {
-	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;III)V
-	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIZ)V
+	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getLastAttempts ()I
 	public fun maximize (Lcom/eignex/combo/bo/Acquisition;Lcom/eignex/combo/bo/AcquisitionRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
 }
