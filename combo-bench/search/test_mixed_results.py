@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from mixed_results import summarize
+from mixed_results import error_parts, summarize
 
 
 class MixedResultsTest(unittest.TestCase):
@@ -52,3 +52,42 @@ class MixedResultsTest(unittest.TestCase):
                         rows[:-1] + [revision(2, "candidate", "b", "replacement")]]:
             with self.assertRaises(ValueError):
                 summarize(request, invalid)
+
+    def test_error_parts_split_interactions_and_preserve_sign(self):
+        class Model:
+            categorical = 1
+
+            @staticmethod
+            def loss(x):
+                return (x[0] * x[1] + x[1]) / 8
+
+        self.assertEqual({"category_delta": .1875, "real_delta": -.1875},
+                         error_parts(Model(), [1, 1], [0, 2]))
+        self.assertEqual({"category_delta": 0., "real_delta": .25},
+                         error_parts(Model(), [1, 2], [1, 1]))
+
+    def test_hpo_uses_absolute_error_per_instance_and_supports_distinct_builds(self):
+        params = dict(study="yahpo", task="svm", instance="3", seed="1", trials="100")
+        request = {"bench": {"request": {"parameters": params}}}
+        line = self.row(1, 2, 8).replace("mixed/sphere/10", "yahpo/svm/3").replace(".gap-", ".error-")
+        result = summarize(request, [line])["svm/3"]
+        self.assertEqual(.25, result["combo"]["error-100"])
+        self.assertEqual(4, result["median_speedup"])
+        self.assertNotIn("gap-100", result["combo"])
+        params["designer"] = "combo"
+        request["configs"] = [{"label": "baseline", "ref": "a"}, {"label": "candidate", "ref": "b"}]
+        rows = []
+        for config in request["configs"]:
+            row = json.loads(line)
+            metrics = row["record"]["labBench"]["metrics"]
+            metrics[:] = [m for m in metrics if m["name"].startswith("combo.")]
+            row["record"]["labExecution"] = {"receiptSha256": "same"}
+            rows.append(json.dumps(dict(row, arm=config["label"], host="worker", repeat=0)))
+        groups = summarize(request, rows, aggregate=True)
+        self.assertEqual(0, groups["svm/3"]["delta-error-100"])
+        self.assertEqual(1, groups["all"]["ties-error-100"])
+        self.assertEqual(1, groups["svm"]["pairs"])
+        self.assertNotIn("interval-error-100", groups["all"])
+        request["configs"][1]["ref"] = "a"
+        with self.assertRaises(ValueError):
+            summarize(request, rows)

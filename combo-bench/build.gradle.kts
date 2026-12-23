@@ -97,7 +97,7 @@ if (providers.gradleProperty("klause.local").isPresent) {
 tasks.register<Exec>("prepareVizier") {
     description = "Package the Linux x86-64 CPU reference for mixed BO lab runs"
     dependsOn("installDist")
-    inputs.files("search/prepare-vizier.sh", "search/vizier-linux.lock", "search/categorical.py", "search/vizier_loop.py")
+    inputs.files("search/prepare-vizier.sh", "search/vizier-linux.lock", "search/categorical.py", "search/vizier_loop.py", "search/yahpo.py")
     val wheel = layout.buildDirectory.file("vizier/uv.zip")
     outputs.file(layout.buildDirectory.file("vizier/runtime.tar.gz"))
     doFirst {
@@ -108,4 +108,26 @@ tasks.register<Exec>("prepareVizier") {
         }
     }
     commandLine("bash", "search/prepare-vizier.sh")
+}
+
+tasks.register("prepareRefinement") {
+    description = "Fetch the pinned YAHPO Gym 1.0.2 rbv2 models for mixed BO comparisons"
+    dependsOn("prepareVizier")
+    val manifest = layout.projectDirectory.file("search/yahpo.sha256")
+    val directory = layout.buildDirectory.dir("yahpo")
+    inputs.file(manifest)
+    outputs.dir(directory)
+    doLast {
+        val revision = "e1a472a061fec6df2e090b3c72fe560d858c2062"
+        for (line in manifest.asFile.readLines()) {
+            val (digest, name) = line.split("  ")
+            val target = directory.get().file(name).asFile
+            target.parentFile.mkdirs()
+            URI("https://raw.githubusercontent.com/slds-lmu/yahpo_data/$revision/$name").toURL().openStream().use { src ->
+                target.outputStream().use { dest -> src.copyTo(dest) }
+            }
+            val actual = MessageDigest.getInstance("SHA-256").digest(target.readBytes()).joinToString("") { "%02x".format(it) }
+            check(actual == digest) { "YAHPO checksum mismatch for $name" }
+        }
+    }
 }

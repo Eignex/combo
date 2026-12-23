@@ -350,6 +350,90 @@ candidate. Deltas are candidate minus baseline. Intervals use the 2.5th
 and 97.5th percentiles of 5,000 bootstrap resamples of the paired differences
 within each task and mix. With four screening shifts these are descriptive.
 
+### Refinement and real-world HPO
+
+The [YAHPO campaign](lab/campaigns/search-yahpo.json) uses the
+[YAHPO Gym 1.0.2 models](https://github.com/slds-lmu/yahpo_data/tree/e1a472a061fec6df2e090b3c72fe560d858c2062)
+from the rbv2 collection (Binder, Pfisterer and Bischl, 2020, *Collecting
+Empirical Data About Hyperparameters for Data Driven AutoML*). These are
+surrogate predictions on OpenML classification tasks. No learners are
+trained during a study. Minimize one minus predicted validation accuracy
+at full training fraction and replicate 1. Report the best error and its
+average through the requested horizon, including the shared center. The
+global minimum is unknown. A trial improves on the center when its error
+decreases. Use the same error metric for both designers.
+
+Each study varies the three imputation choices and a fixed set of active
+parameters. All other parameters are fixed or inactive. Map real coordinates
+from [−5, 5] to the published bounds using the ConfigSpace log flags.
+Both designers start at category index zero and the numeric midpoint in
+the transformed space.
+
+| Scenario | Other choices | Real parameters | Fixed settings |
+| --- | --- | --- | --- |
+| Ranger | Unordered factor handling | Sample fraction, mtry power | Gini, 500 trees, minimum node size 5 |
+| SVM | Linear, polynomial, radial | Cost, tolerance | Polynomial degree 3, radial gamma 1 |
+| XGBoost | None | Learning rate, gamma, L2, L1, subsample, minimum child weight, both column sampling fractions | Tree booster, 200 rounds, depth 6 |
+
+The [driver](search/yahpo.py) evaluates the published ONNX graphs directly.
+The preparation task checks model and metadata hashes before use. To run
+a local smoke case after preparing the reference, use the commands below.
+
+```bash
+./gradlew :combo-bench:prepareRefinement
+out=$(mktemp -d)
+tar -xzf combo-bench/build/vizier/runtime.tar.gz -C "$out"
+PYTHONPATH="$out/packages" "$out/runtime/cpython-3.11.17-linux-x86_64-gnu/bin/python3.11" \
+  -B "$out/categorical.py" svm --instance 3 --data combo-bench/build/yahpo \
+  --seeds 9701 --trials 5 --combo-only --output "$out/trajectory.jsonl"
+```
+
+To cross-check the adapter, install the upstream Gym in a separate Python
+3.11 environment. This keeps its ConfigSpace and NumPy versions isolated
+from Vizier. The check compares all three scenarios on eight tasks with
+endpoints and interior points.
+
+```bash
+uv run --python 3.11 --no-project --with yahpo-gym==1.0.2 --with ConfigSpace==0.6.1 \
+  --with numpy==1.26.4 --with onnxruntime==1.22.1 combo-bench/search/check_yahpo.py
+```
+
+With a fetched lab archive and the extracted reference above, the analyzer
+replays every suggestion. The optional aggregate pools complete pairs.
+It omits pooled confidence intervals because several seeds share a dataset.
+Uniform search starts at the same center, with 64 independent draws of
+the remaining trial sequence per task using seeds 10000–10063. Draws use
+the same transformed coordinates and equal probabilities for labels.
+For paired Combo and Vizier traces, `category_delta` and `real_delta`
+sum to the final Combo error minus the final Vizier error. The analyzer
+swaps categorical and real settings between the two best points and
+averages each group's contribution over the two swap orders. These
+extra evaluations are diagnostics and cannot change the incumbents.
+
+```bash
+python="$out/runtime/cpython-3.11.17-linux-x86_64-gnu/bin/python3.11"
+PYTHONPATH="$out/packages" "$python" -B combo-bench/search/mixed_results.py \
+  "$request" "$archive/lab-cases.jsonl" --archive "$archive" --aggregate
+PYTHONPATH="$out/packages" "$python" -B combo-bench/search/yahpo_random.py "$request"
+```
+
+For a paired revision comparison, set `designer` to `combo` and supply
+`baseline` and `candidate` refs in the lab configs. Each arm uses the
+same verified simulator inputs and one JVM per case. Leave `designer`
+unset to pair the production Combo build with Vizier in each case.
+
+Screen the continuous move change on Sphere and Büche–Rastrigin at 50%
+categorical, 100 trials, seeds 9701–9704, and on all three rbv2 slices
+at 50 trials, tasks 3, 31, 37 and 44, seeds 9701–9702. Advance only if
+the mean normalized final gap across both synthetic tasks improves,
+neither function's mean gap or area rises by more than 0.02, and the
+mean final HPO error rises by at most 0.002 with median paired time
+at most 1.15× baseline in each campaign. Apply the same criteria on
+fresh shifts 9801–9810 and OpenML tasks 1067, 1489, 1590 and 40981 with
+seeds 9801–9803. Compare task means alongside aggregate results.
+For the second screen, use fresh synthetic shifts 9705–9708 and rbv2
+seeds 9703–9704 with unchanged thresholds and confirmation sets.
+
 ### Search parameters
 
 | Request parameter | Meaning |
