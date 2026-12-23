@@ -87,7 +87,8 @@ def summarize(request, rows, archive=None):
     expected = {(f"mixed/{task}/{n}/{seed}/{count}", label) for task, n, seed, label in product(
         p["task"].split(","), p["categorical"].split(","), p["seed"].split(","), arms if configs else (None,))}
     paired = defaultdict(dict)
-    hosts = {}
+    attempts = {}
+    inputs = {}
     groups = defaultdict(list)
     for line in rows:
         record = json.loads(line)
@@ -105,8 +106,10 @@ def summarize(request, rows, archive=None):
             raise ValueError(f"Duplicate or invalid measurements in {case}")
         if configs:
             host = record.get("host")
-            if not host or hosts.setdefault(case, host) != host or record.get("repeat") != 0:
-                raise ValueError(f"Unpaired workers or repetitions in {case}")
+            receipt = record["record"].get("labExecution", {}).get("receiptSha256")
+            attempt = host, receipt
+            if not host or not receipt or attempts.setdefault(case, attempt) != attempt or record.get("repeat") != 0:
+                raise ValueError(f"Unpaired worker attempts or repetitions in {case}")
             if metrics["combo.repeats"] or any(not key.startswith("combo.") for key in metrics):
                 raise ValueError(f"Invalid Combo measurements in {case}")
         for arm in (("combo",) if configs else ARMS):
@@ -120,7 +123,16 @@ def summarize(request, rows, archive=None):
                     raise ValueError(f"Invalid regret in {case}")
                 previous = gap
         if archive is not None:
-            trace = archive / "cases" / str(int(record["index"])) / "out/report/trajectory.jsonl"
+            directory = archive / "cases" / str(int(record["index"]))
+            if configs:
+                executed = json.loads((directory / "bench-case.json").read_text())
+                frozen = record["problem"]["benchCase"]
+                digest = frozen["attributes"]["labInputDigest"]
+                if (executed["id"] != case or frozen["id"] != case or executed["parameters"]["recipe"] != RECIPES[label]
+                        or not digest or inputs.setdefault(case, digest) != digest
+                        or executed["attributes"]["labInputDigest"] != digest):
+                    raise ValueError(f"Unexpected executed recipe or inputs for {case}")
+            trace = directory / "out/report/trajectory.jsonl"
             replay(trace, task, int(n), int(seed), count, metrics, RECIPES.get(label))
         if configs:
             paired[case].update({key.replace("combo.", label + ".", 1): v for key, v in metrics.items()})

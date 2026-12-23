@@ -16,6 +16,62 @@ starts from the highest-scoring history guide. Each scan can change a
 label atomically or hold all labels fixed while changing real coordinates.
 Completed assignments are still excluded. The GP and the moves are opt-in.
 
+### Held-out comparison with the original Combo recipe
+
+The combined recipe reduced mean final regret by **83% on Sphere** and
+**72% on Büche–Rastrigin**. It won 19 of 20 pairs at trial 100. Lab job
+20626 used ten new shifts (9601–9610) per function, with ten categorical
+and ten real variables. The only loss was Büche–Rastrigin on shift 9601,
+where the gap rose from 0.1147 to 0.1249.
+
+Gap is the fraction of the initial distance in objective value to the
+known optimum still remaining. Area averages this gap over all trials,
+including the common center. Both columns report means across shifts.
+Time is the median paired ratio of mixed to original total suggestion
+time, including cold compilation and refitting. It excludes process
+startup, objective evaluation and recording observations.
+
+| Task | Categorical | Original gap | Mixed gap | Original area | Mixed area | Mixed wins | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sphere | 50% | 0.4152 | 0.0708 | 0.5241 | 0.2532 | 10/10 | 1.015× |
+| Büche–Rastrigin | 50% | 0.2801 | 0.0785 | 0.4528 | 0.2429 | 9/10 | 1.045× |
+
+The paired mean change in final gap (mixed minus original) was −0.3444
+on Sphere and −0.2016 on Büche–Rastrigin. The respective 95% bootstrap
+intervals were [−0.4125, −0.2777] and [−0.2775, −0.1179]. Median time
+for 99 suggestions rose from 26.35 to 26.83 seconds on Sphere and from
+25.64 to 26.55 seconds on Büche–Rastrigin.
+
+Both kinds of variables improved. Holding the final incumbent's labels
+fixed and setting the real coordinates to their optimum left mean gaps
+of 0.0263 on Sphere and 0.0234 on Büche–Rastrigin. Real coordinates
+accounted for most of the remaining regret on these two functions.
+
+### Screening across categorical shares
+
+Lab job 20623 used the same four shifts (9501–9504) across all six
+settings. Both functions passed the [confirmation criteria](SEARCH.md#compare-mixed-bo-recipes)
+at 50% categorical. All 24 pairs improved at trial 100, but the gains
+could take time. At 75% categorical, mean Büche–Rastrigin gap at trial
+25 rose from 0.2560 to 0.3073. Only the 50% mix had a held-out follow-up.
+
+| Task | Categorical | Original gap | Mixed gap | Original area | Mixed area | Mixed wins | Time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sphere | 25% | 0.4579 | 0.0177 | 0.5611 | 0.1953 | 4/4 | 1.038× |
+| Sphere | 50% | 0.2981 | 0.0459 | 0.4095 | 0.2147 | 4/4 | 1.022× |
+| Sphere | 75% | 0.2266 | 0.0858 | 0.3031 | 0.2141 | 4/4 | 0.981× |
+| Büche–Rastrigin | 25% | 0.1926 | 0.0255 | 0.2679 | 0.1263 | 4/4 | 1.025× |
+| Büche–Rastrigin | 50% | 0.1797 | 0.0289 | 0.2960 | 0.1328 | 4/4 | 1.029× |
+| Büche–Rastrigin | 75% | 0.2453 | 0.0814 | 0.3101 | 0.2426 | 4/4 | 1.034× |
+
+Both jobs ran [the same build](https://github.com/Eignex/combo/commit/5b296ac53a1e007c487d17f29e38ce7a81e74a70)
+with both recipes in each worker attempt. All 44 pairs completed. We
+verified the executed recipes and shared inputs, replayed all 8,712
+suggestions and found no repeated points. Each suggestion used exactly
+448 acquisition scores. An earlier preparation attempt (20618) failed
+because separately packaged runtimes differed. We cancelled the retry
+and retained its cost. It contributed no measurements.
+
 ### Same shifts as the Vizier comparison
 
 These are exploratory results on seeds 9401–9405 from job 20572.
