@@ -221,6 +221,10 @@ internal class GaussianProcessModel private constructor(
         ): GaussianProcessModel {
             validateWeights(input)
             require(config.lengthScales == null || config.lengthScales.size == input.features.cols)
+            val groups = fitting.lengthScaleGroups?.let { labels ->
+                require(labels.size == input.features.cols) { "Expected a length scale group per feature" }
+                labels.indices.groupBy { labels[it] }.values.toList()
+            }
             val data = TrainingData(
                 input.features.copy(),
                 DenseVector.of(input.responses.toDoubleArray()),
@@ -259,7 +263,7 @@ internal class GaussianProcessModel private constructor(
             )
             var best = candidate(initial)
             if (data.features.rows == 0) return best
-            val coordinates = input.features.cols + 1 + if (learnNoise) 1 else 0
+            val coordinates = (groups?.size ?: input.features.cols) + 1 + if (learnNoise) 1 else 0
             val total = config.hyperparameterTrials.toLong() + 1
             val starts = if (fitting.search == GaussianHyperparameterSearch.Multistart) {
                 minOf(fitting.starts.toLong(), total).toInt()
@@ -274,7 +278,7 @@ internal class GaussianProcessModel private constructor(
                 } else {
                     var point = initial
                     repeat(coordinates) { coordinate ->
-                        point = perturb(point, coordinate, random.nextDouble(-ln(4.0), ln(4.0)))
+                        point = perturb(point, coordinate, random.nextDouble(-ln(4.0), ln(4.0)), groups, initial)
                     }
                     candidate(point).also { if (it.logFitScore > best.logFitScore) best = it }
                 }
@@ -283,7 +287,7 @@ internal class GaussianProcessModel private constructor(
                     val coordinate = (trial / 2) % coordinates
                     val cycle = trial / (2 * coordinates)
                     val step = ln(2.0) / (1 + cycle / 2) * if (trial % 2 == 0) -1.0 else 1.0
-                    val proposal = candidate(perturb(origin, coordinate, step))
+                    val proposal = candidate(perturb(origin, coordinate, step, groups, initial))
                     if (proposal.logFitScore > local.logFitScore) local = proposal
                     if (proposal.logFitScore > best.logFitScore) best = proposal
                 }
@@ -307,13 +311,26 @@ internal class GaussianProcessModel private constructor(
             parameters: GaussianProcessParameters,
             coordinate: Int,
             step: Double,
+            groups: List<List<Int>>?,
+            initial: GaussianProcessParameters,
         ): GaussianProcessParameters {
-            val scales = parameters.lengthScales.toMutableList()
-            if (coordinate < scales.size) {
-                scales[coordinate] = exp((ln(scales[coordinate]) + step).coerceIn(ln(1e-4), ln(1e4)))
+            val count = groups?.size ?: parameters.lengthScales.size
+            if (coordinate < count) {
+                val scales = parameters.lengthScales.toMutableList()
+                if (groups == null) {
+                    scales[coordinate] = exp((ln(scales[coordinate]) + step).coerceIn(ln(1e-4), ln(1e4)))
+                } else {
+                    val factor = exp(step)
+                    for (i in groups[coordinate]) {
+                        val center = initial.lengthScales[i]
+                        scales[i] = (scales[i] * factor).coerceIn(
+                            maxOf(Double.MIN_VALUE, center / 4.0), minOf(Double.MAX_VALUE, center * 4.0),
+                        )
+                    }
+                }
                 return parameters.copy(lengthScales = scales)
             }
-            return if (coordinate == scales.size) {
+            return if (coordinate == count) {
                 parameters.copy(
                     signalVariance = exp((ln(parameters.signalVariance) + step).coerceIn(ln(1e-12), ln(1e12))),
                 )

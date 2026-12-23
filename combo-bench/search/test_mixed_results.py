@@ -28,3 +28,27 @@ class MixedResultsTest(unittest.TestCase):
         result = summarize(self.request, rows)["sphere/50%"]
         self.assertEqual(6, result["median_speedup"])
         self.assertEqual(0, result["wins-gap-100"])
+
+    def test_recipe_pairs_are_matched_by_case_and_worker(self):
+        request = json.loads(json.dumps(self.request))
+        request["configs"] = [{"label": "baseline", "param.recipe": "baseline"},
+                              {"label": "candidate", "param.recipe": "mixed"}]
+
+        def revision(seed, arm, host, receipt="same"):
+            candidate = arm == "candidate"
+            row = json.loads(self.row(seed, 1 if candidate else 3, 10, .125 if candidate else .25))
+            result = row["record"]["labBench"]
+            result["metrics"] = [m for m in result["metrics"] if m["name"].startswith("combo.")]
+            row["record"]["labExecution"] = {"receiptSha256": receipt}
+            return json.dumps(dict(row, arm=arm, host=host, repeat=0))
+
+        rows = [revision(1, "candidate", "a"), revision(2, "baseline", "b"),
+                revision(1, "baseline", "a"), revision(2, "candidate", "b")]
+        group = summarize(request, rows)["sphere/50%"]
+        self.assertEqual(3, group["median_speedup"])
+        self.assertEqual(2, group["wins-gap-100"])
+        self.assertEqual((-.125, -.125), group["interval-gap-100"])
+        for invalid in [rows[:-1], rows + rows[:1], rows[:-1] + [revision(2, "candidate", "a")],
+                        rows[:-1] + [revision(2, "candidate", "b", "replacement")]]:
+            with self.assertRaises(ValueError):
+                summarize(request, invalid)

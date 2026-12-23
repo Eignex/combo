@@ -21,8 +21,9 @@ internal fun seededBoxSolver(
     box: List<NumericDomain>,
     seeds: List<Sample>,
     neighbors: Int,
+    categories: List<IntArray> = emptyList(),
 ): LocalSearchSolver {
-    val source = ConfiguredSource(SeededBoxMoves(box, seeds, neighbors))
+    val source = ConfiguredSource(SeededBoxMoves(box, seeds, neighbors, categories))
     return LocalSearchSolver(problem, Cbls(feasibleResampleCap = 5).copy(sources = listOf(source)))
 }
 
@@ -30,6 +31,7 @@ private class SeededBoxMoves(
     private val box: List<NumericDomain>,
     seeds: List<Sample>,
     private val neighbors: Int,
+    private val categories: List<IntArray>,
 ) : MoveSource {
     override val id = MoveSourceId("seeded-box")
     override val phase = Phase.Feasible
@@ -81,7 +83,10 @@ private class SeededBoxMoves(
             }
         }
         repeat(remaining) { index ->
-            if (index % 2 == 0 && peers.isNotEmpty()) {
+            val slot = if (categories.isEmpty()) index % 2 else (index + 2) % 3
+            if (slot == 2) {
+                switchLabel(state, sink)
+            } else if (slot == 0 && peers.isNotEmpty()) {
                 val peer = peers[rng.nextInt(peers.size)]
                 val weight = if (index == 0) 0.5 else rng.nextDouble()
                 fun interpolate(j: Int) = decode(j, current[j] + weight * (peer[j] - current[j]))
@@ -97,5 +102,14 @@ private class SeededBoxMoves(
                 sink.addRealSet(j, decode(j, next))
             }
         }
+    }
+
+    // Change both indicators in one transition. A single flip violates the one-hot relation.
+    private fun switchLabel(state: LocalSearchState, sink: MoveSink) {
+        val ids = categories.random(state.rng)
+        val active = ids.indexOfFirst { state.assignment.boolValue(it) }
+        if (active < 0) return
+        val next = (active + 1 + state.rng.nextInt(ids.size - 1)) % ids.size
+        sink.addCompound(listOf(Move.BoolFlip(ids[active]), Move.BoolFlip(ids[next])))
     }
 }

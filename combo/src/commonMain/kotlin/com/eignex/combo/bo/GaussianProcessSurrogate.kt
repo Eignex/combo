@@ -9,6 +9,22 @@ import com.eignex.util.linalg.DenseMatrix
 import kotlin.random.Random
 
 /**
+ * Fit one length scale for nominal indicators and one for normalized numeric coordinates.
+ * A label change flips two indicators. The initial scales of 3 and 1 give a label change
+ * roughly the distance of a typical change between two uniform numeric values.
+ * Use the same [SearchTransform] as the optimizer and standardize the response.
+ */
+fun SearchTransform.mixedGaussianProcess(): GaussianProcessSurrogate {
+    val indicators = space.coordinates.nominalIndicators.values.flatMap { it.values }.toSet()
+    require(indicators.isNotEmpty() && layout.numRealVars > 0) { "Expected nominal and real variables" }
+    val groups = List(featureSize) { if (it in indicators) 0 else 1 }
+    return GaussianProcessSurrogate(
+        GaussianProcessFitting(lengthScaleGroups = groups),
+        GaussianProcessConfig(lengthScales = groups.map { if (it == 0) 3.0 else 1.0 }),
+    )
+}
+
+/**
  * Exact full-history GP for low-dimensional numeric coordinates. Fits copy inputs and use bounded
  * marginal-likelihood search for covariance parameters. Use SearchTransform and response standardization
  * for numeric BO. Optional fitting policies profile a constant mean, penalize covariance parameters,

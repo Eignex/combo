@@ -249,6 +249,10 @@ Büche–Rastrigin implementations, with the first 5, 10 or 15 parameters
 categorical. The same seed gives the same shift across tasks and mixes.
 The common center has categorical index zero (−5) and continuous value
 zero. Both optimizers minimize cost. Combo fits the negative cost.
+Mixed studies use `SearchTransform.mixedGaussianProcess()` with the standard
+24 tuning trials, EI and 448 acquisition scores. For the original comparison
+using independent feature scales, check out the measured revision linked in
+[the results](SEARCH_RESULTS.md#mixed-bbob-comparison-with-vizier).
 
 Both functions are separable. The continuous optimum equals the shift.
 To obtain the mixed optimum, the driver evaluates all ten levels of each
@@ -296,6 +300,52 @@ the Python environment from the full Vizier comparison.
 "$out/venv/bin/python" combo-bench/search/mixed_results.py "$request" \
   "build/mixed/job-$id/lab-cases.jsonl" --archive "build/mixed/job-$id"
 ```
+
+### Compare mixed BO recipes
+
+Use one build for the two Combo arms so both see the very same packaged
+Python runtime and objectives. Each recipe runs in a fresh JVM on the
+same worker within the paired attempt. The baseline uses the original
+GP and Klause search. The candidate uses grouped GP fitting and mixed
+Klause moves. Both use a shared center and 99 suggestions. Set `REF`
+to a pushed commit with both recipes.
+
+```bash
+mkdir -p build/regret
+jq --arg ref "$REF" '
+  .base.ref=$ref | .name="combo-mixed-regret-screen" |
+  .description="Paired mixed GP/EI comparison at 448 scores" |
+  .configs=[{label:"baseline","param.recipe":"baseline"},
+            {label:"candidate","param.recipe":"mixed"}] |
+  .bench.request.parameters += {categorical:"5,10,15",seed:"9501,9502,9503,9504"}' \
+  combo-bench/lab/campaigns/search-mixed.json > build/regret/screen.json
+jq '.name="combo-mixed-regret-confirm" |
+    .bench.request.parameters += {categorical:"10",seed:([range(9601;9611)]|join(","))}' \
+    build/regret/screen.json > build/regret/confirm.json
+```
+
+Submit the screen first. Confirm the 50% mix on disjoint shifts if mean
+final regret improves for both functions there, neither mean area increases
+by more than 0.02 and median paired suggestion time stays within 1.3 times
+baseline for each function. Reject any invalid or repeated suggestion.
+Keep the other two mixes as checks on generalization. For each campaign
+set `variant` to `screen` or `confirm` and use the Vizier environment above.
+
+```bash
+request="build/regret/$variant.json"
+id=$("$LAB" run "$request" | jq -er .id)
+"$LAB" wait "$id"
+archive="build/regret/job-$id"
+"$LAB" fetch "$id" "$archive"
+"$out/venv/bin/python" combo-bench/search/mixed_results.py "$request" \
+  "$archive/lab-cases.jsonl" --archive "$archive"
+```
+
+The analyzer joins each workload and seed by case id, requires a common
+worker for both arms and checks archived suggestions. Wins favor the
+candidate. Deltas are candidate minus baseline. Intervals use the 2.5th
+and 97.5th percentiles of 5,000 bootstrap resamples of the paired differences
+within each task and mix. With four screening shifts these are descriptive.
 
 ### Search parameters
 

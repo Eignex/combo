@@ -133,13 +133,15 @@ def vizier(options, objective, seed, trials, initial):
 
 def run(args, process, output):
     cache = {} if args.reuse_optimizer else None
-    options = designer_options(args.scores, args.pad, cache, args.task)
+    if not args.combo_only:
+        options = designer_options(args.scores, args.pad, cache, args.task)
     for index, seed in enumerate(args.seeds):
         obj = (Mixed(args.task, seed, args.categorical) if args.task in BBOB
                else Objective(args.task, seed))
         initial = obj.loss(obj.center)
-        arms = {"combo": combo(process, obj, seed, args.trials, initial),
-                "vizier": vizier(options, obj, seed, args.trials, initial)}
+        arms = {"combo": combo(process, obj, seed, args.trials, initial)}
+        if not args.combo_only:
+            arms["vizier"] = vizier(options, obj, seed, args.trials, initial)
         for name in (reversed(arms) if (index + args.vizier_first) % 2 else arms):
             seen = {tuple(obj.center)}
             best = initial
@@ -148,7 +150,8 @@ def run(args, process, output):
                 row = dict(task=args.task, categorical=obj.categorical, minimum=obj.minimum,
                            seed=seed, arm=name, trial=i, initial=initial, x=x, value=value,
                            best=best, ms=ms, repeated=tuple(x) in seen, acquisition_evaluations=scores,
-                           eagle_budget=args.scores, padding=args.pad, reuse_optimizer=args.reuse_optimizer)
+                           recipe=args.combo_only, eagle_budget=None if args.combo_only else args.scores,
+                           padding=args.pad, reuse_optimizer=args.reuse_optimizer)
                 print(json.dumps(row, allow_nan=False), file=output, flush=True)
                 seen.add(tuple(x))
 
@@ -162,6 +165,7 @@ if __name__ == "__main__":
     parser.add_argument("--scores", type=int, default=75000)
     parser.add_argument("--pad", action="store_true")
     parser.add_argument("--vizier-first", action="store_true")
+    parser.add_argument("--combo-only", choices=("baseline", "mixed"), help="Run one Combo recipe without Vizier")
     parser.add_argument("--reuse-optimizer", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--java", default="java")
@@ -176,6 +180,8 @@ if __name__ == "__main__":
     command = [args.java, "-Xmx1g", "-XX:-UsePerfData", "-Xlog:all=warning:stderr",
                "-XX:ActiveProcessorCount=1", "--enable-native-access=ALL-UNNAMED",
                "--add-modules=jdk.incubator.vector", "-cp", args.classpath, "com.eignex.combo.bench.CategoricalLoop"]
+    if args.combo_only == "baseline":
+        command.append("--baseline")
     with args.output.open("x") as output, subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
         try:

@@ -11,6 +11,19 @@ import kotlin.test.assertTrue
 
 class LabAdapterTest {
     @Test
+    fun `mixed recipes keep the same cases and reject malformed switches`() {
+        val p = mapOf("study" to "mixed", "task" to "sphere,bueche", "categorical" to "5,10,15",
+            "seed" to "9401,9402", "trials" to "100")
+        val paired = ComboLabSuite.plan(BenchRequest(p + ("recipe" to "mixed")))
+        assertEquals(12, paired.size)
+        assertEquals(ComboLabSuite.plan(BenchRequest(p)).map { it.id }, paired.map { it.id })
+        assertTrue(paired.all { it.parameters["recipe"] == "mixed" })
+        assertFailsWith<IllegalArgumentException> {
+            ComboLabSuite.plan(BenchRequest(p + ("recipe" to "yes")))
+        }
+    }
+
+    @Test
     fun `planning keeps every arm in each workload seed repetition row`() {
         val cases = ComboLabSuite.plan(BenchRequest(mapOf(
             "workloads" to "quadratic,noisy", "seeds" to "3,11", "repetitions" to "2")))

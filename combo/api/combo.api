@@ -972,6 +972,10 @@ public final class com/eignex/combo/bo/GaussianProcessSurrogate : com/eignex/com
 	public final fun getFitting ()Lcom/eignex/combo/bo/model/GaussianProcessFitting;
 }
 
+public final class com/eignex/combo/bo/GaussianProcessSurrogateKt {
+	public static final fun mixedGaussianProcess (Lcom/eignex/combo/bo/SearchTransform;)Lcom/eignex/combo/bo/GaussianProcessSurrogate;
+}
+
 public final class com/eignex/combo/bo/HistoryData : com/eignex/combo/shared/LearnerData {
 	public final fun getDefinition ()Lcom/eignex/combo/decisions/DecisionSpaceDef;
 	public final fun getHistory ()Lcom/eignex/combo/bo/ObservationHistory;
@@ -1178,8 +1182,8 @@ public final class com/eignex/combo/bo/JointPredictiveMoments {
 }
 
 public final class com/eignex/combo/bo/KlauseAcquisitionOptimizer : com/eignex/combo/bo/AcquisitionOptimizer {
-	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;III)V
-	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIZ)V
+	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getLastAttempts ()I
 	public fun maximize (Lcom/eignex/combo/bo/Acquisition;Lcom/eignex/combo/bo/AcquisitionRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
 }
@@ -1908,15 +1912,17 @@ public final class com/eignex/combo/bo/model/GaussianProcessConfig {
 
 public final class com/eignex/combo/bo/model/GaussianProcessFitting {
 	public fun <init> ()V
-	public fun <init> (Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;I)V
-	public synthetic fun <init> (Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;ILjava/util/List;)V
+	public synthetic fun <init> (Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/eignex/combo/bo/model/GaussianMeanEstimation;
 	public final fun component2 ()Lcom/eignex/combo/bo/model/GaussianProcessRegularization;
 	public final fun component3 ()Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;
 	public final fun component4 ()I
-	public final fun copy (Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;I)Lcom/eignex/combo/bo/model/GaussianProcessFitting;
-	public static synthetic fun copy$default (Lcom/eignex/combo/bo/model/GaussianProcessFitting;Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;IILjava/lang/Object;)Lcom/eignex/combo/bo/model/GaussianProcessFitting;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;ILjava/util/List;)Lcom/eignex/combo/bo/model/GaussianProcessFitting;
+	public static synthetic fun copy$default (Lcom/eignex/combo/bo/model/GaussianProcessFitting;Lcom/eignex/combo/bo/model/GaussianMeanEstimation;Lcom/eignex/combo/bo/model/GaussianProcessRegularization;Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;ILjava/util/List;ILjava/lang/Object;)Lcom/eignex/combo/bo/model/GaussianProcessFitting;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLengthScaleGroups ()Ljava/util/List;
 	public final fun getMeanEstimation ()Lcom/eignex/combo/bo/model/GaussianMeanEstimation;
 	public final fun getRegularization ()Lcom/eignex/combo/bo/model/GaussianProcessRegularization;
 	public final fun getSearch ()Lcom/eignex/combo/bo/model/GaussianHyperparameterSearch;

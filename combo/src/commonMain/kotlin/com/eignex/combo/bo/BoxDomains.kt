@@ -21,8 +21,14 @@ internal fun boxDomains(projection: FeatureEncoder<Vector>): List<NumericDomain>
         space.definition.variables.size != d || space.definition.constraints.isNotEmpty() ||
         space.definition.spaces.isNotEmpty() || space.definition.optionalSpaces.isNotEmpty()
     ) return null
-    return List(d) { id ->
-        val domain = space.numericDomains[handles[id]?.name] ?: return null
+    return projection.linearDomains()
+}
+
+// Call only after checking that the schema is an independent box or product of labels and reals.
+internal fun SearchTransform.linearDomains(): List<NumericDomain>? {
+    val problem = space.problem
+    return List(problem.numRealVars) { id ->
+        val domain = space.numericDomains[space.coordinates.realHandles[id]?.name] ?: return null
         if (domain.scale != Scale.Linear || domain.min >= domain.max ||
             !(domain.max - domain.min).isFinite() ||
             domain.min != problem.realLower[id] || domain.max != problem.realUpper[id]
