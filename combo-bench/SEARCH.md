@@ -287,7 +287,15 @@ done
 The analyzer checks the complete planned set, reports mean normalized
 regret and trajectory average, and computes the median of paired time
 ratios. Compare all three category shares at trial 25. The 50% cases
-also report trial 100.
+also report trial 100. To check the raw trajectories and reproduce the
+error breakdown, fetch the completed job using the command below. Use
+the Python environment from the full Vizier comparison.
+
+```bash
+"$LAB" fetch "$id" "build/mixed/job-$id"
+"$out/venv/bin/python" combo-bench/search/mixed_results.py "$request" \
+  "build/mixed/job-$id/lab-cases.jsonl" --archive "build/mixed/job-$id"
+```
 
 ### Search parameters
 

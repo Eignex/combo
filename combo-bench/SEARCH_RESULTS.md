@@ -1,5 +1,94 @@
 # Classic BO search results
 
+## Mixed BBOB comparison with Vizier
+
+Combo spent less time making suggestions. Vizier achieved lower final
+regret on all ten 100-trial runs. The continuous-box results below do
+not establish comparable sample efficiency on mixed spaces.
+
+The [paired protocol](SEARCH.md#compare-mixed-bbob-spaces-in-the-lab)
+compares [Combo bab4d43](https://github.com/Eignex/combo/commit/bab4d435a8abc55d7416ef873d9e7295b3636b58)
+GP/EI using Klause with Google Vizier 0.1.24 GP-UCB-PE. Lab job 20572
+ran 50% categorical at 100 trials. Job 20573 ran 25% and 75% at 25 trials.
+Both used seeds 9401–9405 and the same two 20D functions. Each pair ran
+sequentially within one Linux x86-64 worker attempt. Even seeds ran
+Vizier first. The same seeds recur across mixes, so these rows are
+correlated. Five shifts per function provide exploratory evidence.
+
+The designers share the center and the number of objective evaluations.
+Combo has a 448-score cap per suggestion. Vizier uses the standard
+75,000-score Eagle budget and power-of-two trial padding. The comparison
+includes differences in GP fitting, acquisition, candidate generation,
+search budget and runtime. It cannot isolate the effect of Klause or
+quantify a change from the previous Combo version.
+
+### Regret at trial 25
+
+The gap is the best observed cost minus the exact mixed-space optimum,
+divided by the initial gap. Area is the average gap through the indicated
+trial, including the center. Lower is better for both. Tables report
+means over five pairs. Wins count lower final gap by seed. The 50% rows
+use the first 25 trials of the longer runs.
+
+| Task | Categorical | Combo gap | Vizier gap | Combo area | Vizier area | Combo wins |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sphere | 25% | 0.6045 | 0.3878 | 0.7261 | 0.6164 | 1/5 |
+| Sphere | 50% | 0.4678 | 0.4530 | 0.5677 | 0.6423 | 3/5 |
+| Sphere | 75% | 0.3469 | 0.3231 | 0.4793 | 0.5693 | 2/5 |
+| Büche–Rastrigin | 25% | 0.6561 | 0.1799 | 0.8033 | 0.5507 | 0/5 |
+| Büche–Rastrigin | 50% | 0.4208 | 0.1258 | 0.7353 | 0.4196 | 0/5 |
+| Büche–Rastrigin | 75% | 0.5478 | 0.3023 | 0.6893 | 0.4861 | 1/5 |
+
+Combo had lower regret in 7 of 30 pairs at trial 25. It took less
+suggestion time in all 30 pairs at their respective horizons. Among
+the 20 studies ending at 25 trials, the median paired speedup was 35.2×.
+All 30 rows completed successfully. We replayed all 2,940 post-center
+suggestions against the objectives and checked the recorded incumbents.
+
+### Regret and time at trial 100
+
+Each study includes one shared center and 99 suggestions. Times are
+median total suggestion seconds across all five seeds, including cold
+compilation and refitting. They exclude simulator time, process startup,
+and recording observations. Speedup is the median of the five paired
+Vizier/Combo time ratios. Neither designer repeated a point.
+
+| Task, 50% categorical | Combo gap | Vizier gap | Combo area | Vizier area | Combo s | Vizier s | Speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sphere | 0.3318 | 0.0603 | 0.4193 | 0.2898 | 26.4 | 1,623.7 | 59.4× |
+| Büche–Rastrigin | 0.2368 | 0.0292 | 0.4311 | 0.1466 | 26.5 | 1,692.9 | 63.6× |
+
+Vizier had both lower final regret and lower area in all ten long pairs.
+On Sphere, Combo won three of five pairs at trial 25 and none by trial
+100. The speed advantage matters most for inexpensive evaluations.
+When trials are expensive, the larger remaining gap matters more.
+
+### Where improvement stalled
+
+These objectives are separable. Setting all continuous variables to
+their optimal values in the final incumbent leaves only the categorical
+part of the gap. The real component is the remainder. For each proposal
+in trials 26–100 we also counted how many categorical coordinates differed
+from its closest earlier trial, ignoring the continuous coordinates.
+The last column reports the mean of this minimum Hamming distance out
+of ten categorical coordinates per trial.
+
+| Task | Designer | Categorical gap | Real gap | Differing coordinates |
+| --- | --- | ---: | ---: | ---: |
+| Sphere | Combo | 0.1514 | 0.1804 | 5.14 |
+| Sphere | Vizier | 0.0389 | 0.0213 | 1.56 |
+| Büche–Rastrigin | Combo | 0.0636 | 0.1731 | 5.07 |
+| Büche–Rastrigin | Vizier | 0.0136 | 0.0155 | 2.05 |
+
+Combo spent all 448 acquisition scores in every long suggestion. It never
+reused a previous categorical assignment in trials 26–100. Vizier did so
+69 times across those 750 proposals, while changing real coordinates.
+Both parts of the final gap were larger for Combo. A useful next test
+would hold the fitted acquisition fixed and compare candidates obtained
+by refining real variables around good categorical assignments with
+the current mixed search. These traces alone cannot distinguish the
+effects of the acquisition landscape from the search policy.
+
 ## Categorical simulations from the Vizier paper
 
 The [categorical runner](SEARCH.md#compare-categorical-simulators-from-the-vizier-paper)
