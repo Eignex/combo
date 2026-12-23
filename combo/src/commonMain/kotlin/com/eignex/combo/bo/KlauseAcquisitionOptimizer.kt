@@ -90,9 +90,17 @@ class KlauseAcquisitionOptimizer(
                 supportsBox(request, bounds)
         }
         val objective = AcquisitionObjective(projection, acquisition, request, validator, box, batchSize, evaluations)
+        // Reserve half for generation and refinement. Initialization-only recommendations
+        // prioritize eligible observations but still leave a slot for a new witness.
+        val historyLimit = when {
+            request.excluded.isNotEmpty() -> evaluations / 2
+            localSteps == 0 && maxAttempts == 0 -> evaluations
+            localSteps == 0 -> maxOf(1, evaluations - 1)
+            else -> (evaluations + 1) / 2
+        }
         val anchors = request.anchors.asSequence().filter {
             box != null || (validator.valid(it) && space.matches(it, request.context))
-        }.take(if (request.excluded.isEmpty()) evaluations else evaluations / 2).toList()
+        }.take(historyLimit).toList()
         val generated = initialize(request, random, anchors, box)
         val seeds = anchors + generated.witnesses
         val ranked = objective.rank(seeds, if (tieBreak == AcquisitionTieBreak.Random) random else null)

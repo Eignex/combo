@@ -142,6 +142,40 @@ class KlauseAcquisitionOptimizerTest {
     }
 
     @Test
+    fun `eligible history leaves budget for generated starts and endpoint refinement`() {
+        // The first eight generated starts are interior, so only refinement can reach 1.0.
+        val search = KlauseAcquisitionOptimizer(SearchTransform(box()), candidateCount = 8, evaluations = 448)
+        val history = List(500) { point(it / 1000.0) }
+        val rows = mutableListOf<Double>()
+        val result = search.maximize(
+            PointwiseAcquisition { x ->
+                repeat(x.rows) { rows.add(x[it, 0]) }
+                linear.evaluate(x)
+            },
+            AcquisitionRequest(Context.Empty, emptyList(), history),
+            Random(7),
+        )
+        assertTrue(Random(7).nextDouble() in rows)
+        assertEquals(1.0, assertNotNull(result.sample).sample.reals.single())
+        assertEquals(rows.distinct().size, result.evaluations)
+        assertTrue(result.evaluations <= 448)
+    }
+
+    @Test
+    fun `initialization alone reserves a generated start only when enabled`() {
+        val projection = SearchTransform(box())
+        val request = AcquisitionRequest(Context.Empty, emptyList(), listOf(point(0.0), point(0.1)))
+        fun best(attempts: Int): Double {
+            val search = KlauseAcquisitionOptimizer(projection, maxAttempts = attempts, localSteps = 0, evaluations = 2)
+            val result = search.maximize(linear, request, Random(7))
+            assertEquals(2, result.evaluations)
+            return assertNotNull(result.sample).sample.reals.single()
+        }
+        assertEquals(0.1, best(0))
+        assertEquals(Random(7).nextDouble(), best(1))
+    }
+
+    @Test
     fun `batch packing preserves seeded candidates and exact work at arbitrary bounds`() {
         val transform = SearchTransform(box(-7.3, 4.1))
         fun run(width: Int): Pair<DecisionSample, List<Double>> {
