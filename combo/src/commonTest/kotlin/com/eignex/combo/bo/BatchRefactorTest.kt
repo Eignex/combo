@@ -28,7 +28,7 @@ class BatchRefactorTest {
         ),
     )
 
-    private fun search(projection: SearchTransform) = LocalAndRandomSearch(
+    private fun search(projection: SearchTransform) = KlauseAcquisitionOptimizer(
         projection,
         WitnessSearch { request, _ ->
             val points = (1..6).map { point(it / 8.0).sample }.filter { it !in request.exclude }

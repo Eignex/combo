@@ -30,9 +30,14 @@ def config():
     return es.EagleStrategyConfig(**kwargs)
 
 
-def posterior(d):
+def posterior(d, report=None):
     samples = Path(__file__).resolve().parents[1] / "src/main/resources/search-pilot.txt"
-    x = np.loadtxt(samples).flatten()[:32 * d].reshape(32, d)
+    if d <= 32:
+        x = np.loadtxt(samples).flatten()[:32 * d].reshape(32, d)
+    else:
+        x = np.loadtxt(report / "initial.csv", delimiter=";")
+        if x.shape != (32, d) or not np.all((0 <= x) & (x <= 1)):
+            raise ValueError("Invalid wide pilot design")
     y = -np.mean((x - np.linspace(0.17, 0.83, d)) ** 2, axis=1)
     y = (y - y.mean()) / y.std()
     distance = np.sum((x[:, None, :] - x[None, :, :]) ** 2, axis=-1)
@@ -63,21 +68,25 @@ def verify(report, d, params):
                 np.testing.assert_allclose(ucb(pt, *params), float(row["value"]), atol=1e-7, rtol=0)
 
 
-def replay(args):
-    d = args.dimensions
-    params = posterior(d)
-    verify(args.report, d, params)
+def strategy(d, budget):
     problem = vz.ProblemStatement()
     for i in range(d):
         problem.search_space.root.add_float_param(f"x{i}", 0.0, 1.0)
     converter = converters.TrialToModelInputConverter.from_problem(problem, scale=True, max_discrete_indices=0)
+    if budget <= 0 or budget % 25:
+        raise ValueError("Eagle reference budgets must be positive multiples of 25")
+    return vb.VectorizedOptimizerFactory(
+        strategy_factory=es.VectorizedEagleStrategyFactory(eagle_config=config()),
+        max_evaluations=budget, suggestion_batch_size=25)(converter)
+
+
+def replay(args):
+    d = args.dimensions
+    params = posterior(d, args.report)
+    verify(args.report, d, params)
     print("dimensions,seed,rows,ms,score")
     for budget in args.budgets:
-        if budget <= 0 or budget % 25:
-            raise ValueError("Eagle reference budgets must be positive multiples of 25")
-        optimizer = vb.VectorizedOptimizerFactory(
-            strategy_factory=es.VectorizedEagleStrategyFactory(eagle_config=config()),
-            max_evaluations=budget, suggestion_batch_size=25)(converter)
+        optimizer = strategy(d, budget)
 
         @jax.jit
         def run(key, x, alpha, inverse):
@@ -100,7 +109,7 @@ def replay(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
-    parser.add_argument("dimensions", type=int, choices=(2, 8, 16, 32))
+    parser.add_argument("dimensions", type=int, choices=(2, 8, 16, 32, 64, 128, 256))
     parser.add_argument("--budgets", nargs="+", type=int, default=[450, 75000])
     parser.add_argument("--seeds", type=int, default=7)
     replay(parser.parse_args())

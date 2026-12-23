@@ -156,7 +156,7 @@ class SearchTransformTest {
                     ),
                 )
             }
-            val search = LocalAndRandomSearch(
+            val search = KlauseAcquisitionOptimizer(
                 projection,
                 WitnessSearch { _, _ -> WitnessBatch(seeds, WitnessTermination.CountReached) },
                 localSteps = 0,

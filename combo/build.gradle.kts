@@ -31,11 +31,11 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector")
 }
 
-val klausePin = "0.0.1-ci.50911794281.1-20261221.221443-1"
+val klausePin = "0.0.1-ci.51118310283.1-20261222.170727-1"
 val kumulantPin = "0.3.4-ci.50798346679.1-20261221.121605-1"
 val koblasPin = "0.1.1-ci.50914168608.1-20261221.222653-1"
 val skemaPin = "0.4.1-ci.50741204791.1-20261221.061428-1"
-val utilPin = "0.0.1-ci.50897840674.1-20261221.210053-1"
+val utilPin = "0.0.1-ci.51061822401.1-20261222.125446-1"
 val kpermutePin = "1.3.1-ci.50740500129.1-20261221.061009-1"
 
 // Match Klause's default test targets; releases include both ARM64 compute hosts.
@@ -122,3 +122,19 @@ tasks.register<JavaExec>("benchmarkCovariance") {
     javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
     jvmArgs("--enable-native-access=ALL-UNNAMED", "--add-modules=jdk.incubator.vector", "-Xbatch", "-XX:ActiveProcessorCount=1")
 }
+
+// Compile historical comparison arms against internal helpers without shipping them in Combo.
+val jvmCompilations = kotlin.targets.getByName("jvm").compilations
+val searchReference = jvmCompilations.create("searchReference") {
+    associateWith(jvmCompilations.getByName("main"))
+    defaultSourceSet.kotlin.srcDir(rootProject.file("combo-bench/src/reference/kotlin"))
+}
+val searchReferenceJar = tasks.register<Jar>("searchReferenceJar") {
+    archiveClassifier.set("search-reference")
+    from(searchReference.output.allOutputs)
+}
+val searchReferenceElements = configurations.create("searchReferenceElements") {
+    isCanBeResolved = false
+    isCanBeConsumed = true
+}
+artifacts.add(searchReferenceElements.name, searchReferenceJar)

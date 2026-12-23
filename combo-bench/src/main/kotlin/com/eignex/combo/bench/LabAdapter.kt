@@ -4,8 +4,7 @@ import com.eignex.combo.bo.BayesianOptimizer
 import com.eignex.combo.bo.ForestSurrogate
 import com.eignex.combo.bo.GaussianProcessSurrogate
 import com.eignex.combo.bo.LatinHypercubeInitialDesign
-import com.eignex.combo.bo.LocalAndRandomSearch
-import com.eignex.combo.bo.LocalSearchPolicy
+import com.eignex.combo.bo.KlauseAcquisitionOptimizer
 import com.eignex.combo.bo.ObservationNoise
 import com.eignex.combo.bo.OutcomeSpec
 import com.eignex.combo.bo.RepeatPolicy
@@ -42,6 +41,7 @@ internal object ComboLabSuite : BenchSuite {
     override fun describe() = BenchDescriptor("combo-bench", "Paired Bayesian optimization and contextual bandits with evaluation traces")
 
     override fun plan(request: BenchRequest): List<BenchCase> {
+        if (request.parameters["study"] == "mixed") return MixedBench.plan(request)
         if (request.parameters["study"] == "search") return SearchBench.plan(request)
         if ("study" in request.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.plan(request)
         val p = request.parameters
@@ -81,6 +81,7 @@ internal object ComboLabSuite : BenchSuite {
             ?: throw IllegalArgumentException("$key must be a positive integer")
 
     override fun run(case: BenchCase, context: BenchContext): BenchResult {
+        if (case.parameters["study"] == "mixed") return MixedBench.run(case, context)
         if (case.parameters["study"] == "search") return SearchBench.run(case, context)
         if ("study" in case.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.run(case, context)
         val p = case.parameters
@@ -122,9 +123,9 @@ internal object ComboLabSuite : BenchSuite {
                 randomSeed = seed,
                 initialDesign = LatinHypercubeInitialDesign(problem.space, budget, seed = seed,
                     probability = if (algorithm == "random") 1.0 else 0.2),
-                acquisitionOptimizer = LocalAndRandomSearch(projection,
+                acquisitionOptimizer = KlauseAcquisitionOptimizer(projection,
                     HybridDescentSession.klause(problem.space, candidateBatchSize = 64, poolCapacity = 256),
-                    candidateCount = 64, localSteps = 4, neighbors = 8, localPolicy = LocalSearchPolicy(starts = 4)),
+                    candidateCount = 64, localSteps = 4, neighbors = 8, starts = 4),
                 repeatPolicy = RepeatPolicy.Never,
             )
             var best = Double.POSITIVE_INFINITY

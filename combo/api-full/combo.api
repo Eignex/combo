@@ -708,23 +708,6 @@ public final class com/eignex/combo/bo/BenchmarkResult {
 	public final fun getSimpleRegret ()Lcom/eignex/util/linalg/Vector;
 }
 
-public final class com/eignex/combo/bo/BoxAcquisitionOptimizer : com/eignex/combo/bo/AcquisitionOptimizer {
-	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/bo/BoxSearchStrategy;IIILcom/eignex/combo/bo/AcquisitionOptimizer;)V
-	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/bo/BoxSearchStrategy;IIILcom/eignex/combo/bo/AcquisitionOptimizer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getLastAttempts ()I
-	public final fun getLastFallbackReason ()Ljava/lang/String;
-	public fun maximize (Lcom/eignex/combo/bo/Acquisition;Lcom/eignex/combo/bo/AcquisitionRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
-}
-
-public final class com/eignex/combo/bo/BoxSearchStrategy : java/lang/Enum {
-	public static final field Multistart Lcom/eignex/combo/bo/BoxSearchStrategy;
-	public static final field Population Lcom/eignex/combo/bo/BoxSearchStrategy;
-	public static final field Uniform Lcom/eignex/combo/bo/BoxSearchStrategy;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/eignex/combo/bo/BoxSearchStrategy;
-	public static fun values ()[Lcom/eignex/combo/bo/BoxSearchStrategy;
-}
-
 public final class com/eignex/combo/bo/CandidateSelection {
 	public fun <init> (Lcom/eignex/combo/decisions/BanditSample;Lcom/eignex/combo/shared/WitnessTermination;I)V
 	public final fun getEvaluations ()I
@@ -925,12 +908,12 @@ public final class com/eignex/combo/bo/ForestAcquisition : java/lang/Enum {
 
 public final class com/eignex/combo/bo/ForestOptimizerConfig {
 	public fun <init> ()V
-	public fun <init> (Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;Lcom/eignex/combo/bo/LocalSearchPolicy;Lcom/eignex/combo/bo/ForestUncertainty;)V
-	public synthetic fun <init> (Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;Lcom/eignex/combo/bo/LocalSearchPolicy;Lcom/eignex/combo/bo/ForestUncertainty;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;ILcom/eignex/combo/bo/ForestUncertainty;)V
+	public synthetic fun <init> (Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;ILcom/eignex/combo/bo/ForestUncertainty;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/eignex/combo/bo/model/BatchForestConfig;
 	public final fun component10 ()Lcom/eignex/combo/bo/RepeatPolicy;
 	public final fun component11 ()Lcom/eignex/combo/bo/AcquisitionTieBreak;
-	public final fun component12 ()Lcom/eignex/combo/bo/LocalSearchPolicy;
+	public final fun component12 ()I
 	public final fun component13 ()Lcom/eignex/combo/bo/ForestUncertainty;
 	public final fun component2 ()Lcom/eignex/combo/bo/ForestAcquisition;
 	public final fun component3 ()I
@@ -940,20 +923,20 @@ public final class com/eignex/combo/bo/ForestOptimizerConfig {
 	public final fun component7 ()I
 	public final fun component8 ()I
 	public final fun component9 ()I
-	public final fun copy (Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;Lcom/eignex/combo/bo/LocalSearchPolicy;Lcom/eignex/combo/bo/ForestUncertainty;)Lcom/eignex/combo/bo/ForestOptimizerConfig;
-	public static synthetic fun copy$default (Lcom/eignex/combo/bo/ForestOptimizerConfig;Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;Lcom/eignex/combo/bo/LocalSearchPolicy;Lcom/eignex/combo/bo/ForestUncertainty;ILjava/lang/Object;)Lcom/eignex/combo/bo/ForestOptimizerConfig;
+	public final fun copy (Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;ILcom/eignex/combo/bo/ForestUncertainty;)Lcom/eignex/combo/bo/ForestOptimizerConfig;
+	public static synthetic fun copy$default (Lcom/eignex/combo/bo/ForestOptimizerConfig;Lcom/eignex/combo/bo/model/BatchForestConfig;Lcom/eignex/combo/bo/ForestAcquisition;IDDIIIILcom/eignex/combo/bo/RepeatPolicy;Lcom/eignex/combo/bo/AcquisitionTieBreak;ILcom/eignex/combo/bo/ForestUncertainty;ILjava/lang/Object;)Lcom/eignex/combo/bo/ForestOptimizerConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAcquisition ()Lcom/eignex/combo/bo/ForestAcquisition;
 	public final fun getCandidateCount ()I
 	public final fun getForest ()Lcom/eignex/combo/bo/model/BatchForestConfig;
 	public final fun getImprovementMargin ()D
 	public final fun getInitialRandomObservations ()I
-	public final fun getLocalSearch ()Lcom/eignex/combo/bo/LocalSearchPolicy;
 	public final fun getLocalSteps ()I
 	public final fun getMaxWitnessAttempts ()I
 	public final fun getNeighbors ()I
 	public final fun getRandomExploration ()D
 	public final fun getRepeatPolicy ()Lcom/eignex/combo/bo/RepeatPolicy;
+	public final fun getStarts ()I
 	public final fun getTieBreak ()Lcom/eignex/combo/bo/AcquisitionTieBreak;
 	public final fun getUncertainty ()Lcom/eignex/combo/bo/ForestUncertainty;
 	public fun hashCode ()I
@@ -1194,6 +1177,13 @@ public final class com/eignex/combo/bo/JointPredictiveMoments {
 	public final fun getMeans ()Lcom/eignex/util/linalg/Vector;
 }
 
+public final class com/eignex/combo/bo/KlauseAcquisitionOptimizer : com/eignex/combo/bo/AcquisitionOptimizer {
+	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;III)V
+	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getLastAttempts ()I
+	public fun maximize (Lcom/eignex/combo/bo/Acquisition;Lcom/eignex/combo/bo/AcquisitionRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
+}
+
 public final class com/eignex/combo/bo/LatinHypercubeInitialDesign : com/eignex/combo/bo/InitialDesign {
 	public fun <init> (Lcom/eignex/combo/decisions/CompiledDecisionSpace;IIDDILcom/eignex/combo/shared/WitnessSearch;D)V
 	public synthetic fun <init> (Lcom/eignex/combo/decisions/CompiledDecisionSpace;IIDDILcom/eignex/combo/shared/WitnessSearch;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1208,20 +1198,6 @@ public final class com/eignex/combo/bo/LatinHypercubeInitialDesign : com/eignex/
 	public final fun getSpace ()Lcom/eignex/combo/decisions/CompiledDecisionSpace;
 	public final fun getWitnesses ()Lcom/eignex/combo/shared/WitnessSearch;
 	public fun sample (Lcom/eignex/combo/bo/InitialDesignRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
-}
-
-public final class com/eignex/combo/bo/LocalAndRandomSearch : com/eignex/combo/bo/AcquisitionOptimizer {
-	public fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;Lcom/eignex/combo/bo/LocalSearchPolicy;)V
-	public synthetic fun <init> (Lcom/eignex/combo/decisions/FeatureEncoder;Lcom/eignex/combo/shared/WitnessSearch;IIIILcom/eignex/combo/bo/AcquisitionTieBreak;Lcom/eignex/combo/bo/LocalSearchPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getCandidateCount ()I
-	public final fun getLocalPolicy ()Lcom/eignex/combo/bo/LocalSearchPolicy;
-	public final fun getLocalSteps ()I
-	public final fun getMaxAttempts ()I
-	public final fun getNeighbors ()I
-	public final fun getProjection ()Lcom/eignex/combo/decisions/FeatureEncoder;
-	public final fun getTieBreak ()Lcom/eignex/combo/bo/AcquisitionTieBreak;
-	public final fun getWitnesses ()Lcom/eignex/combo/shared/WitnessSearch;
-	public fun maximize (Lcom/eignex/combo/bo/Acquisition;Lcom/eignex/combo/bo/AcquisitionRequest;Lkotlin/random/Random;)Lcom/eignex/combo/bo/CandidateSelection;
 }
 
 public final class com/eignex/combo/bo/LocalSearchPolicy {

@@ -31,14 +31,25 @@ def verify_case(report, case, metrics):
     p = case["parameters"]
     if p["phase"] != "loop":
         raise ValueError("This audit expects study traces")
+    initial = report / "initial.csv"
+    history = []
+    if initial.exists():
+        history = [tuple(map(float, line.split(";"))) for line in initial.read_text().splitlines()]
+        if len(history) != int(p["history"]) or any(
+                len(x) != int(p["dimensions"]) or not all(0 <= v <= 1 for v in x) for x in history):
+            raise ValueError(f"Bad initial design for {case['id']}")
+    elif "seeded" in p["arms"].split(","):
+        raise ValueError(f"Missing initial design for {case['id']}")
+    baseline = min((latent(p["workloads"], x) for x in history), default=math.inf)
     for arm in p["arms"].split(","):
-        seen = set()
+        seen = set(history)
         duplicates = 0
         with (report / f"{arm}.csv").open() as stream:
             rows = list(csv.DictReader(stream))
         if len(rows) != int(p["budget"]):
             raise ValueError(f"{case['id']}/{arm} has an incomplete trace")
-        best = math.inf
+        best = baseline
+        area = 0.0
         for step, row in enumerate(rows, 1):
             point = tuple(map(float, row["coordinates"].split(";")))
             if (len(point) != int(p["dimensions"]) or not all(0 <= x <= 1 for x in point)
@@ -50,10 +61,15 @@ def verify_case(report, case, metrics):
             best = float(row["best"])
             if (not math.isclose(loss, float(row["value"]), abs_tol=1e-12)
                     or not 0 <= best <= loss + 1e-12
-                    or step > 1 and not math.isclose(best, expected, abs_tol=1e-12)):
+                    or (history or step > 1) and not math.isclose(best, expected, abs_tol=1e-12)):
                 raise ValueError(f"Bad loss or incumbent at {case['id']}/{arm}/{step}")
+            area += best / max(baseline, 1e-9)
+            if step in (25, 50, 100) and best != metrics[f"{arm}.regret-{step}"]:
+                raise ValueError(f"Wrong regret at {case['id']}/{arm}/{step}")
             duplicates += int(point in seen)
             seen.add(point)
+        if history and not math.isclose(area / len(rows), metrics[f"{arm}.area"], abs_tol=1e-12):
+            raise ValueError(f"Wrong normalized area for {case['id']}/{arm}")
         if best != metrics[f"{arm}.regret"] or int(rows[-1]["scored"]) != metrics[f"{arm}.evaluations"]:
             raise ValueError(f"Trace disagrees with final metrics in {case['id']}/{arm}")
         yield arm, len(rows), duplicates

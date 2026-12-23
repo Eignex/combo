@@ -372,7 +372,7 @@ class GaussianProcessSurrogateTest {
         val optimizer = BayesianOptimizer(
             SearchTransform(space),
             GaussianProcessSurrogate(fixed),
-            acquisitionOptimizer = LocalAndRandomSearch(
+            acquisitionOptimizer = KlauseAcquisitionOptimizer(
                 SearchTransform(space),
                 com.eignex.combo.shared.WitnessSearch { request, _ ->
                     val points = (1..6).map { continuousPoint(doubleArrayOf(it / 10.0)).sample }

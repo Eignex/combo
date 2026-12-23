@@ -14,7 +14,7 @@ class NoisyRecommendationTest {
             SearchTransform(problem.space),
             GaussianProcessSurrogate(GaussianProcessConfig(hyperparameterTrials = 0)),
             randomSeed = 17,
-            acquisitionOptimizer = LocalAndRandomSearch(
+            acquisitionOptimizer = KlauseAcquisitionOptimizer(
                 SearchTransform(problem.space),
                 noisyWitnesses(),
                 candidateCount = 4,
@@ -30,7 +30,12 @@ class NoisyRecommendationTest {
         val first = inspected.recommendOrThrow()
         val second = inspected.recommendOrThrow()
         inspected.recommendOrThrow(
-            LocalAndRandomSearch(SearchTransform(problem.space), noisyWitnesses(), candidateCount = 8, localSteps = 0),
+            KlauseAcquisitionOptimizer(
+                SearchTransform(problem.space),
+                noisyWitnesses(),
+                candidateCount = 8,
+                localSteps = 0,
+            ),
         )
 
         assertEquals(first.sample.assignmentKey(), second.sample.assignmentKey())

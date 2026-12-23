@@ -34,10 +34,7 @@ internal fun directCovariance(
             val scale = parameters.lengthScales[column]
             val x = right[j, column]
             val offset = left.offset + column * left.leadingDimension
-            for (i in first until left.rows) {
-                val distance = (left.values[offset + i] - x) / scale
-                values[start + i] += distance * distance
-            }
+            accumulateSquares(left.values, offset + first, x, scale, values, start + first, left.rows - first)
         }
         if (symmetric) values[start + j] = parameters.signalVariance
         for (i in first until left.rows) {
@@ -49,6 +46,31 @@ internal fun directCovariance(
         }
     }
     return result
+}
+
+// Keep the inner loop on primitive arrays. A normal power of two has an exact reciprocal,
+// so replacing division by multiplication in that case preserves every rounded distance.
+private fun accumulateSquares(
+    points: DoubleArray,
+    offset: Int,
+    x: Double,
+    scale: Double,
+    sums: DoubleArray,
+    start: Int,
+    count: Int,
+) {
+    if (scale.toBits() and 0x000f_ffff_ffff_ffffL == 0L) {
+        val inverse = 1.0 / scale
+        for (i in 0 until count) {
+            val distance = (points[offset + i] - x) * inverse
+            sums[start + i] += distance * distance
+        }
+    } else {
+        for (i in 0 until count) {
+            val distance = (points[offset + i] - x) / scale
+            sums[start + i] += distance * distance
+        }
+    }
 }
 
 internal fun kernelValue(square: Double, kernel: GaussianKernel, variance: Double): Double {

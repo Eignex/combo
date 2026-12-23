@@ -73,9 +73,15 @@ class BoComponentsTest {
             )
         }
         val request = AcquisitionRequest(Context.Empty, emptyList(), emptyList())
-        val initial = LocalAndRandomSearch(projection, onlyZero, candidateCount = 1, localSteps = 0)
+        val initial = KlauseAcquisitionOptimizer(projection, onlyZero, candidateCount = 1, localSteps = 0)
             .maximize(objective, request, Random(7))
-        val refined = LocalAndRandomSearch(projection, onlyZero, candidateCount = 1, localSteps = 2, neighbors = 2)
+        val refined = KlauseAcquisitionOptimizer(
+            projection,
+            onlyZero,
+            candidateCount = 1,
+            localSteps = 2,
+            neighbors = 2,
+        )
             .maximize(objective, request, Random(7))
         assertEquals(0.0, initial.sample!!.sample.reals[0])
         assertTrue(refined.sample!!.sample.reals[0] > 0.0)
@@ -97,7 +103,7 @@ class BoComponentsTest {
         val backend = WitnessSearch { _, _ ->
             WitnessBatch(listOf(point(1.0).sample, point(0.0).sample), WitnessTermination.CountReached)
         }
-        val selected = LocalAndRandomSearch(encoder, backend, candidateCount = 2, localSteps = 0)
+        val selected = KlauseAcquisitionOptimizer(encoder, backend, candidateCount = 2, localSteps = 0)
             .maximize(
                 Acquisition { rows -> DenseVector.of(DoubleArray(rows.rows) { rows[it, 0] }) },
                 AcquisitionRequest(Context.Empty, emptyList(), emptyList()),
@@ -125,14 +131,20 @@ class BoComponentsTest {
             exactReals = listOf(BigFraction.ofDouble(0.3)!!),
         )
         val backend = WitnessSearch { _, _ -> WitnessBatch(listOf(anchor), WitnessTermination.CountReached) }
-        val selected = LocalAndRandomSearch(projection, backend, candidateCount = 1, localSteps = 1, neighbors = 2)
+        val selected = KlauseAcquisitionOptimizer(
+            projection,
+            backend,
+            candidateCount = 1,
+            localSteps = 1,
+            neighbors = 2,
+        )
             .maximize(
                 Acquisition { x -> DenseVector.of(DoubleArray(x.rows) { x[it, 1] }) },
                 AcquisitionRequest(ctx, emptyList(), emptyList()),
                 Random(4),
             )
         assertTrue(space.matches(selected.sample!!.sample, space.assumptionsFor(ctx)))
-        assertTrue(selected.sample!!.float(model.value, space) in 0.3..0.4)
+        assertTrue(selected.sample.float(model.value, space) in 0.3..0.4)
     }
 
     private class Coupled : DecisionSpace() {
@@ -153,7 +165,7 @@ class BoComponentsTest {
         )
         val seeds = listOf(vertex(0.0, 1.0), vertex(1.0, 0.0))
         val backend = WitnessSearch { _, _ -> WitnessBatch(seeds, WitnessTermination.CountReached) }
-        val selected = LocalAndRandomSearch(
+        val selected = KlauseAcquisitionOptimizer(
             SearchTransform(space),
             backend,
             candidateCount = 2,

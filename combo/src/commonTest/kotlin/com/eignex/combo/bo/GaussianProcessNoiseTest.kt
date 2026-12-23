@@ -170,7 +170,7 @@ class GaussianProcessNoiseTest {
         val optimizer = BayesianOptimizer(
             projection,
             GaussianProcessSurrogate(GaussianProcessConfig(learnNoise = true, hyperparameterTrials = 8)),
-            acquisitionOptimizer = LocalAndRandomSearch(projection, backend, candidateCount = 8, localSteps = 0),
+            acquisitionOptimizer = KlauseAcquisitionOptimizer(projection, backend, candidateCount = 8, localSteps = 0),
             initialDesign = RandomInitialDesign(0, 0.0),
             batchPolicy = SequentialBatchPolicy(FantasyPolicy.PosteriorMean),
             outcome = OutcomeSpec(standardize = true, noise = ObservationNoise.Noisy),

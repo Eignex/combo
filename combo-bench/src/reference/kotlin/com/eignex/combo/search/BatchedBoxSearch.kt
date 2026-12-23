@@ -22,7 +22,7 @@ private class Member(val point: BoxPoint, val units: DoubleArray) {
  * Decoded coordinates define identity, including on narrow floating-point intervals.
  * No feasibility proofs or objective bounds are inferred from the scores.
  */
-internal class BatchedBoxSearch(
+class BatchedBoxSearch(
     private val dimensions: Int,
     private val decode: AxisMap,
     private val encode: AxisMap,
@@ -31,17 +31,32 @@ internal class BatchedBoxSearch(
     private val budget: Int,
     private val batchSize: Int,
 ) {
+    /** Convert a single coordinate between source and unit space. */
     fun interface AxisMap {
+        /** Map [value] using the domain of [axis]. */
         operator fun invoke(axis: Int, value: Double): Double
     }
 
-    enum class Method { Uniform, Multistart, Population }
+    /** Historical benchmark strategy. */
+    enum class Method {
+        /** Draw independent uniform points. */
+        Uniform,
 
+        /** Refine several ranked starting points. */
+        Multistart,
+
+        /** Evolve a population of ranked candidates. */
+        Population,
+    }
+
+    /** Number of distinct source points admitted for evaluation. */
     val evaluations get() = seen.size
     private val seen = mutableMapOf<BoxPoint, Member>()
     private val history = mutableListOf<Member>()
     private val pending = mutableListOf<Member>()
     private val remaining get() = budget - seen.size
+
+    /** Number of proposals including repeated points and anchors. */
     var attempts = 0
         private set
 
@@ -76,12 +91,10 @@ internal class BatchedBoxSearch(
         pending.clear()
     }
 
-    fun search(strategy: Method, populationSize: Int, anchors: Sequence<DoubleArray>) {
-        // Reserve room for fresh proposals even when all observations are excluded.
-        for (anchor in anchors.take(budget / 2)) offer(anchor.copyOf())
-        val initial = minOf(remaining, if (strategy == Method.Population) populationSize else 64)
+    private fun initialize(count: Int, corners: Boolean) {
+        val initial = minOf(remaining, count)
         repeat(initial) {
-            val units = if (strategy != Method.Uniform && random.nextInt(4) == 0) {
+            val units = if (corners && random.nextInt(4) == 0) {
                 DoubleArray(dimensions) { if (random.nextBoolean()) 1.0 else 0.0 }
             } else {
                 uniform()
@@ -89,6 +102,13 @@ internal class BatchedBoxSearch(
             propose(units)
         }
         score()
+    }
+
+    /** Score the supplied anchors and spend the remaining budget using [strategy]. */
+    fun search(strategy: Method, populationSize: Int, anchors: Sequence<DoubleArray>) {
+        // Reserve room for fresh proposals even when all observations are excluded.
+        for (anchor in anchors.take(budget / 2)) offer(anchor.copyOf())
+        initialize(if (strategy == Method.Population) populationSize else 64, strategy != Method.Uniform)
         val ranked = history.shuffled(random).sortedByDescending { it.score }
         val walks = ranked.take(if (strategy == Method.Population) populationSize else 4).map { Walk(it) }
         // Tiny intervals may have fewer representable values than the score budget.

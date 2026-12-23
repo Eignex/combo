@@ -4,6 +4,7 @@ import com.eignex.combo.bo.model.GaussianProcessConfig
 import com.eignex.combo.bo.model.GaussianProcessFitting
 import com.eignex.combo.bo.model.GaussianProcessModel
 import com.eignex.combo.bo.model.GaussianProcessParameters
+import com.eignex.combo.bo.model.TrainingKernels
 import com.eignex.util.linalg.DenseMatrix
 import kotlin.random.Random
 
@@ -13,11 +14,16 @@ import kotlin.random.Random
  * for numeric BO. Optional fitting policies profile a constant mean, penalize covariance parameters,
  * or split the fitting budget over seeded starts. Unit statistical weights are required;
  * noise variances and replicate rows are explicit.
- * Factorization costs O(n³) time and O(n²) space. Hyperparameter uncertainty is not integrated out.
+ * With fixed positive noise and no per-row variances, tuning can extend candidate Cholesky factors
+ * for an unchanged feature prefix. The selected posterior always uses a full factorization. Candidate
+ * scores can round differently near ties. Each surrogate retains one feature snapshot and parameter
+ * keys with up to 16 MiB of factors or 8 MiB of packed noiseless covariance values.
+ * Full factorization costs O(n³) time and O(n²) space. Hyperparameter uncertainty is not integrated out.
  *
  * @property config Mean, kernel, observation-noise, and numerical stabilization configuration.
  */
 class GaussianProcessSurrogate(val config: GaussianProcessConfig = GaussianProcessConfig()) : Surrogate {
+    private val kernels = TrainingKernels()
     private var fittingPolicy = GaussianProcessFitting()
 
     /** Optional mean estimation, regularization, and search policies. */
@@ -32,7 +38,7 @@ class GaussianProcessSurrogate(val config: GaussianProcessConfig = GaussianProce
     }
 
     override fun fit(data: TrainingData, random: Random): FittedGaussianProcess =
-        FittedGaussianProcess(GaussianProcessModel.fit(data, config, fitting, random))
+        FittedGaussianProcess(GaussianProcessModel.fit(data, config, fitting, random, kernels))
 }
 
 /**

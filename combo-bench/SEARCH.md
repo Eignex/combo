@@ -26,6 +26,10 @@ final regret and p95 latency. Require at least 20x speedup and 90% fewer allocat
 bytes at comparable work on the 8–32 dimensional box probes. An objective family
 is not visible to the router. A partial pass cannot justify switching all boxes.
 
+The subsequent switch to a shared Klause engine was an architectural decision.
+Its [results](SEARCH_RESULTS.md#default-klause-acquisition-search) report each
+miss against the original thresholds.
+
 ## Run a paired campaign
 
 From the repository root, set `LAB` to the maintained lab client and `REF` to
@@ -53,11 +57,50 @@ Their score deltas are candidate minus general, so higher is better. Each pilot
 dimension reuses a single posterior. Consecutive timing samples use consecutive
 search seeds and can overlap across pilot rows.
 
+## Seeded four-axis study
+
+For the preselected Klause recipe use `search-seeded-screen.json` in the
+commands above. Keep all three arms together in both stages. The analyzer
+uses seeded versus general for the same qualification and confirmation
+thresholds. It reports seeded versus dense multistart separately under
+`vs_multistart`. Screening uses seeds 7101–7110 and the generated subset of
+`search-seeded-confirm.json` uses 8101–8130. Both stages start with eight
+common observations in eight dimensions and use GP expected improvement.
+
+The `seeded` arm uses the production `KlauseAcquisitionOptimizer` with four
+starts, up to 64 fresh draws, checked historical guides and a limit of 448
+distinct scores. Only validated seeds and Klause incumbents can win. The
+`general`, `multistart`, `population` and `uniform` arms are historical controls
+compiled from `combo-bench/src/reference` into a separate benchmark jar.
+Replaying the earlier single-start experiment requires its recorded revision.
+
+## GP refitting probes
+
+To replay the [factor reuse comparison](SEARCH_RESULTS.md#extending-cholesky-factors-during-gp-tuning),
+use the local adapter below with these request parameters and run every planned case.
+
+```json
+{
+  "study": "search", "phase": "loop", "model": "gp-ei", "arms": "seeded",
+  "workloads": "smooth,rotated", "dimensions": "8,32,64", "seeds": "9301,9302,9303",
+  "history": "8", "budget": "200", "scores": "448"
+}
+```
+
+On JVMs with calling-thread CPU timing enabled, `fit-cpu-ms` measures time
+inside the surrogate fitter and `total-cpu-ms` measures the timed calls to
+suggest. Leave `recommend` disabled when comparing the two, since a final
+recommendation can trigger another fit outside those calls. Compare all
+columns of `seeded.csv` except `cumulative_ms`, and all columns of
+`seeded-batches.csv` except `ms`, before interpreting timing changes.
+
 ## Local probes
 
-Use JDK 25, jq and the repository's standard Gradle environment. The pilot
+Use JDK 25, jq and the repository's standard Gradle environment. Through 32 dimensions the pilot
 uses the first `32 * dimensions` entries of the shared row-major fixture
-generated with `numpy.random.default_rng(42).random(1024)`. It fits a zero-mean
+generated with `numpy.random.default_rng(42).random(1024)`. Above 32 dimensions
+the JVM draws the design from Kotlin `Random(42)` independently of the search seed.
+Eagle reads the wide design from the report's `initial.csv`. The pilot fits a zero-mean
 RBF GP to standardized negative mean squared distances from a linear ramp
 between 0.17 and 0.83. The length scale is `0.4 * sqrt(d)`. Both implementations
 maximize the posterior mean plus 1.8 latent standard deviations.
@@ -87,14 +130,183 @@ python3.11 -m venv "$out/venv"
 "$out/venv/bin/python" combo-bench/search/eagle.py "$out/run/report" 8 --budgets 450 2000 10000
 ```
 
+### Compare longer BO trajectories with Eagle
+
+Run a single-point `pilot-ucb` loop on a smooth or rotated quadratic. Both
+arms start with the same observations and refit the pilot RBF posterior on
+their own growing histories, with fixed hyperparameters and standardized
+responses. Klause spends part of its score budget on excluded history guides.
+Eagle uses its standard vectorized strategy without population warm starts.
+Both exclude previously observed points. Use a multiple of 25 scores for Eagle.
+The script checks the actual Klause count at every step and independently
+recomputes its incumbent. Its output records the initial best loss, both best
+losses after each step and Eagle's coordinates. Lower loss is better.
+
+```bash
+jq -n '{parameters: {study:"search", phase:"loop", workloads:"rotated",
+  dimensions:"64", history:"8", arms:"seeded", model:"pilot-ucb",
+  scores:"450", budget:"200", seeds:"9401"}}' > "$out/loop.json"
+"$cli" plan "$out/loop.json" | jq -e '.cases[0]' > "$out/loop-case.json"
+"$cli" run "$out/loop-case.json" "$out/loop"
+"$out/venv/bin/python" combo-bench/search/eagle_loop.py "$out/loop/report" --output "$out/regret.csv"
+```
+
+Pass multiple report directories together to reuse JAX compilations. The
+reference pads inactive GP rows with zero weights to keep a fixed shape and
+uses a dense inverse of the Cholesky factor. Use it for regret comparisons
+only. For latency use the frozen pilot with warmup in both runtimes.
+
+### Compare the full Vizier GP-UCB-PE designer
+
+Use a `gp-ei` loop with the `seeded` arm, a batch size of one and a smooth
+or rotated objective. The example uses the Python environment from the
+[local probes](#local-probes) and adds the dependencies for GP fitting.
+
+```bash
+"$out/venv/bin/python" -m pip install jaxopt==0.8.5 typeguard==2.13.3
+jq -n '{parameters: {study:"search", phase:"loop", workloads:"smooth",
+  dimensions:"8", history:"8", arms:"seeded", model:"gp-ei",
+  scores:"448", budget:"25", seeds:"9301"}}' > "$out/gp.json"
+"$cli" plan "$out/gp.json" | jq -e '.cases[0]' > "$out/gp-case.json"
+"$cli" run "$out/gp-case.json" "$out/gp"
+export JAX_PLATFORMS=cpu JAX_ENABLE_X64=True OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$out/venv/bin/python" combo-bench/search/vizier_loop.py "$out/gp/report" --output "$out/stock.jsonl"
+"$out/venv/bin/python" combo-bench/search/vizier_loop.py "$out/gp/report" --pad --reuse-optimizer \
+  --scores 450 --output "$out/short-search.jsonl"
+```
+
+By default the reference uses the stock designer and Eagle's 75,000-score
+budget. The optional `--pad` uses Vizier's power-of-two trial padding, which
+can change suggestions. With `--reuse-optimizer`, reports of the same
+dimension share the stateless Eagle optimizer object to reduce JAX
+recompilation. Each study has its own designer, GP and random stream.
+An Eagle invocation still creates a fresh population. The score budget
+controls the population search. Vizier also scores prior points, so 450
+and 448 are only approximately matched.
+
+For timing, give both processes the same CPU allocation. Run a fresh
+process per dimension and budget, passing the reports together in the
+same order that Combo ran the cases. Keep cold and subsequent studies
+separate. Times include fitting, acquisition search and compilation within
+`suggest`. They exclude process startup, objective evaluation and the update
+that records each observation. The JSON lines contain both incumbents,
+both suggestion times, Vizier's proposed coordinates and a repeat flag.
+Divide incumbent loss by the initial minimum to compare normalized simple
+regret. Both test objectives have optimum zero.
+
+### Compare categorical simulators from the Vizier paper
+
+[Figure 9 and Appendix D.2](https://arxiv.org/html/2408.11527v1#S4.SS3)
+use problems from Oh et al.'s COMBO benchmark suite. The Python runner
+uses the simulators in google-vizier directly. No dataset is required.
+
+| Task | Vizier 0.1.24 search space |
+| --- | --- |
+| `pest` | 25 stages, each with five choices |
+| `contamination` | 25 Boolean interventions |
+| `centroid` | 24 edges, each with three choices |
+| `ising` | 24 Boolean edges on a 4×4 grid. The figure caption says 20. |
+
+Use the same installed distribution, Python dependencies and CPU settings
+as the full GP comparison. Put JDK 25 on PATH. The JVM inherits Python's
+CPU affinity. Each process runs one task and alternates arm order by seed.
+
+```bash
+for task in pest contamination; do
+  "$out/venv/bin/python" combo-bench/search/categorical.py "$task" \
+    --trials 25 --seeds 9301 9302 9303 --pad --reuse-optimizer \
+    --scores 450 --output "$out/$task.jsonl"
+done
+```
+
+The paper normally uses 100 total trials and 20 repeats. For that scale
+use `--trials 100 --seeds {9301..9320}` in Bash. Omit `--scores` to use
+Eagle's 75,000-score budget. Padding and optimizer reuse are optional.
+Use separate output paths for each run.
+
+Each seed fixes the simulator and independently shuffles every coordinate's
+labels. Both designers see the original labels and start at Vizier's
+categorical center (index zero in every dimension). The same hidden mapping
+is applied to both arms only for evaluation. Each subsequent JSON line
+records one proposal, including repeats. Compare best observed cost at a
+fixed trial count and the average best-so-far cost over trials. Lower is
+better. No known optimum is assumed. The common center counts as trial one
+and its cost is recorded as `initial`. Suggestion time excludes the simulator,
+communication with the worker and recording the observation.
+
+Combo encodes Booleans directly and nominal variables with indicators.
+Its Klause optimizer uses bounded backtracking for purely discrete problems.
+The four-axis local search is used for real and mixed problems. The reported
+`acquisition_evaluations` are actual Combo scores, which can fall below the
+448 cap. Vizier's `eagle_budget` is a configured limit, not a measured count.
+
+### Compare mixed BBOB spaces in the lab
+
+The [Vizier GP Bandit paper](https://arxiv.org/html/2408.11527v1#A4.SS1)
+shifts each coordinate independently and maps categorical parameters to
+10 equally spaced levels on [−5, 5]. We use Vizier's 20D Sphere and
+Büche–Rastrigin implementations, with the first 5, 10 or 15 parameters
+categorical. The same seed gives the same shift across tasks and mixes.
+The common center has categorical index zero (−5) and continuous value
+zero. Both optimizers minimize cost. Combo fits the negative cost.
+
+Both functions are separable. The continuous optimum equals the shift.
+To obtain the mixed optimum, the driver evaluates all ten levels of each
+categorical coordinate with the remaining coordinates at their continuous
+optima. It combines the minimizing levels and evaluates that feasible
+point. This calculation is used only for analysis. Each incumbent gap
+is divided by the gap at the shared center. The trajectory average
+includes the center as trial one. Each repeat consumes a trial.
+
+The lab manifest builds the Linux x86-64 interpreter and pinned wheels
+once, then ships the archive as a declared input. Each row runs both
+designers sequentially, Vizier first on even seeds. Timings cover all
+suggestions after the center, including GP fits, acquisition search and
+cold compilation. Runtime extraction, process startup, updating history
+and objective evaluation are excluded. Use default Eagle (75,000 scores)
+with power-of-two trial padding and optimizer reuse within a study.
+Each study gets a fresh JVM and Python process.
+
+To reproduce the two paid campaigns with the maintained lab client,
+set `LAB` and `REF` as above and run from the repository root.
+
+```bash
+mkdir -p build/mixed
+jq --arg ref "$REF" '.base.ref=$ref' combo-bench/lab/campaigns/search-mixed.json > build/mixed/long.json
+jq '.name="combo-mixed-bbob-shares" | .bench.request.parameters += {categorical:"5,15",trials:"25"}' \
+   build/mixed/long.json > build/mixed/shares.json
+for variant in long shares; do
+  request="build/mixed/$variant.json"
+  id=$("$LAB" run "$request" | jq -er .id)
+  "$LAB" wait "$id"
+  "$LAB" cases "$id" --json > "build/mixed/$variant.jsonl"
+  python3 combo-bench/search/mixed_results.py "$request" "build/mixed/$variant.jsonl"
+done
+```
+
+The analyzer checks the complete planned set, reports mean normalized
+regret and trajectory average, and computes the median of paired time
+ratios. Compare all three category shares at trial 25. The 50% cases
+also report trial 100. To check the raw trajectories and reproduce the
+error breakdown, fetch the completed job using the command below. Use
+the Python environment from the full Vizier comparison.
+
+```bash
+"$LAB" fetch "$id" "build/mixed/job-$id"
+"$out/venv/bin/python" combo-bench/search/mixed_results.py "$request" \
+  "build/mixed/job-$id/lab-cases.jsonl" --archive "build/mixed/job-$id"
+```
+
+### Search parameters
+
 | Request parameter | Meaning |
 | --- | --- |
 | `phase` | `cheap` scores the analytic objective, `frozen` reuses a fitted model, `loop` calls the public study API. |
-| `model` | `gp-ucb`, `gp-ei` or `forest-ei`. The pilot requires GP UCB and 32 observations. |
-| `history`, `dimensions` | One history size from 2 to 512 and a comma-separated dimension list from 2 to 64. |
+| `model` | `gp-ucb`, `gp-ei` or `forest-ei`. The frozen pilot requires GP UCB and 32 observations. Use `pilot-ucb` for the fixed-parameter loop above. |
+| `history`, `dimensions` | One history size from 2 to 512 and a comma-separated dimension list from 2 to 256. |
 | `anchors` | In a probe, score history points as guides and exclude them from selection. |
 | `warmup`, `samples` | Discarded and measured maximizations with a reused optimizer. Loop rows run one study. |
-| `scores` | Maximum dense scores per search, including guides. For exact counts of 450, 2000, 10000 or 75000, use dense arms alone and check actual evaluations. General uses its production schedule of up to 448 fresh attempts plus history. |
+| `scores` | Maximum seeded or dense scores per search, including guides. Check actual evaluations for an exact count comparison. The general reference uses its historical schedule of up to 448 fresh attempts plus history. |
 | `width`, `population` | Maximum dense scoring batch and population size. Both are independent of external trial count. |
 | `deadline-ms` | Optional soft deadline, e.g. 10, 100 or 1000, on unanchored unit-box probes. Stop after the first scoring batch crossing the deadline or at the count limit. Include that full batch and validation, report overruns and first scored batch latency. |
 | `budget`, `batch` | External loop evaluations and sequential suggestion batch size, including a partial final batch. |
@@ -119,9 +331,53 @@ after `"$LAB" fetch "$job" build/search/screen-out` for a loop campaign.
 This checks step counts, unit bounds, latent losses, incumbent consistency, final
 regret and work counts. It reports repeats of decoded coordinates within each
 arm. An exact rational assignment can share a binary64 projection with another
-one. The traces omit initial points, so this audit covers the suggested sequence
-only. Target-time ratios use only pairs where both arms reached the target.
+one. New loop traces include `initial.csv`, allowing the audit to check
+exclusions against the initial history and recompute normalized regret area.
+Older traces cover only the suggested sequence. Target-time ratios use only pairs where both arms reached the target.
 Read them together with the hit-rate difference.
+
+## Replay Klause's four-axis search on real boxes
+
+Use a local Klause checkout with scored real moves (tested at `e031298f56`).
+The replay task is registered for local Klause builds. From the
+Combo root, set `KLAUSE` to the checkout's absolute path and run
+
+```bash
+mkdir -p build/search
+./gradlew -q -Pklause.local="$KLAUSE" :combo-bench:replayKlauseBox > build/search/ordinary.csv
+```
+
+The optional `-Pklause.packed` flag requires the experimental
+`RealBatchObjective` patch in that checkout. It adds a paired control and
+routes the short neighborhoods through the matrix callback. The ordinary
+run needs only Klause's existing `BatchObjective` and `MoveSource` APIs.
+Neither build changes production optimizer selection.
+
+| Arm | Search |
+| --- | --- |
+| cbls | Klause's standard `Cbls()` with sample batches. |
+| packed | Same strategy with borrowed real matrices. The replay checks that scores, points and work counts match cbls. |
+| compact | Replace only the move sources with 12 coordinate perturbations and four interpolations per pick. Keep scoring, feasible descent and scheduling. |
+| seeded | Start compact at the best of 64 random proposals, charging all proposals to the budget. |
+| four | Split the remaining budget across four sequential compact walks from the top distinct proposals. |
+| multistart | Combo's dense box optimizer, scoring proposals from four walks together. |
+| general | Combo's general local and random search with a fresh hybrid descent session. |
+
+Each arm sees the same smooth quadratic or frozen 32-observation GP-UCB
+per dimension. The replay rotates the arm order and discards four warmups
+before measuring seven seeds. Pass `--args=1` for one measured seed.
+Timers include search and scoring and exclude fitting, solver construction,
+exact sample validation and the independent scalar rescore. Use a JDK with
+thread CPU and allocation counters.
+
+Compare `returned` (higher is better) and actual `rows`. Klause requests
+cancellation after 448 scored rows, including repeated points and scalar
+confirmations. It can finish an in-flight batch without committing a move.
+`best_prefix` tracks the best score among the first 448 rows, including
+uncommitted proposals. Dense search scores 448 distinct points. General
+search uses its production attempt schedule. This is a local diagnostic
+on unit boxes without exclusions. Only the paired study campaigns above
+can establish an effect on regret.
 
 ## Isolate acquisition scoring
 

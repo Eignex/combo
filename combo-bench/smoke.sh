@@ -27,12 +27,22 @@ jq -se '.[0].buildTasks == [":combo-bench:installDist"] and
   (.[0] | .buildTasks += [":combo-bench:prepareDiagnosticFixtures"] |
     .planInputs += ["combo-bench/build/fixtures/gp-fitting-validation.csv.gz"]) == .[1]' \
   combo-bench/lab/bench.json combo-bench/lab/historical.json >/dev/null
-jq -se 'all(.[]; (has("vcpus") | not) and .sessionVcpus == 8 and
-  .bench.manifest == (if .bench.request.parameters.phase == "historical"
-  then "combo-bench/lab/historical.json" else "combo-bench/lab/bench.json" end))' \
+jq -se 'all(.[]; (has("vcpus") | not) and
+  (if .bench.request.parameters.study == "mixed" then
+     (has("sessionVcpus") | not) and .bench.manifest == "combo-bench/lab/vizier.json"
+   else .sessionVcpus == 8 and
+     .bench.manifest == (if .bench.request.parameters.phase == "historical"
+       then "combo-bench/lab/historical.json" else "combo-bench/lab/bench.json" end)
+   end))' \
   combo-bench/lab/campaigns/*.json >/dev/null
 
 out=$(mktemp -d combo-bench/build/smoke.XXXXXX)
+# Plan mixed comparisons without downloading the optional Python runtime in CI.
+jq '.bench.request' combo-bench/lab/campaigns/search-mixed.json > "$out/mixed.json"
+"$bench" plan "$out/mixed.json" | jq -e '
+  (.cases | length) == 10 and ([.cases[].id] | unique | length) == 10 and
+  all(.cases[]; .resources.cpus == 1 and .parameters.trials == "100" and
+    .inputs[0].path == "combo-bench/build/vizier/runtime.tar.gz")' >/dev/null
 "$pair" smoke main main gp forest > "$out/pair.json"
 jq -e '.repeats == 1 and .bench.manifest == "combo-bench/lab/bench.json" and
   [.configs[]."param.algorithms"] == ["gp","forest"]' "$out/pair.json" >/dev/null

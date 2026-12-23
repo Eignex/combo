@@ -220,8 +220,8 @@ internal object DiagnosticSuite {
             grid.toDouble().pow(problem.projection.featureSize + 1 + if (unknown) 1 else 0).toInt() - 1 else p.getValue("fit-trials").toInt()
         val fitter = DiagnosticSurrogate(if (arm in listOf("known", "unknown", "partial", "baseline24", "random")) "coordinate" else arm, trials, unknown, grid, p.getValue("fit-seed").toInt())
         val witnesses = problem.witnesses(seed, p["study"] == "constrained")
-        val search = LocalAndRandomSearch(problem.projection, witnesses, candidateCount = 16, localSteps = 4, neighbors = 6,
-            localPolicy = LocalSearchPolicy(starts = 2))
+        val search = KlauseAcquisitionOptimizer(problem.projection, witnesses, candidateCount = 16, localSteps = 4, neighbors = 6,
+            starts = 2)
         val optimizer = BayesianOptimizer(problem.projection, fitter,
             acquisitionOptimizer = search,
             batchPolicy = JointBatchPolicy(fitter.jointFactory(sd > 0.0, p.getValue("draws").toInt()),
@@ -281,7 +281,7 @@ internal object DiagnosticSuite {
         }
         check(evaluated == budget)
         val recommendation = if (arm == "random") optimizer.bestObserved(problem.context)!!.sample else optimizer.recommendOrThrow(
-            LocalAndRandomSearch(problem.projection, problem.witnesses(seed xor 771), candidateCount = 128, localSteps = 4, neighbors = 8), problem.context)
+            KlauseAcquisitionOptimizer(problem.projection, problem.witnesses(seed xor 771), candidateCount = 128, localSteps = 4, neighbors = 8), problem.context)
         val recommendationRegret = problem.truth(recommendation)
         check(problem.space.matches(recommendation.sample, problem.context) && problem.check(recommendation.sample) == true)
         val metrics = mutableListOf<BenchMetric>()

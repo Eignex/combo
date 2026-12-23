@@ -71,10 +71,7 @@ open class BayesianOptimizer(
     val surrogate: Surrogate,
     val study: Study = Study(projection.space),
     val acquisitionFactory: AcquisitionFactory = ExpectedImprovement(),
-    val acquisitionOptimizer: AcquisitionOptimizer = LocalAndRandomSearch(
-        projection,
-        HybridDescentSession.klause(projection.space, candidateBatchSize = 64, poolCapacity = 256),
-    ),
+    val acquisitionOptimizer: AcquisitionOptimizer = KlauseAcquisitionOptimizer(projection),
     val batchPolicy: BatchPolicy = SequentialBatchPolicy(),
     val outcome: OutcomeSpec = OutcomeSpec(),
     val initialDesign: InitialDesign = RandomInitialDesign(),

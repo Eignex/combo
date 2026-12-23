@@ -29,6 +29,7 @@ kotlin { jvmToolchain(25) }
 
 dependencies {
     implementation(project(":combo"))
+    implementation(project(path = ":combo", configuration = "searchReferenceElements"))
     // Combo exports the platform pins for its numerical dependencies.
     implementation("com.eignex:koblas")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
@@ -75,4 +76,36 @@ tasks.register("prepareDiagnosticFixtures") {
         file.parentFile.mkdirs()
         file.writeBytes(bytes)
     }
+}
+
+// This experiment needs the real-valued search API from Klause's local development build.
+if (providers.gradleProperty("klause.local").isPresent) {
+    val klauseBox = sourceSets.create("klauseBox")
+    val packed = providers.gradleProperty("klause.packed").isPresent
+    if (packed) kotlin.sourceSets.named("klauseBox") { kotlin.srcDir("src/klausePacked/kotlin") }
+    configurations[klauseBox.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+    tasks.register<JavaExec>("replayKlauseBox") {
+        group = "benchmark"
+        description = "Compare Klause CBLS and Combo search on identical unit-box scores."
+        classpath(klauseBox.runtimeClasspath, tasks.processResources)
+        mainClass.set("com.eignex.combo.bench." + if (packed) "PackedReplay" else "BoxReplayKt")
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+        jvmArgs(numericalJvmArgs + listOf("-Xmx1g", "-Xbatch", "-XX:CompileThresholdScaling=0.1", "-XX:ActiveProcessorCount=1"))
+    }
+}
+
+tasks.register<Exec>("prepareVizier") {
+    description = "Package the Linux x86-64 CPU reference for mixed BO lab runs"
+    dependsOn("installDist")
+    inputs.files("search/prepare-vizier.sh", "search/vizier-linux.lock", "search/categorical.py", "search/vizier_loop.py")
+    val wheel = layout.buildDirectory.file("vizier/uv.zip")
+    outputs.file(layout.buildDirectory.file("vizier/runtime.tar.gz"))
+    doFirst {
+        val target = wheel.get().asFile
+        target.parentFile.mkdirs()
+        URI("https://files.pythonhosted.org/packages/3a/ad/3c2a81d66d1839063662e5b6c0002ec31f8ee987dbc5295747627ca6160a/uv-0.13.5-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl").toURL().openStream().use { src ->
+            target.outputStream().use { dest -> src.copyTo(dest) }
+        }
+    }
+    commandLine("bash", "search/prepare-vizier.sh")
 }
