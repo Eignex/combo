@@ -38,6 +38,28 @@ class GaussianProcessSurrogateTest {
     ).fit(data, Random(1))
 
     @Test
+    fun `grouped fitting reaches late coordinates and keeps within-group scale ratios`() {
+        val x = DenseMatrix.zero(5, 23)
+        for (i in 0 until x.rows) {
+            x[i, 0] = 1.0
+            x[i, 22] = i / 4.0
+        }
+        val training = data(x, doubleArrayOf(1.0, -1.0, 1.0, -1.0, 1.0))
+        val config = GaussianProcessConfig(lengthScales = List(23) { if (it == 21) 2.0 else 1.0 })
+        val groups = List(23) { if (it < 21) 7 else 42 }
+        val fit = GaussianProcessSurrogate(GaussianProcessFitting(lengthScaleGroups = groups), config)
+            .fit(training, Random(1))
+        val scales = fit.parameters.lengthScales
+        assertEquals(listOf(1.0), scales.take(21).distinct())
+        assertTrue(scales[22] in 0.25..0.99)
+        assertEquals(2.0 * scales[22], scales[21])
+        assertFailsWith<IllegalArgumentException> {
+            GaussianProcessSurrogate(GaussianProcessFitting(lengthScaleGroups = groups.drop(1)), config)
+                .fit(training, Random(1))
+        }
+    }
+
+    @Test
     fun `one observation agrees with analytic Gaussian conditioning including joint covariance`() {
         val fitted = fit(data(rows(0.0), doubleArrayOf(2.0), doubleArrayOf(1.0)))
         val marginal = fitted.predict(rows(0.0, 1.0))

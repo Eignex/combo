@@ -86,6 +86,40 @@ class KlauseAcquisitionOptimizerTest {
     }
 
     @Test
+    fun `a mixed walk can change labels atomically and refine an excluded guide in place`() {
+        val space = DecisionSpaceDef(variables = mapOf(
+            "kind" to NominalSpec(listOf("a", "b")), "x" to FloatSpec(-5.0, 5.0),
+        )).compileSpace()
+        val transform = SearchTransform(space)
+        val ids = space.coordinates.nominalIndicators.getValue("kind")
+        val a = ids.getValue("a")
+        val b = ids.getValue("b")
+        val bools = BooleanArray(space.problem.numBoolVars) { it == a }
+        val anchor = Sample(bools, longArrayOf(), doubleArrayOf(0.0), exactReals = listOf(BigFraction.ZERO))
+        val request = AcquisitionRequest(Context.Empty, listOf(anchor), listOf(anchor))
+        val search = KlauseAcquisitionOptimizer(transform, maxAttempts = 0, starts = 1, evaluations = 48)
+        val seen = mutableSetOf<Pair<Double, Double>>()
+        val result = search.maximize(
+            PointwiseAcquisition { x ->
+                DenseVector.of(DoubleArray(x.rows) { i ->
+                    assertEquals(1.0, x[i, a] + x[i, b])
+                    val real = x[i, x.cols - 1]
+                    seen += x[i, b] to real
+                    x[i, b] - kotlin.math.abs(real - 0.5)
+                })
+            },
+            request,
+            Random(13),
+        )
+        assertTrue(seen.containsAll(listOf(0.0 to 0.0, 0.0 to 1.0, 1.0 to 0.5)))
+        val point = assertNotNull(result.sample).sample
+        assertTrue(point.boolValue(b))
+        assertEquals(0.0, point.approximateRealValue(0))
+        assertEquals(seen.size, result.evaluations)
+        assertTrue(result.evaluations <= 48)
+    }
+
+    @Test
     fun `only independent linear schema coordinates support the box source`() {
         val constrained = Equality().compileSpace()
         val native = CompiledDecisionSpace.fromProblem(constrained.problem)

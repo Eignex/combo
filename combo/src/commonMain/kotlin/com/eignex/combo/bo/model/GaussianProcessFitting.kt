@@ -81,6 +81,12 @@ data class GaussianProcessFitting(
     val search: GaussianHyperparameterSearch = GaussianHyperparameterSearch.Coordinate,
     /** Maximum number of starts, including the configured initial point. */
     val starts: Int = 4,
+    /**
+     * Optional group id per feature. Each group shares one fitted multiplier in [0.25, 4]
+     * relative to its initial length scales. Groups are visited in first-occurrence order.
+     * With null each feature is tuned independently. Regularization still applies per feature.
+     */
+    val lengthScaleGroups: List<Int>? = null,
 ) {
     init {
         require(starts > 0)

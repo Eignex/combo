@@ -553,6 +553,30 @@ Multistart search divides the same total candidate budget among seeded starts, i
 points: fitting evaluates one initial covariance plus `hyperparameterTrials` candidates.
 Smaller per-start budgets can weaken refinement. These policies remain opt-in.
 
+For spaces with both nominal and real variables, try a GP that fits a common
+length scale for all nominal indicators and a second one for the remaining
+features. A change of category flips two indicators. The initial scales of
+3 for indicators and 1 for numeric features make that change comparable to
+a typical difference between two independent uniform values in the unit interval.
+
+```kotlin
+import com.eignex.combo.bo.mixedGaussianProcess
+
+val transform = SearchTransform(space)
+val optimizer = BayesianOptimizer(
+    transform,
+    transform.mixedGaussianProcess(),
+    outcome = OutcomeSpec(standardize = true),
+)
+```
+
+For custom groups, pass one integer per encoded feature in
+`GaussianProcessFitting(lengthScaleGroups = ...)`. The fitter visits groups
+in order of first appearance and varies each group's initial scales together
+by a factor between 0.25 and 4. This lets a short fitting budget reach both
+feature types and the signal variance even with many one-hot columns.
+Regularization still counts each feature. The default GP tunes features individually.
+
 Predictions expose latent function uncertainty conditional on fitted parameters, excluding
 observation noise and uncertainty about the fitted parameters themselves. Numerical jitter
 is separate from noise and reported on `FittedGaussianProcess`. Unit statistical weights
@@ -795,6 +819,11 @@ val optimizer = BayesianOptimizer(
   anchor, the default search draws independent starts through `SearchTransform`
   and validates each one. An unsuccessful mapping falls back to Klause witness
   generation. Explicit witness providers retain control of initialization.
+  With nonconstant linear real coordinates and a pointwise acquisition,
+  the default mixed search reserves one walk for the highest-scoring history
+  guide when available. It can change the active label in one compound move
+  or keep all labels fixed while refining the real coordinates. This recipe
+  requires at least three neighbors and a category with multiple labels.
   Ties among initial seeds use seeded random ordering by default.
   `AcquisitionTieBreak.First` preserves their input order. Klause handles move
   acceptance, restarts, and incumbent updates during refinement.

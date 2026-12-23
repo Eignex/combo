@@ -66,6 +66,9 @@ class KlauseAcquisitionOptimizer(
             def.multiples.isEmpty() && space.activeConditions.isEmpty() &&
             space.numericDomains.values.all { (it.max - it.min).isFinite() }
     }
+    private val mixedDomains = mixed?.linearDomains()
+    private val categories = mixed?.space?.coordinates?.nominalIndicators?.values.orEmpty()
+        .filter { it.size > 1 }.map { it.values.toIntArray() }
     private val initialization by lazy {
         witnesses ?: HybridDescentSession.klause(space, candidateBatchSize = 64, poolCapacity = 256)
     }
@@ -110,7 +113,14 @@ class KlauseAcquisitionOptimizer(
             val geometry = box ?: domains?.takeIf { bounds ->
                 request.context === Context.Empty && ranked.all { it.representable(bounds) }
             }
-            candidates += refine(objective, request.context, ranked, geometry, random)
+            val mixedBox = mixedDomains?.takeIf {
+                request.context === Context.Empty && acquisition is PointwiseAcquisition &&
+                    categories.isNotEmpty() && neighbors >= 3 && ranked.isNotEmpty()
+            }
+            // EI at a completed point can be tiny even when its neighborhood is promising.
+            // Reserve one walk for the best scored guide without admitting excluded points.
+            val seedsForWalks = if (mixedBox == null) ranked else guideFirst(ranked, anchors)
+            candidates += refine(objective, request.context, seedsForWalks, geometry ?: mixedBox, random)
         }
         lastAttempts = objective.attempts
         val winner = candidates.sortedBy(objective::evaluate).firstNotNullOfOrNull(objective::checked)
@@ -120,6 +130,12 @@ class KlauseAcquisitionOptimizer(
             generated.termination
         }
         return CandidateSelection(winner, termination, objective.evaluations)
+    }
+
+    private fun guideFirst(ranked: List<Sample>, anchors: List<Sample>): List<Sample> {
+        val history = anchors.toHashSet()
+        val guide = ranked.firstOrNull { it in history } ?: return ranked
+        return listOf(guide) + ranked.filterNot { it === guide }
     }
 
     private fun supportsBox(request: AcquisitionRequest, bounds: List<NumericDomain>): Boolean {
@@ -169,7 +185,7 @@ class KlauseAcquisitionOptimizer(
             ).assignment?.let(candidates::add)
         } else {
             val solver = if (box == null) LocalSearchSolver(problem) else {
-                seededBoxSolver(problem, box, ranked, neighbors)
+                seededBoxSolver(problem, box, ranked, neighbors, categories)
             }
             val initial = ranked.take(starts).ifEmpty { listOf(null) }
             for ((i, start) in initial.withIndex()) {

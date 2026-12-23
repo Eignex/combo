@@ -35,8 +35,13 @@ object CategoricalLoop {
             val coordinates = space.coordinates
             val realIds = coordinates.realHandles.entries.associate { it.value.name to it.key }
             val transform = SearchTransform(space)
+            val gp = if (categorical < dimension && choices > 2) {
+                transform.mixedGaussianProcess()
+            } else {
+                GaussianProcessSurrogate()
+            }
             val optimizer = BayesianOptimizer(
-                transform, GaussianProcessSurrogate(), acquisitionOptimizer = KlauseAcquisitionOptimizer(transform),
+                transform, gp, acquisitionOptimizer = KlauseAcquisitionOptimizer(transform),
                 acquisitionFactory = ExpectedImprovement(), initialDesign = RandomInitialDesign(1, 0.0),
                 randomSeed = seed, outcome = OutcomeSpec(standardize = true, noise = ObservationNoise.Deterministic),
                 repeatPolicy = RepeatPolicy.Never,
