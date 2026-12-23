@@ -156,6 +156,90 @@ reference pads inactive GP rows with zero weights to keep a fixed shape and
 uses a dense inverse of the Cholesky factor. Use it for regret comparisons
 only. For latency use the frozen pilot with warmup in both runtimes.
 
+### Compare the full Vizier GP-UCB-PE designer
+
+Use a `gp-ei` loop with the `seeded` arm, a batch size of one and a smooth
+or rotated objective. The example uses the Python environment from the
+[local probes](#local-probes) and adds the dependencies for GP fitting.
+
+```bash
+"$out/venv/bin/python" -m pip install jaxopt==0.8.5 typeguard==2.13.3
+jq -n '{parameters: {study:"search", phase:"loop", workloads:"smooth",
+  dimensions:"8", history:"8", arms:"seeded", model:"gp-ei",
+  scores:"448", budget:"25", seeds:"9301"}}' > "$out/gp.json"
+"$cli" plan "$out/gp.json" | jq -e '.cases[0]' > "$out/gp-case.json"
+"$cli" run "$out/gp-case.json" "$out/gp"
+export JAX_PLATFORMS=cpu JAX_ENABLE_X64=True OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+"$out/venv/bin/python" combo-bench/search/vizier_loop.py "$out/gp/report" --output "$out/stock.jsonl"
+"$out/venv/bin/python" combo-bench/search/vizier_loop.py "$out/gp/report" --pad --reuse-optimizer \
+  --scores 450 --output "$out/short-search.jsonl"
+```
+
+By default the reference uses the stock designer and Eagle's 75,000-score
+budget. The optional `--pad` uses Vizier's power-of-two trial padding, which
+can change suggestions. With `--reuse-optimizer`, reports of the same
+dimension share the stateless Eagle optimizer object to reduce JAX
+recompilation. Each study has its own designer, GP and random stream.
+An Eagle invocation still creates a fresh population. The score budget
+controls the population search. Vizier also scores prior points, so 450
+and 448 are only approximately matched.
+
+For timing, give both processes the same CPU allocation. Run a fresh
+process per dimension and budget, passing the reports together in the
+same order that Combo ran the cases. Keep cold and subsequent studies
+separate. Times include fitting, acquisition search and compilation within
+`suggest`. They exclude process startup, objective evaluation and the update
+that records each observation. The JSON lines contain both incumbents,
+both suggestion times, Vizier's proposed coordinates and a repeat flag.
+Divide incumbent loss by the initial minimum to compare normalized simple
+regret. Both test objectives have optimum zero.
+
+### Compare categorical simulators from the Vizier paper
+
+[Figure 9 and Appendix D.2](https://arxiv.org/html/2408.11527v1#S4.SS3)
+use problems from Oh et al.'s COMBO benchmark suite. The Python runner
+uses the simulators in google-vizier directly. No dataset is required.
+
+| Task | Vizier 0.1.24 search space |
+| --- | --- |
+| `pest` | 25 stages, each with five choices |
+| `contamination` | 25 Boolean interventions |
+| `centroid` | 24 edges, each with three choices |
+| `ising` | 24 Boolean edges on a 4×4 grid. The figure caption says 20. |
+
+Use the same installed distribution, Python dependencies and CPU settings
+as the full GP comparison. Put JDK 25 on PATH. The JVM inherits Python's
+CPU affinity. Each process runs one task and alternates arm order by seed.
+
+```bash
+for task in pest contamination; do
+  "$out/venv/bin/python" combo-bench/search/categorical.py "$task" \
+    --trials 25 --seeds 9301 9302 9303 --pad --reuse-optimizer \
+    --scores 450 --output "$out/$task.jsonl"
+done
+```
+
+The paper normally uses 100 total trials and 20 repeats. For that scale
+use `--trials 100 --seeds {9301..9320}` in Bash. Omit `--scores` to use
+Eagle's 75,000-score budget. Padding and optimizer reuse are optional.
+Use separate output paths for each run.
+
+Each seed fixes the simulator and independently shuffles every coordinate's
+labels. Both designers see the original labels and start at Vizier's
+categorical center (index zero in every dimension). The same hidden mapping
+is applied to both arms only for evaluation. Each subsequent JSON line
+records one proposal, including repeats. Compare best observed cost at a
+fixed trial count and the average best-so-far cost over trials. Lower is
+better. No known optimum is assumed. The common center counts as trial one
+and its cost is recorded as `initial`. Suggestion time excludes the simulator,
+communication with the worker and recording the observation.
+
+Combo encodes Booleans directly and nominal variables with indicators.
+Its Klause optimizer uses bounded backtracking for purely discrete problems.
+The four-axis local search is used for real and mixed problems. The reported
+`acquisition_evaluations` are actual Combo scores, which can fall below the
+448 cap. Vizier's `eagle_budget` is a configured limit, not a measured count.
+
 ### Search parameters
 
 | Request parameter | Meaning |

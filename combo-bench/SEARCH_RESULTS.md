@@ -1,5 +1,143 @@
 # Classic BO search results
 
+## Categorical simulations from the Vizier paper
+
+The [categorical runner](SEARCH.md#compare-categorical-simulators-from-the-vizier-paper)
+uses Google Vizier 0.1.24's own simulators for two problems from
+[Figure 9](https://arxiv.org/html/2408.11527v1#S4.SS3). PestControl has
+25 decisions with five choices each. Contamination has 25 Boolean
+decisions. Both model sequential interventions. Neither needs a dataset.
+Combo used GP/EI and Klause's bounded backtracking for discrete spaces.
+These runs do not measure the four-axis local search used on mixed and
+continuous problems.
+
+Each study had 25 trials including the common center. Within a pair both
+arms saw the same seeded simulator and hidden per-coordinate permutation.
+The full designers ran sequentially on one logical CPU per pair on a
+shared host. Vizier used power-of-two trial padding and reused the Eagle
+optimizer object across seeds. The simulator ran outside the suggestion
+timer. We replayed every proposal against the simulator to verify its
+cost and the running minimum. The paper normally uses 100 trials and 20
+repeats, so these results are exploratory.
+
+### Short Eagle search
+
+Eagle had a budget of 450 scores. Combo scored an average of 114.3 points
+per suggestion on PestControl and 147.5 on Contamination. Backtracking
+can exhaust its decision budget before the 448-score cap. These are
+comparisons at equal numbers of objective evaluations. Repeats count.
+
+The table reports mean final best cost and mean best-so-far cost over
+the trajectory, including trial one. Lower is better. No optimum is
+assumed. Wins count lower final cost over seeds 9301–9303. Timing is
+median wall seconds for all 24 suggestions across the two studies after
+the first, with arm order reversed in the second study. The small sample,
+host load and JIT compilation limit the precision of the timing estimates.
+
+| Task | Combo best | Vizier best | Combo trajectory | Vizier trajectory | Combo wins | Combo s | Vizier s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| PestControl | 16.5555 | 16.4135 | 16.9082 | 16.8585 | 1/3 | 6.25 | 51.05 |
+| Contamination | 22.2867 | 22.2267 | 22.5744 | 22.5624 | 2/3 | 1.86 | 53.78 |
+
+Combo took less suggestion time in all six pairs. Vizier had slightly
+lower mean costs on both tasks. It repeated 32 of 72 PestControl and
+26 of 72 Contamination suggestions. Combo's repeat policy excluded
+previous points. The optimizers tied on paired final-cost wins.
+
+### Standard Eagle search
+
+We repeated seed 9301 in fresh processes at 75,000 Eagle scores. Both
+timings now include cold compilation. The Combo trajectories are the
+same as for seed 9301 above. Each row represents just one pair.
+
+| Task | Combo best | Vizier best | Combo trajectory | Vizier trajectory | Combo s | Vizier s | Vizier repeats |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| PestControl | 16.7636 | 15.5904 | 17.2366 | 17.2175 | 12.63 | 407.72 | 1/24 |
+| Contamination | 21.9300 | 22.5100 | 22.5348 | 23.0268 | 3.02 | 331.43 | 1/24 |
+
+## Full GP/EI versus Vizier GP-UCB-PE
+
+The [comparison harness](SEARCH.md#compare-the-full-vizier-gp-ucb-pe-designer)
+compares [Combo e2054f2](https://github.com/Eignex/combo/commit/e2054f29efeea8489d7d02dffc6c8cf53c1e5896)
+with the open-source `VizierGPUCBPEBandit` in google-vizier 0.1.24. Both
+designers fit their own GPs, select their own points and receive the
+objective values of those points. Combo uses expected improvement and the
+seeded Klause search with 448 scores. Vizier uses GP-UCB-PE with its own
+warping, five L-BFGS-B starts, trust region and Eagle search.
+
+Each pair starts with the same eight uniform points in a continuous unit
+box and makes 25 sequential suggestions. Both objectives have minimum zero.
+Final regret is the best loss so far divided by the best initial loss.
+Area is the average of this ratio over the 25 steps. Lower is better for
+both metrics. Repeated suggestions use an evaluation.
+
+Times include all fitting, compilation and acquisition search inside
+`suggest(1)`. They exclude startup, initial design, objective evaluation
+and recording observations. Vizier returns coordinates to the host before
+the timer stops. Each pair used the same single logical CPU on a shared
+Linux x86-64 machine. Vizier ran first. Host load varied over time and the
+measurements used different cores across comparisons. Treat speed ratios
+as local measurements. The JVM used JDK 25 with one active processor.
+Python 3.11 used JAX 0.10.2 on CPU with 64-bit arithmetic, JAXopt 0.8.5,
+Equinox 0.13.8 and tfp-nightly 0.26.0.dev20261222. This matches the Eagle
+probe environment, with a newer Equinox than the Vizier JAX extra pins.
+
+### Stock designer
+
+A fresh process per dimension ran the smooth objective at seed 9301
+with no trial padding and the standard 75,000-score Eagle budget.
+The times are total wall seconds for all 25 suggestions, including JIT
+compilation as history shapes change. Each row represents one pair.
+
+| D | Combo s | Vizier s | Combo regret | Vizier regret | Combo area | Vizier area |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 3.00 | 431.44 | 0.0928 | 0.1657 | 0.2430 | 0.4693 |
+| 32 | 4.06 | 860.22 | 0.4078 | 0.6945 | 0.4884 | 0.7566 |
+| 64 | 2.21 | 883.09 | 0.5805 | 0.5355 | 0.6418 | 0.6372 |
+
+### Padded studies with optimizer reuse
+
+To reduce compilation overhead, the next comparison uses Vizier's
+power-of-two trial padding and reuses the stateless Eagle optimizer
+object for identical boxes. Each search initializes a fresh population.
+Reusing the object reproduced all 80 coordinate vectors checked against
+padded runs with fresh optimizer objects. Padding itself changed the
+8D stock trajectory on the second suggestion.
+
+We ran the smooth and rotated objectives with seeds 9301–9303, in seed
+order with smooth first. Each dimension and search budget used a new
+pair of processes. Regret and area are means over all six pairs per row.
+The timing columns give the median total suggestion time per study over
+the five studies after the first in each process. These times still include
+any further JIT compilation. Speedup is the median of the five paired
+time ratios. Cold and later studies can use the same initial coordinates
+as other comparisons, so results across tables are not independent.
+
+#### Standard Eagle search budget
+
+| D | Combo s | Vizier s | Speedup | Combo regret | Vizier regret | Combo area | Vizier area |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 0.78 | 91.21 | 130.9× | 0.1026 | 0.2351 | 0.2731 | 0.6018 |
+| 32 | 0.51 | 150.41 | 295.9× | 0.3673 | 0.3831 | 0.4687 | 0.5431 |
+| 64 | 0.47 | 153.37 | 330.2× | 0.4217 | 0.4951 | 0.5116 | 0.6172 |
+
+Combo finished with lower regret in 12 of 18 pairs and lower area in
+16 of 18. Neither optimizer repeated a suggestion.
+
+#### Approximately matched acquisition budgets
+
+Eagle used 450 search scores in batches of 25. Vizier also scores prior
+points. Combo includes historical guides in its budget of 448.
+
+| D | Combo s | Vizier s | Speedup | Combo regret | Vizier regret | Combo area | Vizier area |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 0.65 | 52.25 | 81.0× | 0.1026 | 0.3518 | 0.2731 | 0.5910 |
+| 32 | 0.89 | 36.13 | 42.8× | 0.3673 | 0.8813 | 0.4687 | 0.9184 |
+| 64 | 1.34 | 58.19 | 44.7× | 0.4217 | 0.8475 | 0.5116 | 0.9208 |
+
+Combo finished with lower regret in 18 of 18 pairs and lower area in
+18 of 18. Vizier repeated 77 of its 450 suggestions. Combo repeated none.
+
 ## Extending Cholesky factors during GP tuning
 
 The baseline is the [covariance cache](https://github.com/Eignex/combo/commit/a0851ad32886090e24f99dfee0df8228b204fa4b).

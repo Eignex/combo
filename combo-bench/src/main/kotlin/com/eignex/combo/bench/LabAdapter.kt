@@ -41,6 +41,7 @@ internal object ComboLabSuite : BenchSuite {
     override fun describe() = BenchDescriptor("combo-bench", "Paired Bayesian optimization and contextual bandits with evaluation traces")
 
     override fun plan(request: BenchRequest): List<BenchCase> {
+        if (request.parameters["study"] == "mixed") return MixedBench.plan(request)
         if (request.parameters["study"] == "search") return SearchBench.plan(request)
         if ("study" in request.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.plan(request)
         val p = request.parameters
@@ -80,6 +81,7 @@ internal object ComboLabSuite : BenchSuite {
             ?: throw IllegalArgumentException("$key must be a positive integer")
 
     override fun run(case: BenchCase, context: BenchContext): BenchResult {
+        if (case.parameters["study"] == "mixed") return MixedBench.run(case, context)
         if (case.parameters["study"] == "search") return SearchBench.run(case, context)
         if ("study" in case.parameters) return com.eignex.combo.bench.diagnostics.DiagnosticSuite.run(case, context)
         val p = case.parameters

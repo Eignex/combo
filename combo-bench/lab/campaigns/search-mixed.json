@@ -1,0 +1,13 @@
+{
+  "name": "combo-mixed-bbob",
+  "description": "Compare GP/EI and Vizier GP-UCB-PE on shifted 20D BBOB, with a common center and 10 levels per categorical coordinate.",
+  "repository": "Eignex/combo",
+  "base": {"ref": "REPLACE_WITH_FULL_TESTED_COMMIT_SHA"},
+  "bench": {
+    "manifest": "combo-bench/lab/vizier.json",
+    "request": {"parameters": {
+      "study": "mixed", "task": "sphere,bueche", "categorical": "10",
+      "seed": "9401,9402,9403,9404,9405", "trials": "100"
+    }}
+  }
+}
