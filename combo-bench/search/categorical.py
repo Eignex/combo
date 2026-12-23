@@ -13,6 +13,7 @@ from vizier._src.benchmarks.experimenters import combo_experimenter
 
 from vizier._src.benchmarks.experimenters.synthetic import bbob
 from vizier_loop import designer_options
+from yahpo import SCENARIOS, Yahpo
 
 jax.config.update("jax_enable_x64", True)
 
@@ -37,15 +38,6 @@ class Mixed:
         self.categorical = categorical
         self.function = BBOB[task]
         self.shift = np.random.default_rng(seed).uniform(-5., 5., self.d)
-        self.problem = vz.ProblemStatement()
-        for i in range(self.d):
-            if i < categorical:
-                self.problem.search_space.root.add_categorical_param(f"x_{i}", [str(j) for j in range(self.k)])
-            else:
-                self.problem.search_space.root.add_float_param(f"x_{i}", -5., 5.)
-        self.problem.metric_information.append(vz.MetricInformation(
-            name="loss", goal=vz.ObjectiveMetricGoal.MINIMIZE))
-        self.params = self.problem.search_space.parameters
         self.center = [0] * categorical + [0.] * (self.d - categorical)
         # Both selected functions are separable. Continuous coordinates attain
         # their minimum at the shift. Minimize each nominal coordinate exactly.
@@ -109,12 +101,23 @@ def combo(process, objective, seed, trials, initial):
 
 
 def vizier(options, objective, seed, trials, initial):
-    designer = VizierGPUCBPEBandit(objective.problem, rng=jax.random.PRNGKey(seed), **options)
+    if isinstance(objective, (Mixed, Yahpo)):
+        problem = vz.ProblemStatement()
+        for i in range(objective.d):
+            if i < objective.categorical:
+                problem.search_space.root.add_categorical_param(f"x_{i}", [str(j) for j in range(objective.k)])
+            else:
+                problem.search_space.root.add_float_param(f"x_{i}", -5., 5.)
+        problem.metric_information.append(vz.MetricInformation(name="loss", goal=vz.ObjectiveMetricGoal.MINIMIZE))
+        params = problem.search_space.parameters
+    else:
+        problem, params = objective.problem, objective.params
+    designer = VizierGPUCBPEBandit(problem, rng=jax.random.PRNGKey(seed), **options)
 
     def complete(i, x, value):
         t = vz.Trial(parameters={p.name: p.feasible_values[j] if i < objective.categorical else j
-                                 for i, (p, j) in enumerate(zip(objective.params, x))}, id=i)
-        t.complete(vz.Measurement(metrics={objective.problem.single_objective_metric_name: value}))
+                                 for i, (p, j) in enumerate(zip(params, x))}, id=i)
+        t.complete(vz.Measurement(metrics={problem.single_objective_metric_name: value}))
         designer.update(vza.CompletedTrials([t]), vza.ActiveTrials())
 
     complete(1, objective.center, initial)
@@ -123,8 +126,8 @@ def vizier(options, objective, seed, trials, initial):
         suggestion = designer.suggest(1)[0]
         jax.effects_barrier()
         elapsed = time.perf_counter_ns() - start
-        values = [suggestion.parameters[p.name].value for p in objective.params]
-        x = [objective.params[j].feasible_values.index(v) if j < objective.categorical else v
+        values = [suggestion.parameters[p.name].value for p in params]
+        x = [params[j].feasible_values.index(v) if j < objective.categorical else v
              for j, v in enumerate(values)]
         value = objective.loss(x)
         complete(i, x, value)
@@ -135,9 +138,10 @@ def run(args, process, output):
     cache = {} if args.reuse_optimizer else None
     if not args.combo_only:
         options = designer_options(args.scores, args.pad, cache, args.task)
+    hpo = Yahpo(args.task, args.instance, args.data) if args.task in SCENARIOS else None
     for index, seed in enumerate(args.seeds):
         obj = (Mixed(args.task, seed, args.categorical) if args.task in BBOB
-               else Objective(args.task, seed))
+               else hpo or Objective(args.task, seed))
         initial = obj.loss(obj.center)
         arms = {"combo": combo(process, obj, seed, args.trials, initial)}
         if not args.combo_only:
@@ -147,7 +151,7 @@ def run(args, process, output):
             best = initial
             for i, (x, value, ms, scores) in enumerate(arms[name], 2):
                 best = min(best, value)
-                row = dict(task=args.task, categorical=obj.categorical, minimum=obj.minimum,
+                row = dict(task=args.task, instance=args.instance, categorical=obj.categorical, minimum=obj.minimum,
                            seed=seed, arm=name, trial=i, initial=initial, x=x, value=value,
                            best=best, ms=ms, repeated=tuple(x) in seen, acquisition_evaluations=scores,
                            eagle_budget=None if args.combo_only else args.scores,
@@ -158,7 +162,9 @@ def run(args, process, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task", choices=[*TASKS, *BBOB])
+    parser.add_argument("task", choices=[*TASKS, *BBOB, *SCENARIOS])
+    parser.add_argument("--instance", type=int)
+    parser.add_argument("--data", type=Path, default=Path(__file__).parent / "yahpo")
     parser.add_argument("--categorical", type=int, choices=[5, 10, 15])
     parser.add_argument("--trials", type=int, default=100)
     parser.add_argument("--seeds", nargs="+", type=int, required=True)
@@ -173,6 +179,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if (args.task in BBOB) != (args.categorical is not None):
         parser.error("--categorical is required only for mixed BBOB")
+    if (args.task in SCENARIOS) != (args.instance is not None):
+        parser.error("--instance is required only for YAHPO tasks")
     if any(not 0 <= seed < 2**31 for seed in args.seeds):
         parser.error("Seeds must be non-negative JVM ints")
     if args.trials < 2 or args.scores <= 0 or args.scores % 25 or len(set(args.seeds)) != len(args.seeds):

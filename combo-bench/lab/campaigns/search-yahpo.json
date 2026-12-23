@@ -1,0 +1,13 @@
+{
+  "name": "combo-yahpo",
+  "description": "Compare Combo GP/EI and Vizier GP-UCB-PE on fixed-fidelity YAHPO Gym rbv2 slices.",
+  "repository": "Eignex/combo",
+  "base": {"ref": "REPLACE_WITH_FULL_TESTED_COMMIT_SHA"},
+  "bench": {
+    "manifest": "combo-bench/lab/refinement.json",
+    "request": {"parameters": {
+      "study": "yahpo", "task": "ranger,svm,xgboost", "instance": "1067,1489,1590,40981",
+      "seed": "9851,9852", "trials": "25"
+    }}
+  }
+}

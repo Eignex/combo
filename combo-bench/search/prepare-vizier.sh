@@ -14,7 +14,11 @@ chmod +x "$uv"
 "$uv" python install --no-bin --install-dir "$stage/runtime" 3.11.17
 python=runtime/cpython-3.11.17-linux-x86_64-gnu/bin/python3.11
 "$uv" pip install --python "$python" --target packages --only-binary :all: --no-deps -r "$root/search/vizier-linux.lock"
-cp "$root/search/"{categorical,vizier_loop}.py .
+cp "$root/search/"{categorical,vizier_loop,yahpo}.py .
 PYTHONPATH=$stage/packages "$python" -B categorical.py --help >/dev/null
 mkdir -p "$root/build/vizier"
-tar -cf - runtime packages categorical.py vizier_loop.py | gzip -1 > "$root/build/vizier/runtime.tar.gz"
+# Two Git revisions must package identical inputs. Exclude generated entry points
+# with staging-directory shebangs and the wheel manifests that hash those scripts.
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --hard-dereference \
+    --exclude='packages/bin' --exclude='*.dist-info/RECORD' --exclude='__pycache__' \
+    -cf - runtime packages categorical.py vizier_loop.py yahpo.py | gzip -n -1 > "$root/build/vizier/runtime.tar.gz"

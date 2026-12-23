@@ -11,6 +11,24 @@ import kotlin.test.assertTrue
 
 class LabAdapterTest {
     @Test
+    fun `YAHPO pairs pin the model and both metadata files for each instance`() {
+        val p = mapOf("study" to "yahpo", "task" to "svm,ranger,xgboost",
+            "instance" to "3,31", "seed" to "1,2", "trials" to "25")
+        val cases = ComboLabSuite.plan(BenchRequest(p))
+        assertEquals(12, cases.map { it.id }.distinct().size)
+        for (case in cases) {
+            assertEquals(4, case.inputs.size)
+            assertTrue(case.inputs.drop(1).all { it.path.contains("rbv2_${case.parameters["task"]}/") })
+        }
+        val single = ComboLabSuite.plan(BenchRequest(p + ("designer" to "combo")))
+        assertEquals(cases.map { it.id }, single.map { it.id })
+        for (bad in listOf("instance" to "0", "task" to "other", "designer" to "other")) {
+            assertFailsWith<IllegalArgumentException> { ComboLabSuite.plan(BenchRequest(p + bad)) }
+        }
+    }
+
+
+    @Test
     fun `mixed studies have one Combo implementation per case`() {
         val p = mapOf("study" to "mixed", "task" to "sphere,bueche", "categorical" to "5,10,15",
             "seed" to "9401,9402", "trials" to "100")

@@ -30,6 +30,8 @@ jq -se '.[0].buildTasks == [":combo-bench:installDist"] and
 jq -se 'all(.[]; (has("vcpus") | not) and
   (if .bench.request.parameters.study == "mixed" then
      (has("sessionVcpus") | not) and .bench.manifest == "combo-bench/lab/vizier.json"
+   elif .bench.request.parameters.study == "yahpo" then
+     (has("sessionVcpus") | not) and .bench.manifest == "combo-bench/lab/refinement.json"
    else .sessionVcpus == 8 and
      .bench.manifest == (if .bench.request.parameters.phase == "historical"
        then "combo-bench/lab/historical.json" else "combo-bench/lab/bench.json" end)
