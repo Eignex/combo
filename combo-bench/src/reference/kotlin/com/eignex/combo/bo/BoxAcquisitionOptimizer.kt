@@ -51,6 +51,7 @@ class BoxAcquisitionOptimizer(
 ) : AcquisitionOptimizer {
     private val domains = boxDomains(projection)
     private val validator = WitnessValidator(projection.space)
+
     /** First reason for general search in the latest call, or null for a dense search. */
     var lastFallbackReason: String? = null
         private set

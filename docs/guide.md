@@ -791,6 +791,10 @@ val optimizer = BayesianOptimizer(
   when pending reservations or the repeat policy prevent it from being returned.
   The optimizer caches scores by source assignment for one maximization and
   checks the returned point against the original problem and context.
+  For a flat product of nominal and real decisions with a checked history
+  anchor, the default search draws independent starts through `SearchTransform`
+  and validates each one. An unsuccessful mapping falls back to Klause witness
+  generation. Explicit witness providers retain control of initialization.
   Ties among initial seeds use seeded random ordering by default.
   `AcquisitionTieBreak.First` preserves their input order. Klause handles move
   acceptance, restarts, and incumbent updates during refinement.

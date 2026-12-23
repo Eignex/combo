@@ -240,6 +240,55 @@ The four-axis local search is used for real and mixed problems. The reported
 `acquisition_evaluations` are actual Combo scores, which can fall below the
 448 cap. Vizier's `eagle_budget` is a configured limit, not a measured count.
 
+### Compare mixed BBOB spaces in the lab
+
+The [Vizier GP Bandit paper](https://arxiv.org/html/2408.11527v1#A4.SS1)
+shifts each coordinate independently and maps categorical parameters to
+10 equally spaced levels on [−5, 5]. We use Vizier's 20D Sphere and
+Büche–Rastrigin implementations, with the first 5, 10 or 15 parameters
+categorical. The same seed gives the same shift across tasks and mixes.
+The common center has categorical index zero (−5) and continuous value
+zero. Both optimizers minimize cost. Combo fits the negative cost.
+
+Both functions are separable. The continuous optimum equals the shift.
+To obtain the mixed optimum, the driver evaluates all ten levels of each
+categorical coordinate with the remaining coordinates at their continuous
+optima. It combines the minimizing levels and evaluates that feasible
+point. This calculation is used only for analysis. Each incumbent gap
+is divided by the gap at the shared center. The trajectory average
+includes the center as trial one. Each repeat consumes a trial.
+
+The lab manifest builds the Linux x86-64 interpreter and pinned wheels
+once, then ships the archive as a declared input. Each row runs both
+designers sequentially, Vizier first on even seeds. Timings cover all
+suggestions after the center, including GP fits, acquisition search and
+cold compilation. Runtime extraction, process startup, updating history
+and objective evaluation are excluded. Use default Eagle (75,000 scores)
+with power-of-two trial padding and optimizer reuse within a study.
+Each study gets a fresh JVM and Python process.
+
+To reproduce the two paid campaigns with the maintained lab client,
+set `LAB` and `REF` as above and run from the repository root.
+
+```bash
+mkdir -p build/mixed
+jq --arg ref "$REF" '.base.ref=$ref' combo-bench/lab/campaigns/search-mixed.json > build/mixed/long.json
+jq '.name="combo-mixed-bbob-shares" | .bench.request.parameters += {categorical:"5,15",trials:"25"}' \
+   build/mixed/long.json > build/mixed/shares.json
+for variant in long shares; do
+  request="build/mixed/$variant.json"
+  id=$("$LAB" run "$request" | jq -er .id)
+  "$LAB" wait "$id"
+  "$LAB" cases "$id" --json > "build/mixed/$variant.jsonl"
+  python3 combo-bench/search/mixed_results.py "$request" "build/mixed/$variant.jsonl"
+done
+```
+
+The analyzer checks the complete planned set, reports mean normalized
+regret and trajectory average, and computes the median of paired time
+ratios. Compare all three category shares at trial 25. The 50% cases
+also report trial 100.
+
 ### Search parameters
 
 | Request parameter | Meaning |

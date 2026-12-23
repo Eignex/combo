@@ -216,7 +216,11 @@ class KlauseAcquisitionOptimizer(
                 points += point.sample
             }
             if (points.size == count) {
-                val reason = if (count == candidateCount) WitnessTermination.CountReached else WitnessTermination.BudgetExhausted
+                val reason = if (count == candidateCount) {
+                    WitnessTermination.CountReached
+                } else {
+                    WitnessTermination.BudgetExhausted
+                }
                 return WitnessBatch(points, reason)
             }
         }
