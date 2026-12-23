@@ -16,11 +16,11 @@ import java.io.PrintWriter
 object CategoricalLoop {
     @JvmStatic
     fun main(args: Array<String>) {
-        require(args.isEmpty() || args.contentEquals(arrayOf("--baseline")))
-        run(System.`in`.bufferedReader(), PrintWriter(System.out, true), baseline = args.isNotEmpty())
+        require(args.isEmpty())
+        run(System.`in`.bufferedReader(), PrintWriter(System.out, true))
     }
 
-    internal fun run(input: BufferedReader, output: PrintWriter, baseline: Boolean = false) {
+    internal fun run(input: BufferedReader, output: PrintWriter) {
         fun reward() = -checkNotNull(input.readLine()) { "Missing simulator loss" }.toDouble()
         while (true) {
             val header = input.readLine() ?: return
@@ -38,10 +38,8 @@ object CategoricalLoop {
             val coordinates = space.coordinates
             val realIds = coordinates.realHandles.entries.associate { it.value.name to it.key }
             val transform = SearchTransform(space)
-            val mixed = !baseline && categorical < dimension && choices > 2
-            val gp = if (mixed) transform.mixedGaussianProcess() else GaussianProcessSurrogate()
             val optimizer = BayesianOptimizer(
-                transform, gp, acquisitionOptimizer = KlauseAcquisitionOptimizer(transform, mixedMoves = mixed),
+                transform, GaussianProcessSurrogate(),
                 acquisitionFactory = ExpectedImprovement(), initialDesign = RandomInitialDesign(1, 0.0),
                 randomSeed = seed, outcome = OutcomeSpec(standardize = true, noise = ObservationNoise.Deterministic),
                 repeatPolicy = RepeatPolicy.Never,

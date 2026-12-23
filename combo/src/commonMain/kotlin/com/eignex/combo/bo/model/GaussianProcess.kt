@@ -35,8 +35,8 @@ enum class GaussianKernel {
 data class GaussianProcessConfig(
     /** Covariance family; inputs should use meaningful numeric geometry such as SearchTransform. */
     val kernel: GaussianKernel = GaussianKernel.Matern52,
-    /** Initial common length scale when per-feature scales are absent. */
-    val lengthScale: Double = 0.25,
+    /** Common initial scale unless per-feature scales are set. Null uses 0.25 or the mixed BO geometry. */
+    val lengthScale: Double? = null,
     /** Optional initial length scale per coordinate, copied on fit. */
     val lengthScales: List<Double>? = null,
     /** Initial latent function variance. */
@@ -57,7 +57,7 @@ data class GaussianProcessConfig(
     val useGramCovariance: Boolean = false,
 ) {
     init {
-        require(lengthScale > 0.0 && lengthScale.isFinite())
+        require(lengthScale == null || (lengthScale > 0.0 && lengthScale.isFinite()))
         require(lengthScales == null || lengthScales.all { it > 0.0 && it.isFinite() })
         require(signalVariance > 0.0 && signalVariance.isFinite())
         require(noiseVariance >= 0.0 && noiseVariance.isFinite())
@@ -236,7 +236,7 @@ internal class GaussianProcessModel private constructor(
                 data.noiseVariances?.get(it)?.isNaN() ?: true
             }
             val initial = GaussianProcessParameters(
-                config.lengthScales?.toList() ?: List(input.features.cols) { config.lengthScale },
+                config.lengthScales?.toList() ?: List(input.features.cols) { config.lengthScale ?: 0.25 },
                 config.signalVariance,
                 if (learnNoise) {
                     maxOf(

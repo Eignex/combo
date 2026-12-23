@@ -51,7 +51,7 @@ data class ObservedBest(
  * Calls are single-threaded; external evaluations can complete in arbitrary order.
  *
  * @property projection Model feature encoding, fixed for this optimizer's lifetime.
- * @property surrogate Full-history numeric fitter.
+ * @param surrogate Full-history numeric fitter.
  * @property study Lifecycle and observation owner.
  * @property acquisitionFactory Acquisition objective bound to each immutable model.
  * @property acquisitionOptimizer Feasible acquisition-guided search.
@@ -68,7 +68,7 @@ data class ObservedBest(
  */
 open class BayesianOptimizer(
     val projection: FeatureEncoder<Vector>,
-    val surrogate: Surrogate,
+    surrogate: Surrogate,
     val study: Study = Study(projection.space),
     val acquisitionFactory: AcquisitionFactory = ExpectedImprovement(),
     val acquisitionOptimizer: AcquisitionOptimizer = KlauseAcquisitionOptimizer(projection),
@@ -86,6 +86,13 @@ open class BayesianOptimizer(
     ContextualLearner,
     Checkpointable<BayesianOptimizerState>,
     TrialOptimizer {
+    /** Effective fitter, with GP scale defaults derived from independent mixed [SearchTransform] coordinates. */
+    val surrogate: Surrogate = if (surrogate is GaussianProcessSurrogate && projection is SearchTransform) {
+        surrogate.forTransform(projection)
+    } else {
+        surrogate
+    }
+
     /** Original decision space, used exclusively for feasibility and decoding. */
     val space get() = projection.space
 
@@ -108,7 +115,7 @@ open class BayesianOptimizer(
     private val learning = SurrogateLearning(
         projection,
         store,
-        surrogate,
+        this.surrogate,
         outcome,
         randomSeed,
         rewards,

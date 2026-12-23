@@ -28,6 +28,7 @@ import kotlin.random.Random
 /**
  * Minimize a frozen negative acquisition in Klause. Discrete problems use bounded backtracking.
  * Real and mixed problems use seeded CBLS, with a shorter move source on independent linear boxes.
+ * Independent nominal and linear real spaces use atomic label switches and a history-guided walk.
  *
  * @param projection Original-space feature encoder.
  * @param witnesses Optional seed provider. Otherwise use checked independent draws or feasible Klause witnesses.
@@ -39,8 +40,6 @@ import kotlin.random.Random
  * @param starts Maximum number of ranked initial assignments passed to CBLS.
  * @param evaluations Overall distinct acquisition row limit including history and initialization.
  * @param batchSize Maximum rows per call to the acquisition.
- * @param mixedMoves Pair atomic category switches and real moves with a history-guided start on
- * independent nominal and linear real spaces. Intended for use with [mixedGaussianProcess].
  */
 class KlauseAcquisitionOptimizer(
     private val projection: FeatureEncoder<Vector>,
@@ -53,23 +52,12 @@ class KlauseAcquisitionOptimizer(
     private val starts: Int = 4,
     private val evaluations: Int = candidateCount + localSteps * neighbors * starts,
     private val batchSize: Int = 64,
-    mixedMoves: Boolean = false,
 ) : AcquisitionOptimizer {
     private val space = projection.space
     private val validator = WitnessValidator(space)
     private val domains = boxDomains(projection)
-    private val mixed = (projection as? SearchTransform)?.takeIf {
-        val def = space.definition
-        val coordinates = space.coordinates
-        witnesses == null && coordinates.schema != null && space.problem.numRealVars > 0 &&
-            coordinates.nominalIndicators.isNotEmpty() && space.problem.numIntVars == 0 &&
-            def.variables.size == coordinates.realHandles.size + coordinates.nominalIndicators.size &&
-            def.constraints.isEmpty() && def.context.isEmpty() && def.optionalContext.isEmpty() &&
-            def.spaces.isEmpty() && def.optionalSpaces.isEmpty() && def.optionalVariables.isEmpty() &&
-            def.multiples.isEmpty() && space.activeConditions.isEmpty() &&
-            space.numericDomains.values.all { (it.max - it.min).isFinite() }
-    }
-    private val mixedDomains = if (mixedMoves) mixed?.linearDomains() else null
+    private val mixed = (projection as? SearchTransform)?.takeIf { witnesses == null && it.isIndependentMixed() }
+    private val mixedDomains = mixed?.mixedLinearDomains()
     private val categories = if (mixedDomains == null) emptyList() else {
         space.coordinates.nominalIndicators.values.filter { it.size > 1 }.map { it.values.toIntArray() }
     }

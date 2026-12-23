@@ -111,7 +111,7 @@ class GaussianProcessFittingTest {
     fun `zero candidate budget leaves supplied covariance unchanged for every search policy`() {
         for (search in GaussianHyperparameterSearch.entries) {
             val fit = GaussianProcessSurrogate(profiled.copy(search = search), fixed).fit(training(), Random(1))
-            assertEquals(listOf(fixed.lengthScale), fit.parameters.lengthScales)
+            assertEquals(listOf(0.25), fit.parameters.lengthScales)
             assertEquals(fixed.signalVariance, fit.parameters.signalVariance)
         }
     }

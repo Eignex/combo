@@ -1,5 +1,7 @@
 package com.eignex.combo.bo
 
+import com.eignex.combo.bo.model.GaussianProcessConfig
+import com.eignex.combo.bo.model.GaussianProcessFitting
 import com.eignex.combo.decisions.CompiledDecisionSpace
 import com.eignex.combo.decisions.Context
 import com.eignex.combo.decisions.DecisionSample
@@ -92,7 +94,8 @@ class KlauseAcquisitionOptimizerTest {
             "shape" to NominalSpec(listOf("round", "square", "flat")),
         )).compileSpace()
         val transform = SearchTransform(space)
-        val gp = transform.mixedGaussianProcess()
+        val unbound = GaussianProcessSurrogate()
+        val gp = BayesianOptimizer(transform, unbound).surrogate as GaussianProcessSurrogate
         val indicators = space.coordinates.nominalIndicators.values.flatMap { it.values }.toSet()
         assertEquals(5, indicators.size)
         val labels = assertNotNull(gp.fitting.lengthScaleGroups)
@@ -102,7 +105,27 @@ class KlauseAcquisitionOptimizerTest {
             assertEquals(if (i in indicators) 0 else 1, labels[i])
             assertEquals(if (i in indicators) 3.0 else 1.0, scales[i])
         }
-        assertFailsWith<IllegalArgumentException> { SearchTransform(box()).mixedGaussianProcess() }
+        assertNull(unbound.config.lengthScales)
+        assertNull(unbound.fitting.lengthScaleGroups)
+        assertTrue(BayesianOptimizer(SearchTransform(box()), unbound).surrogate === unbound)
+    }
+
+    @Test
+    fun `automatic mixed fitting preserves explicit scales and fitting policy`() {
+        val transform = SearchTransform(DecisionSpaceDef(variables = mapOf(
+            "kind" to NominalSpec(listOf("a", "b")), "x" to FloatSpec(-5.0, 5.0),
+        )).compileSpace())
+        val config = GaussianProcessConfig(lengthScale = 0.25, noiseVariance = 0.2, hyperparameterTrials = 0)
+        fun resolve(gp: GaussianProcessSurrogate) =
+            BayesianOptimizer(transform, gp).surrogate as GaussianProcessSurrogate
+        val scalar = resolve(GaussianProcessSurrogate(config))
+        assertEquals(config, scalar.config)
+        assertEquals(listOf(0, 0, 1), scalar.fitting.lengthScaleGroups)
+        val custom = GaussianProcessFitting(lengthScaleGroups = listOf(1, 2, 3))
+        val scales = config.copy(lengthScales = listOf(0.1, 0.2, 0.3))
+        val gp = resolve(GaussianProcessSurrogate(custom, scales))
+        assertEquals(scales, gp.config)
+        assertEquals(custom, gp.fitting)
     }
 
     @Test
@@ -118,7 +141,7 @@ class KlauseAcquisitionOptimizerTest {
         val anchor = Sample(bools, longArrayOf(), doubleArrayOf(0.0), exactReals = listOf(BigFraction.ZERO))
         val request = AcquisitionRequest(Context.Empty, listOf(anchor), listOf(anchor))
         val search = KlauseAcquisitionOptimizer(
-            transform, maxAttempts = 0, starts = 1, evaluations = 48, mixedMoves = true,
+            transform, maxAttempts = 0, starts = 1, evaluations = 48,
         )
         val seen = mutableSetOf<Pair<Double, Double>>()
         val result = search.maximize(
