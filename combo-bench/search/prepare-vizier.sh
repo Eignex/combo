@@ -17,8 +17,22 @@ python=runtime/cpython-3.11.17-linux-x86_64-gnu/bin/python3.11
 cp "$root/search/"{categorical,vizier_loop,yahpo}.py .
 PYTHONPATH=$stage/packages "$python" -B categorical.py --help >/dev/null
 mkdir -p "$root/build/vizier"
+# uv embeds the temporary install path into sysconfig and a convenience symlink.
+# Resolve prefixes at import time after extraction and pack just the versioned interpreter.
+"$python" -B - <<'PYTHON'
+from pathlib import Path
+import sys
+config, = (Path(sys.prefix) / "lib/python3.11").glob("_sysconfigdata_*.py")
+source = config.read_text().replace(sys.prefix, "@PREFIX@")
+config.write_text(source + """
+import sys
+for key, value in build_time_vars.items():
+    if isinstance(value, str):
+        build_time_vars[key] = value.replace("@PREFIX@", sys.prefix)
+""")
+PYTHON
 # Two Git revisions must package identical inputs. Exclude generated entry points
 # with staging-directory shebangs and the wheel manifests that hash those scripts.
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --hard-dereference \
     --exclude='packages/bin' --exclude='*.dist-info/RECORD' --exclude='__pycache__' \
-    -cf - runtime packages categorical.py vizier_loop.py yahpo.py | gzip -n -1 > "$root/build/vizier/runtime.tar.gz"
+    -cf - runtime/cpython-3.11.17-linux-x86_64-gnu packages categorical.py vizier_loop.py yahpo.py | gzip -n -1 > "$root/build/vizier/runtime.tar.gz"
