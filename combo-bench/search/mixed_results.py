@@ -13,6 +13,14 @@ ARMS = ("combo", "vizier")
 RECIPES = {"candidate": "mixed", "baseline": "baseline"}
 
 
+def error_parts(obj, combo, vizier):
+    """Split Combo minus Vizier error by averaging both coordinate swap orders."""
+    n = obj.categorical
+    delta = obj.loss(combo) - obj.loss(vizier)
+    crossed = obj.loss(combo[:n] + vizier[n:]) - obj.loss(vizier[:n] + combo[n:])
+    return {"category_delta": (delta + crossed) / 2, "real_delta": (delta - crossed) / 2}
+
+
 def replay(path, task, n, seed, count, metrics, recipe=None, *, combo_only=False, yahpo=None):
     """Recompute incumbents and category distances from a lab fetch directory."""
     from categorical import Mixed
@@ -35,6 +43,7 @@ def replay(path, task, n, seed, count, metrics, recipe=None, *, combo_only=False
         if not math.isclose(a, b, rel_tol=1e-10, abs_tol=1e-10):
             raise ValueError(f"Trace mismatch in {path}: {a} versus {b}")
 
+    incumbents = {}
     for order, arm in enumerate(arms if seed % 2 else reversed(arms)):
         history = {tuple(obj.center)}
         best, point = initial, obj.center
@@ -74,6 +83,7 @@ def replay(path, task, n, seed, count, metrics, recipe=None, *, combo_only=False
                 check(mean(gaps), metrics[f"{arm}.area-{trial}"])
         check(elapsed / 1000, metrics[f"{arm}.seconds"])
         check(count - len(history), metrics[f"{arm}.repeats"])
+        incumbents[arm] = point
         if distances:
             # At the continuous optimum only the categorical contribution remains.
             discrete = obj.loss(point[:n] + obj.shift[n:].tolist())
@@ -81,6 +91,8 @@ def replay(path, task, n, seed, count, metrics, recipe=None, *, combo_only=False
             metrics[f"{arm}.real_gap"] = (best - discrete) / scale
             metrics[f"{arm}.nearest_categories"] = mean(distances)
             metrics[f"{arm}.category_revisits"] = distances.count(0)
+    if yahpo is not None and not combo_only:
+        metrics.update(error_parts(obj, incumbents["combo"], incumbents["vizier"]))
 
 
 def summarize(request, rows, archive=None, data_root=Path("combo-bench/build/yahpo"), *, aggregate=False):
@@ -179,6 +191,9 @@ def summarize(request, rows, archive=None, data_root=Path("combo-bench/build/yah
             row[f"{reference}.seconds"] / row[f"{first}.seconds"] for row in pairs)}
         if configs:
             group["median_time_ratio"] = median(row["candidate.seconds"] / row["baseline.seconds"] for row in pairs)
+        elif hpo and archive is not None:
+            for key in ("category_delta", "real_delta"):
+                group[key] = mean(row[key] for row in pairs)
         for arm in arms:
             group[arm] = {"median_seconds": median(row[f"{arm}.seconds"] for row in pairs),
                           "repeats": sum(row[f"{arm}.repeats"] for row in pairs)}

@@ -404,6 +404,11 @@ It omits pooled confidence intervals because several seeds share a dataset.
 Uniform search starts at the same center, with 64 independent draws of
 the remaining trial sequence per task using seeds 10000–10063. Draws use
 the same transformed coordinates and equal probabilities for labels.
+For paired Combo and Vizier traces, `category_delta` and `real_delta`
+sum to the final Combo error minus the final Vizier error. The analyzer
+swaps categorical and real settings between the two best points and
+averages each group's contribution over the two swap orders. These
+extra evaluations are diagnostics and cannot change the incumbents.
 
 ```bash
 python="$out/runtime/cpython-3.11.17-linux-x86_64-gnu/bin/python3.11"

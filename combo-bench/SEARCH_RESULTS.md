@@ -1,5 +1,145 @@
 # Classic BO search results
 
+## Real-world HPO and continuous refinement
+
+At 25 evaluations, Vizier took **37.6 times as long as Combo** to
+generate suggestions (median across pairs). Mean classification error
+was **10.99% for Combo and 10.79% for Vizier**. Vizier achieved lower
+error in 18 of 24 pairs. Both beat the mean error of uniform search in
+each model family.
+
+### YAHPO Gym comparison at 25 trials
+
+[Lab job 20662's Combo build](https://github.com/Eignex/combo/commit/c9ebc0e6d102ff8b88276f764487c0beaf6d147e)
+used the merged mixed GP and Klause search from PR #98. Vizier used
+GP-UCB-PE 0.1.24 with trial padding and 75,000 Eagle scores. Both
+designers started at the same center, with 24 subsequent suggestions.
+Each pair shared a worker attempt. Even seeds ran Vizier first.
+Times are median total suggestion seconds including cold compilation
+and refits, excluding startup, simulator evaluation and observations.
+
+| Family | Center error | Random error | Combo error | Vizier error | Combo wins | Combo s | Vizier s | Paired speedup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ranger | 12.234% | 10.288% | 9.702% | 9.662% | 2/8 | 3.57 | 130.21 | 36.1× |
+| SVM | 16.652% | 12.705% | 12.473% | 12.162% | 0/8 | 3.54 | 130.77 | 36.5× |
+| XGBoost | 13.637% | 12.283% | 10.790% | 10.533% | 4/8 | 3.78 | 180.59 | 47.7× |
+| All | 14.175% | 11.759% | 10.988% | 10.786% | 6/24 | 3.61 | 136.56 | 37.6× |
+
+The [protocol](SEARCH.md#refinement-and-real-world-hpo) uses fixed
+slices of the rbv2 models on OpenML tasks 1067, 1489, 1590 and 40981.
+These are surrogate predictions. They do not measure actual training
+time or generalization to new datasets. The four tasks recur across
+families and seeds 9851–9852. Treat the results as exploratory.
+The comparison uses mean best error because the optimum is unknown.
+Averaging incumbent error over all 25 trials gave 12.03% for Combo,
+11.54% for Vizier and 12.29% for uniform search. The uniform reference
+averages 64 independent sequences per task and family at the same budget.
+
+### Where the error difference came from
+
+For each pair we evaluated both combinations of one designer's final
+categorical choices with the other's numeric settings. We averaged the
+change from swapping each group first and last. The two columns add to
+the final error difference, with positive values favoring Vizier. Each
+task averages three model families and two seeds. Units are percentage
+points, rounded independently.
+
+| OpenML task | Categorical | Numeric | Combo minus Vizier |
+| --- | ---: | ---: | ---: |
+| 1067 | −0.012 | +0.151 | +0.140 |
+| 1489 | +0.059 | +0.818 | +0.877 |
+| 1590 | −0.039 | −0.379 | −0.418 |
+| 40981 | +0.008 | +0.204 | +0.213 |
+| All | +0.004 | +0.199 | +0.203 |
+
+The largest difference was on task 1489. Combo trailed by 1.15 points
+on SVM and 1.48 on XGBoost there. On task 1590 it led by 1.27 points
+on XGBoost. The swaps describe the final configurations. They cannot
+tell us whether model fitting, acquisition choice or the optimizer
+caused the difference.
+
+### Two-sided moves
+
+The [candidate](https://github.com/Eignex/combo/commit/7d524519690a705f154f2ea03e48eac67d518a2b)
+replaced random one-coordinate perturbations with paired positive and
+negative steps on two coordinates per default scan. It retained label
+switches, interpolation and periodic endpoint moves. In a pilot on
+shift 9401 the trial-75 Sphere gap fell from 0.0869 to 0.0274 and the
+Büche–Rastrigin gap fell from 0.0486 to 0.0439.
+
+The [baseline](https://github.com/Eignex/combo/commit/f9668f0ad6ddbb147050470f006e8f7f35af8934)
+won the subsequent synthetic screen. Job 20664 evaluated seeds 9701–9704
+at 100 trials with ten categorical variables and ten real variables.
+We divide each gap by the initial objective gap. Setting the final
+incumbent’s real coordinates to their optimal values isolates the
+categorical contribution. The rest is the real contribution.
+
+| Function | Baseline gap | Candidate gap | Baseline real part | Candidate real part | Candidate wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sphere | 0.0515 | 0.0963 | 0.0174 | 0.0659 | 2/4 |
+| Büche–Rastrigin | 0.0524 | 0.0733 | 0.0324 | 0.0516 | 1/4 |
+
+Mean area increased from 0.1960 to 0.2680. Median paired suggestion time
+was 0.987× baseline. The regression came primarily from the real
+coordinates, even though the candidate revisited previous label
+assignments more often (103 versus 72 in trials 26–100).
+
+Job 20663 tested the same change on separate OpenML tasks 3, 31, 37
+and 44 at 50 trials with seeds 9701–9702. Mean final error barely moved
+(10.612% to 10.611%). The candidate won 8 of 24 pairs and tied two.
+Mean error across the trajectory rose from 11.067% to 11.152%, and
+median paired time rose 2.4%. The synthetic results failed the
+[screening criteria](SEARCH.md#refinement-and-real-world-hpo), so we
+kept the original move source and skipped confirmation.
+
+### Signed interpolation
+
+We froze expected improvement (EI) on 80 histories from the baseline
+screen. These included 25, 50, 75 and 99 observations on each synthetic
+run, and 25 and 49 on each HPO run. Each variant changed only the first
+peer interpolation per scan, with the same search seed and 448 scores.
+In unit coordinates the usual proposal is `x + w * (peer - x)` for a
+uniform weight in [0, 1). The comparison measured the EI of the returned
+point on each frozen model. Higher EI is better.
+
+| Replacement | Higher EI | Tied | Lower EI | Geometric mean EI ratio |
+| --- | ---: | ---: | ---: | ---: |
+| 0.35 times a uniform weight times the difference of two peers, added to x | 39 | 3 | 38 | 1.021× |
+| Independent uniform perturbations within ±0.1 | 37 | 3 | 40 | 0.981× |
+| Quarter the usual weight | 17 | 49 | 14 | 0.995× |
+| Signed weight in [−0.5, 0.5) | 39 | 26 | 15 | 1.045× |
+
+The [signed proposal](https://github.com/Eignex/combo/commit/a52eaa6083cdc0fe52407d57dccd48c92ad43fee)
+improved EI by more than 5% on 25 histories and lost more than 5% on
+four. We selected it for a second end-to-end screen because a higher
+acquisition score alone does not establish lower regret.
+
+Job 20665 used fresh shifts 9705–9708 at 100 trials with the same mix.
+
+| Function | Baseline gap | Signed gap | Baseline real part | Signed real part | Signed wins |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sphere | 0.0558 | 0.0666 | 0.0191 | 0.0362 | 2/4 |
+| Büche–Rastrigin | 0.0839 | 0.0953 | 0.0605 | 0.0613 | 1/4 |
+
+Mean final gap rose from 0.0699 to 0.0810. Mean area increased from
+0.2036 to 0.2212. Sphere area rose from 0.1804 to 0.2400, exceeding
+the 0.02 allowance. Median paired time was 0.995× baseline.
+
+Job 20666 used the same four screening tasks as job 20663 with seeds
+9703–9704. At 50 trials, mean error fell from 10.628% to 10.612% with
+11 wins, three ties and ten losses. Mean error across the trajectory
+rose from 11.081% to 11.107%. Median paired time was 0.995× baseline.
+
+Neither candidate qualified for confirmation. We retained the existing
+mixed Klause moves as the only implementation. The small final HPO
+differences did not justify the synthetic regressions.
+
+### Trace validation for the five campaigns
+
+All 9,024 post-center suggestions from the five jobs replayed successfully.
+Each Combo suggestion used 448 scores. Neither designer repeated a point.
+The standalone evaluator matched all 288 checks against YAHPO Gym 1.0.2.
+
 ## Mixed GP fitting and Klause moves
 
 ### What changed

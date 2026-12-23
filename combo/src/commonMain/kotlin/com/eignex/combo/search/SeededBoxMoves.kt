@@ -88,13 +88,7 @@ private class SeededBoxMoves(
                 switchLabel(state, sink)
             } else if (slot == 0 && peers.isNotEmpty()) {
                 val peer = peers[rng.nextInt(peers.size)]
-                // On the first mixed interpolation, also probe away from the peer.
-                // Keep the remaining moves inside the segment for interior refinement.
-                val weight = when {
-                    index == 0 -> 0.5
-                    index == 1 && categories.isNotEmpty() -> rng.nextDouble() - 0.5
-                    else -> rng.nextDouble()
-                }
+                val weight = if (index == 0) 0.5 else rng.nextDouble()
                 fun interpolate(j: Int) = decode(j, current[j] + weight * (peer[j] - current[j]))
                 if (box.size == 1) {
                     sink.addRealSet(0, interpolate(0))

@@ -13,10 +13,10 @@ class CategoricalLoopTest {
         val output = StringWriter()
         CategoricalLoop.run(input.reader().buffered(), PrintWriter(output, true))
         val rows = output.toString().trim().lines().dropLast(1).map { it.split(' ').drop(1) }
-        assertEquals(listOf("448", "2", "1", "5.0", "-5.0"), rows.first())
+        assertEquals(listOf("448", "1", "2", "5.0", "5.0"), rows.first())
         assertEquals(3, rows.size)
-        assertEquals(-3.171389405922074, rows[1].last().toDouble(), 1e-10)
-        assertEquals(-1.6385582401063727, rows[2].last().toDouble(), 1e-10)
+        assertEquals(3.1027728699182853, rows[1].last().toDouble(), 1e-10)
+        assertEquals(1.5482227985487393, rows[2].last().toDouble(), 1e-10)
     }
 
     @Test

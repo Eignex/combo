@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from mixed_results import summarize
+from mixed_results import error_parts, summarize
 
 
 class MixedResultsTest(unittest.TestCase):
@@ -52,6 +52,19 @@ class MixedResultsTest(unittest.TestCase):
                         rows[:-1] + [revision(2, "candidate", "b", "replacement")]]:
             with self.assertRaises(ValueError):
                 summarize(request, invalid)
+
+    def test_error_parts_split_interactions_and_preserve_sign(self):
+        class Model:
+            categorical = 1
+
+            @staticmethod
+            def loss(x):
+                return (x[0] * x[1] + x[1]) / 8
+
+        self.assertEqual({"category_delta": .1875, "real_delta": -.1875},
+                         error_parts(Model(), [1, 1], [0, 2]))
+        self.assertEqual({"category_delta": 0., "real_delta": .25},
+                         error_parts(Model(), [1, 2], [1, 1]))
 
     def test_hpo_uses_absolute_error_per_instance_and_supports_distinct_builds(self):
         params = dict(study="yahpo", task="svm", instance="3", seed="1", trials="100")
