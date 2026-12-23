@@ -11,6 +11,7 @@ import com.eignex.combo.decisions.compileSpace
 import com.eignex.combo.decisions.context
 import com.eignex.combo.shared.WitnessTermination
 import com.eignex.klause.model.FloatSpec
+import com.eignex.klause.model.NominalSpec
 import com.eignex.klause.schema.eq
 import com.eignex.klause.schema.plus
 import com.eignex.klause.solver.Sample
@@ -59,6 +60,29 @@ class KlauseAcquisitionOptimizerTest {
     private class Given : DecisionSpace() {
         val load by contextReal(0.0, 1.0)
         val x by floatVar(0.0, 1.0)
+    }
+
+    @Test
+    fun `flat mixed space draws checked independent starts with deterministic attempt limits`() {
+        val space = DecisionSpaceDef(variables = mapOf(
+            "kind" to NominalSpec(listOf("a", "b", "c")), "x" to FloatSpec(-5.0, 5.0),
+        )).compileSpace()
+        val transform = SearchTransform(space)
+        val indicators = space.coordinates.nominalIndicators.getValue("kind")
+        val bools = BooleanArray(space.problem.numBoolVars)
+        bools[indicators.getValue("a")] = true
+        val anchor = Sample(bools, longArrayOf(), doubleArrayOf(0.0), exactReals = listOf(BigFraction.ofDouble(0.0)!!))
+        val request = AcquisitionRequest(Context.Empty, listOf(anchor), listOf(anchor))
+        val search = KlauseAcquisitionOptimizer(transform, candidateCount = 8, maxAttempts = 2, localSteps = 0)
+        val random = Random(77)
+        val expected = List(2) {
+            val units = DenseVector.of(DoubleArray(transform.featureSize) { random.nextDouble() })
+            assertNotNull(transform.sampleUnit(units, DecisionSample(anchor))).sample
+        }
+        val result = search.maximize(linear, request, Random(77))
+        assertEquals(3, result.evaluations)
+        assertEquals(WitnessTermination.BudgetExhausted, result.termination)
+        assertTrue(assertNotNull(result.sample).sample in expected)
     }
 
     @Test

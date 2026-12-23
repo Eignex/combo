@@ -1,6 +1,7 @@
 package com.eignex.combo.bo
 
 import com.eignex.combo.decisions.Context
+import com.eignex.combo.decisions.DecisionSample
 import com.eignex.combo.decisions.FeatureEncoder
 import com.eignex.combo.decisions.NumericDomain
 import com.eignex.combo.decisions.conditionedProblem
@@ -20,6 +21,7 @@ import com.eignex.klause.propagation.bake
 import com.eignex.klause.solver.FactorProjectionProviders
 import com.eignex.klause.solver.Sample
 import com.eignex.klause.util.ExecutionControl
+import com.eignex.util.linalg.DenseVector
 import com.eignex.util.linalg.Vector
 import kotlin.random.Random
 
@@ -28,7 +30,7 @@ import kotlin.random.Random
  * Real and mixed problems use seeded CBLS, with a shorter move source on independent linear boxes.
  *
  * @param projection Original-space feature encoder.
- * @param witnesses Optional seed provider. Otherwise use uniform box draws or feasible Klause witnesses.
+ * @param witnesses Optional seed provider. Otherwise use checked independent draws or feasible Klause witnesses.
  * @param candidateCount Number of initial proposals in addition to history.
  * @param maxAttempts Attempt allowance for witness generation.
  * @param localSteps Refinement budget per start in scans. Zero selects from initialization alone.
@@ -53,6 +55,17 @@ class KlauseAcquisitionOptimizer(
     private val space = projection.space
     private val validator = WitnessValidator(space)
     private val domains = boxDomains(projection)
+    private val mixed = (projection as? SearchTransform)?.takeIf {
+        val def = space.definition
+        val coordinates = space.coordinates
+        witnesses == null && coordinates.schema != null && space.problem.numRealVars > 0 &&
+            coordinates.nominalIndicators.isNotEmpty() && space.problem.numIntVars == 0 &&
+            def.variables.size == coordinates.realHandles.size + coordinates.nominalIndicators.size &&
+            def.constraints.isEmpty() && def.context.isEmpty() && def.optionalContext.isEmpty() &&
+            def.spaces.isEmpty() && def.optionalSpaces.isEmpty() && def.optionalVariables.isEmpty() &&
+            def.multiples.isEmpty() && space.activeConditions.isEmpty() &&
+            space.numericDomains.values.all { (it.max - it.min).isFinite() }
+    }
     private val initialization by lazy {
         witnesses ?: HybridDescentSession.klause(space, candidateBatchSize = 64, poolCapacity = 256)
     }
@@ -190,6 +203,22 @@ class KlauseAcquisitionOptimizer(
                 Sample(booleanArrayOf(), longArrayOf(), x)
             }
             return WitnessBatch(points, WitnessTermination.CountReached)
+        }
+        // A flat product of categories and reals needs no LP solves to generate seeds.
+        // sampleUnit checks the original constraints. Fall back if mapping a draw fails.
+        if (mixed != null && request.context === Context.Empty && anchors.isNotEmpty()) {
+            val anchor = DecisionSample(anchors.first())
+            val count = minOf(candidateCount, evaluations, maxAttempts)
+            val points = ArrayList<Sample>(count)
+            for (i in 0 until count) {
+                val units = DenseVector.of(DoubleArray(mixed.featureSize) { random.nextDouble() })
+                val point = mixed.sampleUnit(units, anchor) ?: break
+                points += point.sample
+            }
+            if (points.size == count) {
+                val reason = if (count == candidateCount) WitnessTermination.CountReached else WitnessTermination.BudgetExhausted
+                return WitnessBatch(points, reason)
+            }
         }
         val batch = initialization.witnesses(
             WitnessRequest(
